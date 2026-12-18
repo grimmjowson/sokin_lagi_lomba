@@ -17,6 +17,33 @@ export interface WaterfallStepInput {
   isTotal?: boolean;
 }
 
+export interface TraceStep {
+  id: string;
+  order: number;
+  toolName: string;
+  access: "READ" | "COMPUTE" | "HITL-LOCKED WRITE";
+  status: "pending" | "running" | "done" | "paused" | "rejected";
+  durationMs?: number;
+  summary: string;
+}
+
+export interface EditableHitlParams {
+  accBundlePrice: number;
+  fshReprice: number;
+  generatePmk37Pdf: boolean;
+  prepareSapaChecklist: boolean;
+}
+
+export interface AuditTrailEntry {
+  logId: string;
+  actionId: string;
+  decision: "APPROVED" | "REJECTED";
+  actor: string;
+  summary: string;
+  profitDeltaProjected: number;
+  timestampLabel: string;
+}
+
 export interface DashboardMockPayload {
   storeProfile: StoreProfile;
   summary: {
@@ -37,6 +64,8 @@ export interface DashboardMockPayload {
   };
   skus: DashboardSkuRow[];
   waterfallSteps: WaterfallStepInput[];
+  initialTraceSteps: TraceStep[];
+  defaultHitlParams: EditableHitlParams;
 }
 
 export const DEMO_DASHBOARD_DATA: DashboardMockPayload = {
@@ -45,7 +74,8 @@ export const DEMO_DASHBOARD_DATA: DashboardMockPayload = {
     storeName: "Toko Cantika Lokal",
     ownerName: "Cantika Putri",
     nikNpwp16: "3271045208910003",
-    address: "Jl. Pajajaran Indah No. 48, Kel. Baranangsiang, Kec. Bogor Timur, Kota Bogor 16143",
+    address:
+      "Jl. Pajajaran Indah No. 48, Kel. Baranangsiang, Kec. Bogor Timur, Kota Bogor 16143",
     city: "Bogor",
     taxpayerType: "OP",
     hasNib: true,
@@ -225,12 +255,94 @@ export const DEMO_DASHBOARD_DATA: DashboardMockPayload = {
     },
   ],
   waterfallSteps: [
-    { name: "Baseline Des", value: 9.03, isBaseline: true },
-    { name: "Bundling & PPh 22", value: 2.82 },
-    { name: "SAPA UMKM 50%", value: 2.45 },
-    { name: "Total Optimal", value: 14.3, isTotal: true },
+    { name: "Baseline", value: 9.03, isBaseline: true },
+    { name: "Bundle+PPh22", value: 2.82 },
+    { name: "SAPA 50%", value: 2.45 },
+    { name: "Optimal", value: 14.3, isTotal: true },
   ],
+  initialTraceSteps: [
+    {
+      id: "step-1",
+      order: 1,
+      toolName: "fetch_store_and_settlement_data",
+      access: "READ",
+      status: "done",
+      durationMs: 184,
+      summary: "Memuat profil Toko Cantika Lokal, 5 SKU, dan 2 batch escrow Desember 2026.",
+    },
+    {
+      id: "step-2",
+      order: 2,
+      toolName: "run_margin_and_escrow_audit",
+      access: "COMPUTE",
+      status: "done",
+      durationMs: 42,
+      summary: "Terdeteksi 1 SKU rugi [ACC-JPT-01], 1 SKU kritis [FSH-BLS-02], dan selisih escrow Rp600.000.",
+    },
+    {
+      id: "step-3",
+      order: 3,
+      toolName: "evaluate_tax_and_sapa_compliance",
+      access: "COMPUTE",
+      status: "done",
+      durationMs: 39,
+      summary:
+        "Omzet YTD Rp398,96 Jt < Rp500 Jt (Hemat PPh 22 Rp282.295/bln), Retur -Rp28.405, Lolos 4 syarat SAPA UMKM.",
+    },
+    {
+      id: "step-4",
+      order: 4,
+      toolName: "simulate_margin_rescue_scenarios",
+      access: "COMPUTE",
+      status: "done",
+      durationMs: 56,
+      summary: "Simulasi selesai: Laba naik dari Rp9,03 Jt → Rp14,30 Jt/bln (+58,3%).",
+    },
+    {
+      id: "step-5",
+      order: 5,
+      toolName: "propose_and_apply_rescue_bundle",
+      access: "HITL-LOCKED WRITE",
+      status: "paused",
+      summary: "Berhenti otomatis — menunggu verifikasi angka dan otorisasi manusia.",
+    },
+  ],
+  defaultHitlParams: {
+    accBundlePrice: 49_000,
+    fshReprice: 115_000,
+    generatePmk37Pdf: true,
+    prepareSapaChecklist: true,
+  },
 };
+
+export function computeAdjustedProjection(params: EditableHitlParams) {
+  const defaultAcc = 49_000;
+  const defaultFsh = 115_000;
+
+  // Proyeksi deterministik lokal mengikuti perubahan parameter inline HITL
+  const accOrders = 140; // 280 unit -> 140 bundle 2-pack
+  const accDelta = Math.round((params.accBundlePrice - defaultAcc) * accOrders * 0.72);
+  const accProjected = 605_235 + accDelta;
+
+  const fshOrders = 122; // asumsi -10% volume dari 136
+  const fshDelta = Math.round((params.fshReprice - defaultFsh) * fshOrders * 0.72);
+  const fshProjected = 2_373_825 + fshDelta;
+
+  const taxAdjustment = params.generatePmk37Pdf ? 0 : -282_295;
+  const sapaAdjustment = params.prepareSapaChecklist ? 0 : -2_446_257;
+
+  const totalOptimal =
+    14_298_542 + accDelta + fshDelta + taxAdjustment + sapaAdjustment;
+  const totalLift = totalOptimal - 9_030_777;
+
+  return {
+    accProjected,
+    fshProjected,
+    totalOptimal,
+    totalLift,
+    totalLiftPct: (totalLift / 9_030_777) * 100,
+  };
+}
 
 export function formatRupiah(amount: number): string {
   const abs = Math.abs(Math.round(amount));

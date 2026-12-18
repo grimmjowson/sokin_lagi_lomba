@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -12,49 +13,103 @@ import {
 } from "@/components/ui/table";
 import { formatRupiah, type DashboardSkuRow } from "./mock-data";
 
+type SkuFilter = "all" | "attention" | "escrow";
+
 interface SkuTableProps {
   skus: DashboardSkuRow[];
-  isSimulated: boolean;
+  isExecuted: boolean;
 }
 
 function StatusBadge({ status }: { status: DashboardSkuRow["status"] }) {
   if (status === "RUGI") {
     return (
-      <Badge className="border-[#D93025]/25 bg-[#FEF2F2] text-[#D93025] hover:bg-[#FEF2F2]">
+      <Badge className="border-[#B91C1C]/20 bg-[#FEE2E2] text-xs font-semibold text-[#991B1B] hover:bg-[#FEE2E2]">
         RUGI
       </Badge>
     );
   }
   if (status === "KRITIS") {
     return (
-      <Badge className="border-[#E37400]/25 bg-[#FFFBEB] text-[#E37400] hover:bg-[#FFFBEB]">
+      <Badge className="border-[#B45309]/20 bg-[#FEF3C7] text-xs font-semibold text-[#92400E] hover:bg-[#FEF3C7]">
         KRITIS
       </Badge>
     );
   }
   return (
-    <Badge className="border-[#1E8E3E]/25 bg-[#E6F4EA] text-[#1E8E3E] hover:bg-[#E6F4EA]">
+    <Badge className="border-[#15803D]/20 bg-[#DCFCE7] text-xs font-semibold text-[#166534] hover:bg-[#DCFCE7]">
       SEHAT
     </Badge>
   );
 }
 
-export function SkuTable({ skus, isSimulated }: SkuTableProps) {
+export function SkuTable({ skus, isExecuted }: SkuTableProps) {
+  const [filter, setFilter] = useState<SkuFilter>("all");
+
+  const filteredSkus = skus.filter((row) => {
+    if (filter === "attention") {
+      return row.status === "RUGI" || row.status === "KRITIS";
+    }
+    if (filter === "escrow") {
+      return row.escrowDiscrepancy > 0;
+    }
+    return true;
+  });
+
+  const attentionCount = skus.filter(
+    (row) => row.status === "RUGI" || row.status === "KRITIS"
+  ).length;
+  const escrowCount = skus.filter((row) => row.escrowDiscrepancy > 0).length;
+
   return (
     <Card className="border-border bg-white shadow-none">
       <CardHeader className="pb-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <CardTitle className="text-base font-semibold text-[#111111]">
-              Rincian 5 SKU &amp; Rekonsiliasi Escrow — Toko Cantika Lokal (Des 2026)
+            <CardTitle className="text-sm font-semibold text-[#0F172A]">
+              Rincian 5 SKU &amp; Klaim Escrow — Toko Cantika Lokal (Des 2026)
             </CardTitle>
-            <CardDescription className="text-xs text-[#575B5F]">
-              Dataset sintetis terverifikasi • Total baseline Rp9.030.777/bln &amp; selisih escrow Rp600.000
+            <CardDescription className="text-xs text-[#475569]">
+              {isExecuted
+                ? "Pasca-eksekusi HITL: intervensi SKU & klaim escrow Rp600.000 tercatat"
+                : "Total baseline Rp9.030.777/bln • Selisih escrow tertahan Rp600.000"}
             </CardDescription>
           </div>
-          <Badge variant="outline" className="text-xs font-medium text-[#575B5F]">
-            {isSimulated ? "Menampilkan Proyeksi Pasca-Audit" : "Menampilkan Kondisi Baseline"}
-          </Badge>
+
+          <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter SKU">
+            <button
+              type="button"
+              onClick={() => setFilter("all")}
+              className={`cursor-pointer rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${
+                filter === "all"
+                  ? "bg-[#0F172A] text-white"
+                  : "bg-[#F1F5F9] text-[#334155] hover:bg-[#E2E8F0]"
+              }`}
+            >
+              Semua ({skus.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setFilter("attention")}
+              className={`cursor-pointer rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${
+                filter === "attention"
+                  ? "bg-[#B91C1C] text-white"
+                  : "bg-[#FEE2E2] text-[#991B1B] hover:bg-[#FECACA]"
+              }`}
+            >
+              Rugi &amp; Kritis ({attentionCount})
+            </button>
+            <button
+              type="button"
+              onClick={() => setFilter("escrow")}
+              className={`cursor-pointer rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${
+                filter === "escrow"
+                  ? "bg-[#1D4ED8] text-white"
+                  : "bg-[#DBEAFE] text-[#1E40AF] hover:bg-[#BFDBFE]"
+              }`}
+            >
+              Selisih Escrow ({escrowCount})
+            </button>
+          </div>
         </div>
       </CardHeader>
       <CardContent>
@@ -62,69 +117,63 @@ export function SkuTable({ skus, isSimulated }: SkuTableProps) {
           <Table>
             <TableHeader>
               <TableRow className="bg-[#F8FAFC] hover:bg-[#F8FAFC]">
-                <TableHead className="min-w-[200px] text-xs font-semibold text-[#575B5F]">
+                <TableHead className="text-xs font-semibold text-[#334155]">
                   SKU &amp; Produk
                 </TableHead>
-                <TableHead className="min-w-[110px] text-xs font-semibold text-[#575B5F]">
+                <TableHead className="text-xs font-semibold text-[#334155]">
                   Kanal
                 </TableHead>
-                <TableHead className="text-right text-xs font-semibold text-[#575B5F]">
-                  Harga Jual
+                <TableHead className="text-right text-xs font-semibold text-[#334155]">
+                  Harga
                 </TableHead>
-                <TableHead className="text-right text-xs font-semibold text-[#575B5F]">
-                  Order/Bln
-                </TableHead>
-                <TableHead className="text-right text-xs font-semibold text-[#575B5F]">
+                <TableHead className="text-right text-xs font-semibold text-[#334155]">
                   Take-Rate
                 </TableHead>
-                <TableHead className="text-right text-xs font-semibold text-[#575B5F]">
-                  {isSimulated ? "Laba Proyeksi" : "Laba/Bln"}
+                <TableHead className="text-right text-xs font-semibold text-[#334155]">
+                  {isExecuted ? "Laba Baru" : "Laba/Bln"}
                 </TableHead>
-                <TableHead className="text-center text-xs font-semibold text-[#575B5F]">
+                <TableHead className="text-center text-xs font-semibold text-[#334155]">
                   Status
                 </TableHead>
-                <TableHead className="min-w-[260px] text-xs font-semibold text-[#575B5F]">
+                <TableHead className="text-xs font-semibold text-[#334155]">
                   Catatan Audit &amp; Escrow
                 </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {skus.map((row) => {
-                const shownProfit = isSimulated
+              {filteredSkus.map((row) => {
+                const shownProfit = isExecuted
                   ? row.monthlyProfitProjected
                   : row.monthlyProfitBaseline;
-                const rowStatus = isSimulated ? "SEHAT" : row.status;
+                const rowStatus = isExecuted ? "SEHAT" : row.status;
                 const rowBg =
-                  !isSimulated && row.status === "RUGI"
-                    ? "bg-[#FEF2F2]/60 hover:bg-[#FEF2F2]"
-                    : !isSimulated && row.status === "KRITIS"
-                      ? "bg-[#FFFBEB]/60 hover:bg-[#FFFBEB]"
+                  !isExecuted && row.status === "RUGI"
+                    ? "bg-[#FEF2F2] hover:bg-[#FEE2E2]/60"
+                    : !isExecuted && row.status === "KRITIS"
+                      ? "bg-[#FFFBEB] hover:bg-[#FEF3C7]/60"
                       : "hover:bg-muted/40";
 
                 return (
                   <TableRow key={row.sku} className={rowBg}>
-                    <TableCell className="font-medium text-[#111111]">
+                    <TableCell className="font-medium text-[#0F172A]">
                       <div className="flex flex-col">
-                        <span className="font-mono text-xs font-semibold text-[#111111]">
+                        <span className="font-mono text-xs font-semibold text-[#0F172A]">
                           {row.sku}
                         </span>
-                        <span className="text-xs text-[#575B5F]">{row.name}</span>
+                        <span className="text-xs text-[#475569]">{row.name}</span>
                       </div>
                     </TableCell>
-                    <TableCell className="text-xs text-[#374151]">{row.channel}</TableCell>
-                    <TableCell className="text-right text-xs font-medium text-[#111111] tabular-nums">
+                    <TableCell className="text-xs text-[#334155]">{row.channel}</TableCell>
+                    <TableCell className="text-right text-xs font-medium text-[#0F172A] tabular-nums">
                       {formatRupiah(row.price)}
-                    </TableCell>
-                    <TableCell className="text-right text-xs text-[#374151] tabular-nums">
-                      {row.monthlyOrders}
                     </TableCell>
                     <TableCell
                       className={`text-right text-xs font-semibold tabular-nums ${
                         row.effectiveTakeRatePct >= 30
-                          ? "text-[#D93025]"
+                          ? "text-[#991B1B]"
                           : row.effectiveTakeRatePct >= 25
-                            ? "text-[#E37400]"
-                            : "text-[#374151]"
+                            ? "text-[#92400E]"
+                            : "text-[#334155]"
                       }`}
                     >
                       {row.effectiveTakeRatePct.toFixed(2).replace(".", ",")}%
@@ -132,10 +181,10 @@ export function SkuTable({ skus, isSimulated }: SkuTableProps) {
                     <TableCell
                       className={`text-right text-xs font-semibold tabular-nums ${
                         shownProfit < 0
-                          ? "text-[#D93025]"
-                          : !isSimulated && row.status === "KRITIS"
-                            ? "text-[#E37400]"
-                            : "text-[#1E8E3E]"
+                          ? "text-[#991B1B]"
+                          : !isExecuted && row.status === "KRITIS"
+                            ? "text-[#92400E]"
+                            : "text-[#166534]"
                       }`}
                     >
                       {formatRupiah(shownProfit)}
@@ -143,7 +192,7 @@ export function SkuTable({ skus, isSimulated }: SkuTableProps) {
                     <TableCell className="text-center">
                       <StatusBadge status={rowStatus} />
                     </TableCell>
-                    <TableCell className="text-xs text-[#374151]">
+                    <TableCell className="whitespace-normal text-xs leading-snug text-[#334155]">
                       {row.auditActionLabel}
                     </TableCell>
                   </TableRow>

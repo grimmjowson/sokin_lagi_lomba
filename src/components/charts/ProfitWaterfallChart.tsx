@@ -44,12 +44,12 @@ export function computeWaterfallData(
 const WaterfallBarShape = (props: BarShapeProps) => {
   const entry = props.payload as WaterfallDatum | undefined;
   const fill = entry?.isTotal
-    ? "#1A73E8"
+    ? "#1D4ED8"
     : entry?.isBaseline
-      ? "#AAAAAA"
+      ? "#94A3B8"
       : (entry?.value ?? 0) >= 0
-        ? "#1E8E3E"
-        : "#D93025";
+        ? "#15803D"
+        : "#B91C1C";
 
   return (
     <Rectangle
@@ -63,6 +63,46 @@ const WaterfallBarShape = (props: BarShapeProps) => {
   );
 };
 
+interface WaterfallLabelProps {
+  x?: number | string;
+  y?: number | string;
+  width?: number | string;
+  value?: unknown;
+  index?: number;
+  data: WaterfallDatum[];
+}
+
+function renderWaterfallLabel(
+  { x, y, width, value, index }: Omit<WaterfallLabelProps, "data">,
+  data: WaterfallDatum[]
+) {
+  const num = Number(value ?? 0);
+  const nx = Number(x ?? 0);
+  const ny = Number(y ?? 0);
+  const nw = Number(width ?? 0);
+  const step = typeof index === "number" ? data[index] : undefined;
+  const prefix = step && !step.isTotal && !step.isBaseline && num > 0 ? "+" : "";
+  const fill = step?.isTotal
+    ? "#1D4ED8"
+    : step && !step.isBaseline && num > 0
+      ? "#15803D"
+      : "#0F172A";
+
+  return (
+    <text
+      x={nx + nw / 2}
+      y={ny - 8}
+      textAnchor="middle"
+      fill={fill}
+      fontSize={12}
+      fontWeight={600}
+      fontFamily="var(--font-public-sans), sans-serif"
+    >
+      {`${prefix}Rp${num.toFixed(2).replace(".", ",")} Jt`}
+    </text>
+  );
+}
+
 interface ProfitWaterfallChartProps {
   rawSteps: WaterfallStepInput[];
 }
@@ -71,34 +111,36 @@ export function ProfitWaterfallChart({ rawSteps }: ProfitWaterfallChartProps) {
   const data = computeWaterfallData(rawSteps);
 
   return (
-    <Card className="border-border bg-white shadow-none">
-      <CardHeader className="pb-2">
-        <CardTitle className="text-base font-semibold text-[#111111]">
+    <Card className="rounded-xl border-[#E5E7EB] bg-white py-4 shadow-xs">
+      <CardHeader className="px-5 pb-1">
+        <CardTitle className="text-sm font-semibold text-[#111111]">
           Progresi Laba Bersih Bulanan (Waterfall)
         </CardTitle>
-        <CardDescription className="text-xs text-[#575B5F]">
-          Simulasi bundling/repricing, bebas PPh 22 (PMK 37/2025), dan diskon 50% Lapis 1 SAPA UMKM
+        <CardDescription className="text-xs text-[#475569]">
+          Simulasi bundling/repricing, bebas PPh 22 (PMK 37/2025), &amp; SAPA UMKM
         </CardDescription>
       </CardHeader>
-      <CardContent>
-        <div className="block h-[320px] w-full min-w-0">
+      <CardContent className="px-4 pb-0">
+        <div className="block h-[268px] w-full min-w-0">
           <BarChart
             data={data}
             responsive
             style={{ width: "100%", height: "100%" }}
-            margin={{ top: 28, right: 20, bottom: 8, left: 4 }}
+            margin={{ top: 26, right: 16, bottom: 4, left: 2 }}
           >
             <CartesianGrid vertical={false} strokeDasharray="3 3" stroke="#E5E7EB" />
             <XAxis
               dataKey="name"
-              tick={{ fontSize: 12, fill: "#575B5F" }}
+              interval={0}
+              tick={{ fontSize: 12, fill: "#475569" }}
               axisLine={{ stroke: "#E5E7EB" }}
               tickLine={false}
             />
             <YAxis
               domain={[0, 16]}
+              ticks={[0, 4, 8, 12, 16]}
               tickFormatter={(v: number) => `Rp${v} Jt`}
-              tick={{ fontSize: 12, fill: "#575B5F" }}
+              tick={{ fontSize: 12, fill: "#475569" }}
               axisLine={false}
               tickLine={false}
             />
@@ -117,14 +159,7 @@ export function ProfitWaterfallChart({ rawSteps }: ProfitWaterfallChartProps) {
             >
               <LabelList
                 dataKey="value"
-                position="top"
-                formatter={(val: unknown, index?: number) => {
-                  const num = Number(val);
-                  const step = typeof index === "number" ? data[index] : undefined;
-                  const prefix = step && !step.isTotal && !step.isBaseline && num > 0 ? "+" : "";
-                  return `${prefix}Rp${num.toFixed(2).replace(".", ",")} Jt`;
-                }}
-                style={{ fontSize: 12, fontWeight: 600, fill: "#111111" }}
+                content={(labelProps) => renderWaterfallLabel(labelProps, data)}
               />
             </Bar>
           </BarChart>
