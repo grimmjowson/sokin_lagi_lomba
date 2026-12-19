@@ -38,8 +38,7 @@
 
 ## 3. Typography & Numeric Discipline
 
-- **UI & Display:** `Plus Jakarta Sans` (`400, 500, 600, 700`) via `next/font/google` (`--font-plus-jakarta`).
-- **Code / SKU / Ledger IDs:** `JetBrains Mono` (`500, 600`) via `next/font/google` (`--font-jetbrains-mono`) for SKU codes (`ACC-JPT-01`), tool names, and execution IDs (`KM-2026-12-001`).
+- **UI, Display & Data:** `Plus Jakarta Sans` (`400, 500, 600, 700, 800`) via `next/font/google` (`--font-plus-jakarta`) — unified modern geometric typography without jarring monospace clashes (`font-data` uses subtle `0.015em` tracking + `tabular-nums` for SKU codes, NIK/NPWP, and execution IDs).
 - **Numeric Discipline:** Every Rupiah figure, percentage, and calendar date MUST enforce `tabular-nums`.
 
 ---

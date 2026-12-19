@@ -29,7 +29,7 @@
 | `shadcn` / `radix-ui` | `^4.24.1` / `^1.4.3` | MIT | Accessible UI primitives |
 | `sonner` | `^2.0.8` | MIT | Non-blocking toast notifications |
 | `zod` | `^4.6.7` | MIT | Runtime schema validation |
-| `Plus Jakarta Sans` & `JetBrains Mono` | Google Fonts (`next/font/google`) | SIL Open Font License 1.1 | Geometric fintech typography & tabular monospace SKU/ledger identifiers |
+| `Plus Jakarta Sans` | Google Fonts (`next/font/google`) | SIL Open Font License 1.1 | Unified modern geometric fintech typography & tabular numerals |
 
 ---
 

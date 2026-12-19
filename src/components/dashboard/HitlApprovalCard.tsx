@@ -141,7 +141,7 @@ export function HitlApprovalCard({
                     <tr>
                       <td className="px-4 py-3">
                         <div className="font-semibold text-[#0F172A]">
-                          <span className="font-mono-data">ACC-JPT-01</span> • Jepit Rambut
+                          <span className="font-data font-semibold">ACC-JPT-01</span> • Jepit Rambut
                           Mutiara
                         </div>
                         <div className="text-[11px] text-[#526075] mt-0.5">
@@ -158,7 +158,7 @@ export function HitlApprovalCard({
                     <tr>
                       <td className="px-4 py-3">
                         <div className="font-semibold text-[#0F172A]">
-                          <span className="font-mono-data">FSH-BLS-02</span> • Blouse Linen Casual
+                          <span className="font-data font-semibold">FSH-BLS-02</span> • Blouse Linen Casual
                         </div>
                         <div className="text-[11px] text-[#526075] mt-0.5">
                           Repricing {formatRupiah(params.fshReprice)} (asumsi volume -10%)

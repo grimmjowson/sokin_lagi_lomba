@@ -1,237 +1,458 @@
 "use client";
 
+import { useState } from "react";
+import { MoreHorizontal } from "lucide-react";
 import {
-  Bar,
-  BarChart,
-  type BarShapeProps,
-  CartesianGrid,
-  LabelList,
-  Rectangle,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
-import type { WaterfallStepInput } from "@/components/dashboard/mock-data";
+  formatCompactJuta,
+  type ComputedAuditSummary,
+  type WaterfallStepInput,
+} from "@/components/dashboard/mock-data";
 
-interface WaterfallDatum extends WaterfallStepInput {
-  waterfallRange: [number, number];
+interface WaterfallStage {
+  id: string;
+  label: string;
+  displayValue: string;
+  amount: number;
+  tooltipMain: string;
+  tooltipMetric: string;
+  tooltipDelta: string;
+  deltaPositive: boolean;
 }
 
-export function computeWaterfallData(
-  raw: ReadonlyArray<WaterfallStepInput>
-): WaterfallDatum[] {
-  let runningTotal = 0;
-  return raw.map((entry) => {
-    const { value, isTotal = false } = entry;
-    const barBottom = isTotal
-      ? Math.min(0, value)
-      : value >= 0
-        ? runningTotal
-        : runningTotal + value;
-    const barTop = isTotal
-      ? Math.max(0, value)
-      : value >= 0
-        ? runningTotal + value
-        : runningTotal;
-    if (!isTotal) {
-      runningTotal += value;
-    }
-    return { ...entry, isTotal, waterfallRange: [barBottom, barTop] };
-  });
-}
-
-const WaterfallBarShape = (props: BarShapeProps) => {
-  const entry = props.payload as WaterfallDatum | undefined;
-  const fill = entry?.isTotal
-    ? "url(#km-wf-solid)"
-    : entry?.isBaseline
-      ? "url(#km-wf-hatch-muted)"
-      : (entry?.value ?? 0) >= 0
-        ? "url(#km-wf-hatch-blue)"
-        : "url(#km-wf-hatch-pink)";
-
-  return (
-    <Rectangle
-      x={props.x}
-      y={props.y}
-      width={props.width}
-      height={props.height}
-      fill={fill}
-      radius={[6, 6, 0, 0]}
-    />
-  );
-};
-
-interface WaterfallLabelProps {
-  x?: number | string;
-  y?: number | string;
-  width?: number | string;
-  value?: unknown;
-  index?: number;
-}
-
-function renderWaterfallLabel(
-  { x, y, width, value, index }: WaterfallLabelProps,
-  data: WaterfallDatum[]
-) {
-  const num = Number(value ?? 0);
-  const nx = Number(x ?? 0);
-  const ny = Number(y ?? 0);
-  const nw = Number(width ?? 0);
-  const step = typeof index === "number" ? data[index] : undefined;
-  const prefix = step && !step.isTotal && !step.isBaseline && num > 0 ? "+" : "";
-  const fill = step?.isTotal
-    ? "#1D4ED8"
-    : step && !step.isBaseline && num > 0
-      ? "#0369A1"
-      : "#0F172A";
-
-  return (
-    <text
-      x={nx + nw / 2}
-      y={ny - 8}
-      textAnchor="middle"
-      fill={fill}
-      fontSize={11.5}
-      fontWeight={700}
-      fontFamily="var(--font-plus-jakarta), sans-serif"
-    >
-      {`${prefix}Rp${num.toFixed(2).replace(".", ",")} Jt`}
-    </text>
-  );
-}
+const DEFAULT_WATERFALL_STAGES: WaterfallStage[] = [
+  {
+    id: "baseline",
+    label: "Baseline Des",
+    displayValue: "Rp9,03 Jt",
+    amount: 9.03,
+    tooltipMain: "Rp9,03 Jt laba awal",
+    tooltipMetric: "5 SKU aktif",
+    tooltipDelta: "1 SKU rugi",
+    deltaPositive: false,
+  },
+  {
+    id: "bundle-tax",
+    label: "+ Bundle & Tax",
+    displayValue: "Rp11,85 Jt",
+    amount: 11.85,
+    tooltipMain: "Rp11,85 Jt progresif",
+    tooltipMetric: "Lift: +Rp2,82 Jt",
+    tooltipDelta: "+31,2%",
+    deltaPositive: true,
+  },
+  {
+    id: "sapa",
+    label: "+ SAPA 50%",
+    displayValue: "Rp14,30 Jt",
+    amount: 14.3,
+    tooltipMain: "Rp14,30 Jt sesudah SAPA",
+    tooltipMetric: "Hemat Lapis 1: +Rp2,45 Jt",
+    tooltipDelta: "+20,7%",
+    deltaPositive: true,
+  },
+  {
+    id: "optimal",
+    label: "Laba Optimal",
+    displayValue: "Rp14,30 Jt",
+    amount: 14.3,
+    tooltipMain: "Rp14,30 Jt optimal",
+    tooltipMetric: "Lift: +Rp5,27 Jt",
+    tooltipDelta: "+58,3%",
+    deltaPositive: true,
+  },
+];
 
 interface ProfitWaterfallChartProps {
-  rawSteps: WaterfallStepInput[];
+  rawSteps?: WaterfallStepInput[];
   isExecuted?: boolean;
+  summary?: ComputedAuditSummary;
 }
 
 export function ProfitWaterfallChart({
-  rawSteps,
   isExecuted = false,
+  summary,
 }: ProfitWaterfallChartProps) {
-  const data = computeWaterfallData(rawSteps);
-  const peak = Math.max(
-    14,
-    ...data.map((d) => Math.max(d.waterfallRange[0], d.waterfallRange[1]))
-  );
-  const yCeiling = Math.ceil((peak + 2) / 4) * 4;
-  const step = yCeiling / 4;
-  const ticks = [0, step, step * 2, step * 3, yCeiling];
+  const [activeIdx, setActiveIdx] = useState<number>(3);
+
+  const stages: WaterfallStage[] = summary
+    ? [
+        {
+          id: "baseline",
+          label: "Baseline Des",
+          displayValue: formatCompactJuta(summary.baselineProfit),
+          amount: Math.max(0, summary.baselineProfit / 1_000_000),
+          tooltipMain: `${formatCompactJuta(summary.baselineProfit)} laba awal`,
+          tooltipMetric: `${summary.displayedSkus.length} SKU aktif`,
+          tooltipDelta: `${summary.displayedSkus.filter((s) => s.status === "RUGI").length} SKU rugi`,
+          deltaPositive: false,
+        },
+        {
+          id: "bundle-tax",
+          label: "+ Bundle & Tax",
+          displayValue: formatCompactJuta(
+            summary.baselineProfit + summary.bundleAndTaxGain
+          ),
+          amount: Math.max(
+            0,
+            (summary.baselineProfit + summary.bundleAndTaxGain) / 1_000_000
+          ),
+          tooltipMain: `${formatCompactJuta(
+            summary.baselineProfit + summary.bundleAndTaxGain
+          )} progresif`,
+          tooltipMetric: `Lift: +${formatCompactJuta(summary.bundleAndTaxGain)}`,
+          tooltipDelta: `+${
+            summary.baselineProfit > 0
+              ? ((summary.bundleAndTaxGain / summary.baselineProfit) * 100)
+                  .toFixed(1)
+                  .replace(".", ",")
+              : "0,0"
+          }%`,
+          deltaPositive: true,
+        },
+        {
+          id: "sapa",
+          label: "+ SAPA 50%",
+          displayValue: formatCompactJuta(summary.optimalProfit),
+          amount: Math.max(0, summary.optimalProfit / 1_000_000),
+          tooltipMain: `${formatCompactJuta(summary.optimalProfit)} sesudah SAPA`,
+          tooltipMetric: summary.sapaEligible
+            ? `Hemat Lapis 1: +${formatCompactJuta(summary.sapaSaving)}`
+            : "Non-SAPA (+Rp0)",
+          tooltipDelta: `+${summary.liftPctStr}% total`,
+          deltaPositive: true,
+        },
+        {
+          id: "optimal",
+          label: "Laba Optimal",
+          displayValue: formatCompactJuta(summary.optimalProfit),
+          amount: Math.max(0, summary.optimalProfit / 1_000_000),
+          tooltipMain: `${formatCompactJuta(summary.optimalProfit)} optimal`,
+          tooltipMetric: `Lift: +${formatCompactJuta(summary.lift)}`,
+          tooltipDelta: `+${summary.liftPctStr}%`,
+          deltaPositive: true,
+        },
+      ]
+    : DEFAULT_WATERFALL_STAGES;
+
+  const rawPeak = Math.max(...stages.map((s) => s.amount), 1);
+  const tickStep =
+    rawPeak <= 6 ? 2 : rawPeak <= 12 ? 4 : rawPeak <= 18 ? 5 : Math.ceil(rawPeak / 3);
+  const yTicks = [
+    { val: 0, label: "0" },
+    { val: tickStep, label: `${tickStep} Jt` },
+    { val: tickStep * 2, label: `${tickStep * 2} Jt` },
+    { val: tickStep * 3, label: `${tickStep * 3} Jt` },
+  ];
+
+  const svgWidth = 460;
+  const svgHeight = 236;
+  const axisLeft = 40;
+  const plotWidth = svgWidth - axisLeft - 8;
+  const colWidth = plotWidth / stages.length;
+  const baselineY = 218;
+  const topPlotY = 104;
+  const maxVal = tickStep * 3 * 1.07;
+
+  const getBarTopY = (val: number) =>
+    baselineY - (val / maxVal) * (baselineY - topPlotY);
+  const barWidth = 68;
+
+  const activeStage = stages[activeIdx] || stages[3];
+  const activeColCenter = axisLeft + activeIdx * colWidth + colWidth / 2;
+  const tooltipX = Math.min(Math.max(activeColCenter, axisLeft + 128), svgWidth - 128);
 
   return (
-    <div className="bg-white rounded-[18px] border border-border-subtle p-5 shadow-[0_6px_24px_rgba(15,23,42,0.04)] flex flex-col justify-between">
-      <div className="flex items-start justify-between gap-2 mb-3">
+    <div className="bg-white rounded-[18px] border border-[#E6ECF2] p-5 shadow-[0_6px_24px_rgba(15,23,42,0.04)] flex flex-col justify-between">
+      <div className="flex items-start justify-between gap-2 mb-2">
         <div>
-          <h3 className="text-sm font-bold text-text-primary">
-            Waterfall Progresi Laba Bersih / Bln
-          </h3>
-          <p className="text-xs text-text-muted mt-0.5">
-            Bundel penyelamatan, bebas PPh 22 (PMK 37/2025), &amp; SAPA UMKM 50%
+          <h3 className="text-sm font-bold text-[#0F172A]">Waterfall Progresi Laba</h3>
+          <p className="text-xs text-[#64748B] mt-0.5">
+            {isExecuted
+              ? `Target ${stages[3].displayValue}/bln tercapai • Klik tahap untuk detail`
+              : `${stages[0].displayValue} → ${stages[3].displayValue} • Bundle, PPh 22 & SAPA 50%`}
           </p>
         </div>
-        <span
-          className={`text-[10.5px] font-bold px-2.5 py-0.5 rounded-full shrink-0 ${
-            isExecuted
-              ? "bg-status-mint-bg text-status-mint-text"
-              : "bg-status-sky-bg text-status-sky-text"
-          }`}
+        <button
+          type="button"
+          onClick={() => setActiveIdx((prev) => (prev + 1) % stages.length)}
+          title="Sorot tahap berikutnya"
+          aria-label="Sorot tahap progresi laba berikutnya"
+          className="w-8 h-8 rounded-full border border-[#E2E8F0] hover:bg-[#F8FAFC] text-[#475569] flex items-center justify-center shrink-0 cursor-pointer transition-colors"
         >
-          {isExecuted ? "EXECUTED" : "SIMULASI"}
-        </span>
+          <MoreHorizontal className="w-4 h-4" />
+        </button>
       </div>
 
-      <div className="block h-[256px] w-full min-w-0">
-        <BarChart
-          data={data}
-          responsive
-          style={{ width: "100%", height: "100%" }}
-          margin={{ top: 26, right: 16, bottom: 4, left: 2 }}
+      <div className="relative w-full">
+        <svg
+          viewBox={`0 0 ${svgWidth} ${svgHeight}`}
+          className="w-full h-[222px] select-none overflow-visible"
+          role="img"
+          aria-label="Waterfall Progresi Laba Bulanan"
         >
           <defs>
-            <linearGradient id="km-wf-solid" x1="0" y1="0" x2="0" y2="1">
+            <linearGradient id="wf-col-glow" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#EFF6FF" stopOpacity="0.95" />
+              <stop offset="70%" stopColor="#DBEAFE" stopOpacity="0.5" />
+              <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0" />
+            </linearGradient>
+
+            <linearGradient id="wf-col-glow-executed" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#ECFDF5" stopOpacity="0.95" />
+              <stop offset="70%" stopColor="#D1FAE5" stopOpacity="0.45" />
+              <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0" />
+            </linearGradient>
+
+            <linearGradient id="wf-hatched-base" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#2563EB" />
+              <stop offset="65%" stopColor="#60A5FA" />
+              <stop offset="100%" stopColor="#BFDBFE" />
+            </linearGradient>
+
+            <pattern
+              id="wf-diagonal-hatch"
+              width="7"
+              height="7"
+              patternTransform="rotate(45 0 0)"
+              patternUnits="userSpaceOnUse"
+            >
+              <line
+                x1="0"
+                y1="0"
+                x2="0"
+                y2="7"
+                stroke="#FFFFFF"
+                strokeOpacity="0.34"
+                strokeWidth="2.2"
+              />
+            </pattern>
+
+            <linearGradient id="wf-solid-active" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor="#1E90FF" />
               <stop offset="100%" stopColor="#1D4ED8" />
             </linearGradient>
-            <pattern
-              id="km-wf-hatch-blue"
-              width="7"
-              height="7"
-              patternTransform="rotate(45 0 0)"
-              patternUnits="userSpaceOnUse"
-            >
-              <rect width="7" height="7" fill="#3B82F6" />
-              <line x1="0" y1="0" x2="0" y2="7" stroke="rgba(255,255,255,0.34)" strokeWidth="2.5" />
-            </pattern>
-            <pattern
-              id="km-wf-hatch-muted"
-              width="7"
-              height="7"
-              patternTransform="rotate(45 0 0)"
-              patternUnits="userSpaceOnUse"
-            >
-              <rect width="7" height="7" fill="#94A3B8" />
-              <line x1="0" y1="0" x2="0" y2="7" stroke="rgba(255,255,255,0.32)" strokeWidth="2.5" />
-            </pattern>
-            <pattern
-              id="km-wf-hatch-pink"
-              width="7"
-              height="7"
-              patternTransform="rotate(45 0 0)"
-              patternUnits="userSpaceOnUse"
-            >
-              <rect width="7" height="7" fill="#EC4899" />
-              <line x1="0" y1="0" x2="0" y2="7" stroke="rgba(255,255,255,0.32)" strokeWidth="2.5" />
-            </pattern>
-          </defs>
-          <CartesianGrid vertical={false} strokeDasharray="3 3" stroke="#E6ECF2" />
-          <XAxis
-            dataKey="name"
-            interval={0}
-            tick={{ fontSize: 11.5, fill: "#475569", fontWeight: 500 }}
-            axisLine={{ stroke: "#E6ECF2" }}
-            tickLine={false}
-          />
-          <YAxis
-            domain={[0, yCeiling]}
-            ticks={ticks}
-            tickFormatter={(v: number) => `Rp${v} Jt`}
-            tick={{ fontSize: 11, fill: "#526075" }}
-            axisLine={false}
-            tickLine={false}
-          />
-          <Tooltip
-            contentStyle={{
-              borderRadius: "12px",
-              border: "1px solid #E6ECF2",
-              fontSize: "12px",
-              boxShadow: "0 10px 24px rgba(15,23,42,0.08)",
-            }}
-            formatter={(_value, _name, item) => {
-              const d = item.payload as WaterfallDatum | undefined;
-              if (!d) return ["", ""];
-              const prefix = !d.isTotal && !d.isBaseline && d.value > 0 ? "+" : "";
-              return [`${prefix}Rp${d.value.toFixed(2).replace(".", ",")} Jt`, d.name];
-            }}
-          />
-          <Bar
-            dataKey="waterfallRange"
-            shape={WaterfallBarShape}
-            barSize={44}
-            isAnimationActive={true}
-            animationDuration={450}
-          >
-            <LabelList
-              dataKey="value"
-              content={(labelProps) => renderWaterfallLabel(labelProps, data)}
-            />
-          </Bar>
-        </BarChart>
-      </div>
 
-      <div className="mt-3 pt-2.5 border-t border-bg-subtle flex items-center justify-between text-[11px] text-text-muted">
-        <span>Hover tiap kolom untuk melihat rincian delta</span>
-        <span className="font-semibold text-status-mint-text">4 tahap progresi</span>
+            <linearGradient id="wf-solid-executed" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#16A34A" />
+              <stop offset="100%" stopColor="#15803D" />
+            </linearGradient>
+
+            <linearGradient id="wf-bridge-wash" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#60A5FA" stopOpacity="0.28" />
+              <stop offset="100%" stopColor="#DBEAFE" stopOpacity="0.04" />
+            </linearGradient>
+
+            <filter id="wf-pill-shadow" x="-12%" y="-25%" width="124%" height="165%">
+              <feDropShadow
+                dx="0"
+                dy="4"
+                stdDeviation="5"
+                floodColor="#0F172A"
+                floodOpacity="0.09"
+              />
+            </filter>
+          </defs>
+
+          {yTicks.map((tick) => {
+            const y = getBarTopY(tick.val);
+            return (
+              <g key={tick.label}>
+                <line
+                  x1={axisLeft}
+                  y1={y}
+                  x2={svgWidth - 8}
+                  y2={y}
+                  stroke={tick.val === 0 ? "#E2E8F0" : "#F1F5F9"}
+                  strokeDasharray={tick.val === 0 ? undefined : "3 3"}
+                />
+                <text
+                  x={axisLeft - 7}
+                  y={y + 3.5}
+                  textAnchor="end"
+                  fontSize="10"
+                  fill="#64748B"
+                  className="tabular-nums"
+                >
+                  {tick.label}
+                </text>
+              </g>
+            );
+          })}
+
+          {stages.slice(0, -1).map((stage, idx) => {
+            const next = stages[idx + 1];
+            const x1 = axisLeft + idx * colWidth + (colWidth + barWidth) / 2;
+            const y1 = getBarTopY(stage.amount);
+            const x2 = axisLeft + (idx + 1) * colWidth + (colWidth - barWidth) / 2;
+            const y2 = getBarTopY(next.amount);
+
+            return (
+              <polygon
+                key={`${stage.id}-bridge`}
+                points={`${x1},${y1} ${x2},${y2} ${x2},${baselineY} ${x1},${baselineY}`}
+                fill="url(#wf-bridge-wash)"
+              />
+            );
+          })}
+
+          {stages.map((stage, idx) => {
+            const colX = axisLeft + idx * colWidth;
+            const centerX = colX + colWidth / 2;
+            const barX = centerX - barWidth / 2;
+            const barTopY = getBarTopY(stage.amount);
+            const barHeight = Math.max(0, baselineY - barTopY);
+            const isActive = idx === activeIdx;
+
+            return (
+              <g
+                key={stage.id}
+                onMouseEnter={() => setActiveIdx(idx)}
+                onClick={() => setActiveIdx(idx)}
+                className="cursor-pointer"
+              >
+                {isActive && (
+                  <rect
+                    x={colX + 1}
+                    y={6}
+                    width={colWidth - 2}
+                    height={baselineY - 6}
+                    rx="10"
+                    fill={
+                      isExecuted && idx === 3
+                        ? "url(#wf-col-glow-executed)"
+                        : "url(#wf-col-glow)"
+                    }
+                  />
+                )}
+
+                {idx > 0 && (
+                  <line
+                    x1={colX}
+                    y1={8}
+                    x2={colX}
+                    y2={baselineY}
+                    stroke="#E2E8F0"
+                    strokeWidth="1"
+                  />
+                )}
+
+                <text
+                  x={colX + 10}
+                  y={22}
+                  fontSize="10.5"
+                  fontWeight={isExecuted && idx === 3 ? "700" : isActive ? "600" : "500"}
+                  fill={
+                    isExecuted && idx === 3
+                      ? "#15803D"
+                      : isActive
+                        ? "#0F172A"
+                        : "#64748B"
+                  }
+                >
+                  {isExecuted && idx === 3 ? "EXECUTED" : stage.label}
+                </text>
+                <text
+                  x={colX + 10}
+                  y={44}
+                  fontSize="16"
+                  fontWeight="700"
+                  fill={isActive ? "#0F172A" : "#64748B"}
+                  className="tabular-nums"
+                >
+                  {stage.displayValue}
+                </text>
+
+                {isActive ? (
+                  <rect
+                    x={barX}
+                    y={barTopY}
+                    width={barWidth}
+                    height={barHeight}
+                    rx="2"
+                    fill={
+                      isExecuted && idx === 3
+                        ? "url(#wf-solid-executed)"
+                        : "url(#wf-solid-active)"
+                    }
+                    className="transition-all duration-300"
+                  />
+                ) : (
+                  <g>
+                    <rect
+                      x={barX}
+                      y={barTopY}
+                      width={barWidth}
+                      height={barHeight}
+                      rx="2"
+                      fill="url(#wf-hatched-base)"
+                    />
+                    <rect
+                      x={barX}
+                      y={barTopY}
+                      width={barWidth}
+                      height={barHeight}
+                      rx="2"
+                      fill="url(#wf-diagonal-hatch)"
+                    />
+                    <rect
+                      x={centerX - 10}
+                      y={barTopY - 8}
+                      width="20"
+                      height="4.5"
+                      rx="2.25"
+                      fill="#DBEAFE"
+                      stroke="#60A5FA"
+                      strokeWidth="0.7"
+                    />
+                  </g>
+                )}
+
+                <rect x={colX} y={0} width={colWidth} height={baselineY} fill="transparent" />
+              </g>
+            );
+          })}
+
+          <g
+            transform={`translate(${tooltipX}, ${Math.max(
+              60,
+              getBarTopY(activeStage.amount) - 42
+            )})`}
+            filter="url(#wf-pill-shadow)"
+          >
+            <rect
+              x="-126"
+              y="0"
+              width="252"
+              height="28"
+              rx="14"
+              fill="#FFFFFF"
+              stroke="#E2E8F0"
+              strokeWidth="1"
+            />
+            <text
+              x="0"
+              y="17.5"
+              textAnchor="middle"
+              fontSize="10.5"
+              fontWeight="500"
+              fill="#475569"
+              className="tabular-nums"
+            >
+              <tspan fontWeight="700" fill="#0F172A">
+                {activeStage.tooltipMain}
+              </tspan>
+              <tspan fill="#CBD5E1"> | </tspan>
+              <tspan>{activeStage.tooltipMetric}</tspan>
+              <tspan fill="#CBD5E1"> | </tspan>
+              <tspan
+                fontWeight="700"
+                fill={activeStage.deltaPositive ? "#15803D" : "#BE185D"}
+              >
+                {activeStage.tooltipDelta}
+              </tspan>
+            </text>
+          </g>
+        </svg>
       </div>
     </div>
   );

@@ -5,6 +5,7 @@ import React, { useEffect, useRef, useState } from "react";
 import {
   AlertCircle,
   AlertTriangle,
+  ArrowRight,
   Award,
   Bell,
   Check,
@@ -20,7 +21,6 @@ import {
   Play,
   RotateCcw,
   ShieldCheck,
-  SlidersHorizontal,
 } from "lucide-react";
 import { toast } from "sonner";
 import { EntryGate } from "@/components/dashboard/EntryGate";
@@ -504,7 +504,7 @@ export function DashboardShell() {
             <button
               type="button"
               onClick={handleRunAudit}
-              className="w-full h-11 rounded-full bg-accent-primary hover:bg-accent-primary-hover text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-[0_6px_18px_rgba(0,119,182,0.24)] transition-all active:scale-[0.98] cursor-pointer"
+              className="w-full h-11 rounded-full bg-accent-primary hover:bg-accent-primary-hover text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-[0_6px_18px_rgba(31,182,232,0.28)] transition-all active:scale-[0.98] cursor-pointer"
             >
               <Play className="w-4 h-4 fill-white" />
               <span>Jalankan Audit</span>
@@ -536,43 +536,6 @@ export function DashboardShell() {
               </h1>
               <p className="text-xs text-text-muted truncate mt-0.5">{pageSubheading}</p>
             </div>
-
-            <div className="flex items-center gap-2 shrink-0">
-              <button
-                type="button"
-                onClick={() => setShow429((v) => !v)}
-                className="px-3 py-1 rounded-full bg-white hover:bg-bg-subtle border border-border-subtle text-[11px] font-medium text-text-secondary cursor-pointer transition-colors"
-              >
-                Simulasi Error 429
-              </button>
-
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white border border-border-subtle text-xs font-semibold">
-                <span
-                  className={`w-2 h-2 rounded-full ${
-                    isExecuted
-                      ? "bg-status-mint-text"
-                      : isTrace || isHitl
-                        ? "bg-status-amber-text"
-                        : "bg-text-muted"
-                  }`}
-                />
-                <span
-                  className={
-                    isExecuted
-                      ? "text-status-mint-text"
-                      : isTrace || isHitl
-                        ? "text-status-amber-text"
-                        : "text-text-secondary"
-                  }
-                >
-                  {isExecuted
-                    ? "Status: EXECUTED"
-                    : isTrace || isHitl
-                      ? "Status: Menunggu HITL"
-                      : "Status: Siap Diaudit"}
-                </span>
-              </div>
-            </div>
           </div>
 
           {/* HTTP 429 Fallback Banner */}
@@ -585,9 +548,9 @@ export function DashboardShell() {
                 <AlertTriangle className="w-4 h-4 shrink-0" />
                 <span>
                   <strong>HTTP 429 (RESOURCE_EXHAUSTED):</strong> Kuota{" "}
-                  <code className="font-mono-data">gemini-4-hydrogen</code> penuh — dialihkan ke
+                  <code className="font-data">gemini-4-hydrogen</code> penuh — dialihkan ke
                   fallback{" "}
-                  <code className="font-mono-data font-semibold">gemini-3.5-flash-lite</code>{" "}
+                  <code className="font-data font-semibold">gemini-3.5-flash-lite</code>{" "}
                   &amp; ledger lokal aman.
                 </span>
               </div>
@@ -688,8 +651,17 @@ export function DashboardShell() {
                         onClick={handleDownloadPdf}
                         className="h-10 px-5 rounded-full bg-accent-primary hover:bg-accent-primary-hover text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-2 transition-all active:scale-[0.98] cursor-pointer"
                       >
-                        <span>Unduh PDF PMK 37/2025</span>
+                        <span>Unduh PDF PMK 37/2025 (A4)</span>
                         <Download className="w-4 h-4" />
+                      </button>
+                    ) : traceReadyForHitl ? (
+                      <button
+                        type="button"
+                        onClick={() => setScreen("dashboard-hitl")}
+                        className="h-10 px-5 rounded-full bg-accent-primary hover:bg-accent-primary-hover text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-2 transition-all active:scale-[0.98] cursor-pointer"
+                      >
+                        <span>Buka Kartu Persetujuan HITL</span>
+                        <ArrowRight className="w-4 h-4" />
                       </button>
                     ) : (
                       <button
@@ -698,7 +670,7 @@ export function DashboardShell() {
                         className="h-10 px-5 rounded-full bg-accent-primary hover:bg-accent-primary-hover text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-2 transition-all active:scale-[0.98] cursor-pointer"
                       >
                         <span>Jalankan Audit Margin &amp; Pajak</span>
-                        <Play className="w-3.5 h-3.5 fill-white" />
+                        <ArrowRight className="w-4 h-4" />
                       </button>
                     )}
                   </div>
@@ -891,7 +863,7 @@ export function DashboardShell() {
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-[11px] text-text-muted truncate">
                         {isExecuted
-                          ? "Disetujui & dieksekusi ke ledger lokal"
+                          ? `Eksekusi tercatat • ID: ${auditLogs[0]?.logId || "KM-2026-12-001"}`
                           : traceReadyForHitl
                             ? "4 langkah selesai • Menunggu persetujuan manusia"
                             : isTrace
@@ -914,7 +886,15 @@ export function DashboardShell() {
                         >
                           Lihat Log →
                         </button>
-                      ) : null}
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={handleRunAudit}
+                          className="text-xs font-bold text-accent-primary-text hover:underline shrink-0 cursor-pointer"
+                        >
+                          Mulai Audit →
+                        </button>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -983,10 +963,14 @@ export function DashboardShell() {
                 </div>
               </section>
 
-              {/* Charts Row (Recharts v3 + SVG Hatch) */}
+              {/* Charts Row */}
               <section className="grid grid-cols-1 lg:grid-cols-2 gap-5">
                 <SkuProfitBarChart skus={summary.displayedSkus} isSimulated={isExecuted} />
-                <ProfitWaterfallChart rawSteps={summary.waterfallSteps} isExecuted={isExecuted} />
+                <ProfitWaterfallChart
+                  rawSteps={summary.waterfallSteps}
+                  isExecuted={isExecuted}
+                  summary={summary}
+                />
               </section>
 
               {/* Pastel Status Header Strip SKU Cards */}
@@ -994,6 +978,7 @@ export function DashboardShell() {
                 displayedSkus={summary.displayedSkus}
                 filteredSkus={filteredSkus}
                 tableFilter={tableFilter}
+                isExecuted={isExecuted}
                 onChangeFilter={setTableFilter}
                 onOpenHitl={() => setScreen("dashboard-hitl")}
               />
@@ -1009,6 +994,7 @@ export function DashboardShell() {
                 displayedSkus={summary.displayedSkus}
                 filteredSkus={filteredSkus}
                 tableFilter={tableFilter}
+                isExecuted={isExecuted}
                 onChangeFilter={setTableFilter}
                 onOpenHitl={() => setScreen("dashboard-hitl")}
               />
@@ -1048,7 +1034,7 @@ export function DashboardShell() {
                           className="h-12 border-b border-border-subtle last:border-b-0 bg-white hover:bg-bg-canvas/60 transition-colors"
                         >
                           <td className="px-4">
-                            <div className="font-mono-data font-semibold text-text-primary">
+                            <div className="font-data font-semibold text-text-primary">
                               {sku.sku}
                             </div>
                             <div className="text-[11px] text-text-muted">{sku.name}</div>
@@ -1173,7 +1159,7 @@ export function DashboardShell() {
                 <div className="rounded-[14px] border border-border-subtle bg-bg-canvas p-4 space-y-2.5 text-xs">
                   <div className="flex items-center justify-between font-bold text-text-primary">
                     <span>Pratinjau Surat Pernyataan Lampiran Huruf A PMK 37/2025</span>
-                    <span className="text-[11px] font-mono-data text-text-muted">
+                    <span className="text-[11px] font-data text-text-muted">
                       jsPDF Pure Client-Side
                     </span>
                   </div>
@@ -1184,14 +1170,14 @@ export function DashboardShell() {
                       </div>
                       <div>
                         <strong>2. NIK/NPWP (16 Digit):</strong>{" "}
-                        <span className="font-mono-data">{profile.nikNpwp16}</span>
+                        <span className="font-data">{profile.nikNpwp16}</span>
                       </div>
                       <div>
                         <strong>3. Alamat:</strong> {profile.address}
                       </div>
                       <div>
                         <strong>4–6. Kuasa (Nama/NIK/Alamat):</strong>{" "}
-                        <span className="font-mono-data">
+                        <span className="font-data">
                           {isBadan ? `${profile.storeName} / ${profile.nikNpwp16}` : "- / - / -"}
                         </span>
                       </div>
@@ -1213,7 +1199,7 @@ export function DashboardShell() {
                     </div>
                     <div className="border border-dashed border-border-strong rounded-lg p-2.5 text-center bg-bg-canvas">
                       <div className="text-[10px] font-bold text-text-primary">Kotak Meterai</div>
-                      <div className="font-mono-data text-[10px] text-text-secondary">
+                      <div className="font-data text-[10px] text-text-secondary">
                         24 × 30 mm
                       </div>
                       <div className="text-[9.5px] text-text-muted mt-1">
@@ -1330,6 +1316,7 @@ interface SkuCardsSectionProps {
   displayedSkus: DashboardSkuRow[];
   filteredSkus: DashboardSkuRow[];
   tableFilter: "all" | "risk" | "escrow";
+  isExecuted: boolean;
   onChangeFilter: (next: "all" | "risk" | "escrow") => void;
   onOpenHitl: () => void;
 }
@@ -1338,11 +1325,13 @@ function SkuCardsSection({
   displayedSkus,
   filteredSkus,
   tableFilter,
+  isExecuted,
   onChangeFilter,
   onOpenHitl,
 }: SkuCardsSectionProps) {
   const riskCount = displayedSkus.filter((s) => s.status !== "SEHAT").length;
   const escrowCount = displayedSkus.filter((s) => s.escrowDiscrepancy > 0).length;
+  const useFiveGrid = filteredSkus.length === 5;
 
   return (
     <section className="bg-white rounded-[20px] border border-border-subtle p-5 shadow-[0_6px_24px_rgba(15,23,42,0.04)] space-y-4">
@@ -1393,14 +1382,24 @@ function SkuCardsSection({
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-        {filteredSkus.map((sku) => {
-          const tone =
-            sku.status === "RUGI"
+      <div
+        className={`grid grid-cols-1 md:grid-cols-2 ${
+          useFiveGrid ? "xl:grid-cols-6" : "xl:grid-cols-3"
+        } gap-4`}
+      >
+        {filteredSkus.map((sku, idx) => {
+          const isEscrowHighlight = sku.status === "SEHAT" && sku.escrowDiscrepancy > 0;
+          const isPostEscrow = isExecuted && sku.escrowDiscrepancy > 0;
+          const isRescuedSku =
+            isExecuted && (sku.sku === "ACC-JPT-01" || sku.sku === "FSH-BLS-02");
+
+          const tone = isExecuted
+            ? "mint"
+            : sku.status === "RUGI"
               ? "pink"
               : sku.status === "KRITIS"
                 ? "amber"
-                : sku.escrowDiscrepancy > 0
+                : isEscrowHighlight
                   ? "sky"
                   : "mint";
 
@@ -1413,16 +1412,43 @@ function SkuCardsSection({
                   ? "bg-status-sky-bg text-status-sky-text"
                   : "bg-status-mint-bg text-status-mint-text";
 
+          const spanCls = useFiveGrid
+            ? idx < 3
+              ? "xl:col-span-2"
+              : "xl:col-span-3"
+            : "";
+
+          const stripLeft = isPostEscrow
+            ? `${sku.sku} • ${sku.channel} • Escrow Rp${Math.round(
+                sku.escrowDiscrepancy / 1000
+              )}rb diaju`
+            : isEscrowHighlight
+              ? `${sku.sku} • ${sku.channel} • Escrow Rp${Math.round(
+                  sku.escrowDiscrepancy / 1000
+                )}rb`
+              : `${sku.sku} • ${sku.channel}`;
+
+          const stripRight =
+            isRescuedSku || isPostEscrow
+              ? "EXECUTED"
+              : isEscrowHighlight
+                ? "Sehat • Klaim"
+                : sku.status === "RUGI"
+                  ? "Rugi"
+                  : sku.status === "KRITIS"
+                    ? "Kritis"
+                    : "Sehat";
+
           return (
             <div
               key={sku.sku}
               onClick={onOpenHitl}
-              className="anim-card-in rounded-[16px] border border-border-subtle bg-white overflow-hidden transition-all duration-150 hover:border-border-strong hover:shadow-xs active:scale-[0.98] cursor-pointer"
+              className={`${spanCls} anim-card-in rounded-[16px] border border-border-subtle bg-white overflow-hidden transition-all duration-150 hover:border-border-strong hover:shadow-xs active:scale-[0.98] cursor-pointer`}
             >
               <div
                 className={`${stripCls} px-4 py-2 flex items-center justify-between gap-2 text-xs font-semibold`}
               >
-                <span className="inline-flex items-center gap-1.5 font-mono-data truncate">
+                <span className="inline-flex items-center gap-1.5 font-data truncate">
                   {tone === "pink" ? (
                     <AlertCircle className="w-3.5 h-3.5 shrink-0" />
                   ) : tone === "amber" ? (
@@ -1432,9 +1458,9 @@ function SkuCardsSection({
                   ) : (
                     <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
                   )}
-                  {sku.sku} • {sku.channel}
+                  <span className="truncate">{stripLeft}</span>
                 </span>
-                <span className="shrink-0">{sku.status}</span>
+                <span className="shrink-0">{stripRight}</span>
               </div>
 
               <div className="p-4 flex items-center justify-between gap-3">
@@ -1444,23 +1470,49 @@ function SkuCardsSection({
                     <strong className="text-text-primary">
                       {formatRupiah(sku.monthlyProfitBaseline)}
                     </strong>{" "}
-                    • Take-rate {sku.effectiveTakeRatePct.toFixed(2).replace(".", ",")}%
+                    • TR {sku.effectiveTakeRatePct.toFixed(2).replace(".", ",")}%
                   </div>
                   <div className="text-[11px] text-text-muted mt-1 leading-snug truncate">
                     {sku.auditActionLabel}
                   </div>
                 </div>
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onOpenHitl();
-                  }}
-                  aria-label={`Inspeksi dan edit ${sku.sku}`}
-                  className="w-9 h-9 rounded-full bg-bg-subtle hover:bg-bg-sidebar-active text-text-secondary hover:text-accent-primary-text flex items-center justify-center shrink-0 cursor-pointer"
-                >
-                  <SlidersHorizontal className="w-4 h-4" />
-                </button>
+
+                {isPostEscrow ? (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onOpenHitl();
+                    }}
+                    className="h-8 px-3 rounded-full bg-status-mint-bg text-status-mint-text border border-[#A7F3D0] text-[11px] font-bold shrink-0 cursor-pointer"
+                  >
+                    Escrow Diajukan
+                  </button>
+                ) : isEscrowHighlight ? (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onOpenHitl();
+                    }}
+                    className="h-8 px-3.5 rounded-full bg-accent-primary hover:bg-accent-primary-hover text-white text-[11px] font-semibold shrink-0 cursor-pointer transition-colors"
+                  >
+                    Klaim Escrow
+                  </button>
+                ) : (
+                  <span
+                    aria-hidden="true"
+                    className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold shrink-0 ${
+                      tone === "pink"
+                        ? "bg-status-pink-bg text-status-pink-text"
+                        : tone === "amber"
+                          ? "bg-status-amber-bg text-status-amber-text"
+                          : "bg-status-mint-bg text-status-mint-text"
+                    }`}
+                  >
+                    {tone === "pink" ? "!" : tone === "amber" ? "~" : "✓"}
+                  </span>
+                )}
               </div>
             </div>
           );
@@ -1511,7 +1563,7 @@ function AuditTrailSection({ auditLogs }: { auditLogs: AuditTrailEntry[] }) {
                     Bundel Penyelamatan Margin (HITL){" "}
                     <span className="text-[11px] font-normal text-text-muted">
                       • {log.timestampLabel} • {log.actor} •{" "}
-                      <span className="font-mono-data">{log.logId}</span>
+                      <span className="font-data">{log.logId}</span>
                     </span>
                   </div>
                   <div className="text-text-secondary">{log.summary}</div>

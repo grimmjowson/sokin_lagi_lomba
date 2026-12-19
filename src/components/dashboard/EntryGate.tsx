@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, Check } from "lucide-react";
+import { ArrowRight, Check, ShieldCheck } from "lucide-react";
 
 interface EntryGateProps {
   onEnterDemo: () => void;
@@ -12,9 +12,14 @@ export function EntryGate({ onEnterDemo, onStartOnboarding }: EntryGateProps) {
     <div className="min-h-screen bg-bg-outer p-3 sm:p-6">
       <div className="max-w-[1440px] mx-auto bg-bg-canvas rounded-[24px] shadow-[0_20px_50px_rgba(15,23,42,0.08)] border border-white overflow-hidden min-h-[820px] flex flex-col justify-between anim-view-enter">
         <header className="h-16 bg-white px-6 sm:px-8 border-b border-border-subtle flex items-center justify-between gap-4">
-          <span className="font-bold text-lg tracking-tight text-text-primary">
-            KawalMargin<span className="text-accent-primary">.</span>
-          </span>
+          <div className="flex items-center gap-2.5">
+            <div className="w-8 h-8 rounded-[10px] bg-accent-primary text-white flex items-center justify-center shrink-0">
+              <ShieldCheck className="w-4 h-4" />
+            </div>
+            <span className="font-bold text-lg tracking-tight text-text-primary">
+              KawalMargin<span className="text-accent-primary">.</span>
+            </span>
+          </div>
           <span className="text-xs font-medium text-status-mint-text bg-status-mint-bg px-3 py-1 rounded-full">
             100% Lokal • Tanpa Cloud Storage
           </span>
@@ -40,7 +45,7 @@ export function EntryGate({ onEnterDemo, onStartOnboarding }: EntryGateProps) {
                     <span className="inline-flex px-3 py-1 rounded-full bg-status-sky-bg text-status-sky-text text-xs font-semibold">
                       Direkomendasikan untuk Demo
                     </span>
-                    <span className="font-mono-data text-[11px] text-text-muted">5 SKU • 0 login</span>
+                    <span className="font-data font-medium text-[11px] text-text-muted">5 SKU • 0 login</span>
                   </div>
                   <h2 className="text-xl font-bold text-text-primary">
                     Mode Demo 1-Klik (Toko Cantika Lokal)
@@ -82,7 +87,7 @@ export function EntryGate({ onEnterDemo, onStartOnboarding }: EntryGateProps) {
                     <span className="inline-flex px-3 py-1 rounded-full bg-bg-subtle text-text-secondary text-xs font-semibold">
                       Seller UMKM
                     </span>
-                    <span className="font-mono-data text-[11px] text-text-muted">2 langkah</span>
+                    <span className="font-data font-medium text-[11px] text-text-muted">2 langkah</span>
                   </div>
                   <h2 className="text-xl font-bold text-text-primary">
                     Audit Toko Saya (Pengguna Baru)
