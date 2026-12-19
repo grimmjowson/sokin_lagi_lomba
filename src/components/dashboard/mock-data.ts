@@ -1,4 +1,4 @@
-import type { SkuItem, StoreProfile } from "@/types/schema";
+import type { MarketplaceChannel, SkuItem, StoreProfile } from "@/types/schema";
 
 export interface DashboardSkuRow extends SkuItem {
   monthlyProfitBaseline: number;
@@ -15,6 +15,7 @@ export interface WaterfallStepInput {
   value: number;
   isBaseline?: boolean;
   isTotal?: boolean;
+  subtitle?: string;
 }
 
 export interface TraceStep {
@@ -41,6 +42,8 @@ export interface AuditTrailEntry {
   actor: string;
   summary: string;
   profitDeltaProjected: number;
+  beforeTotal?: string;
+  afterTotal?: string;
   timestampLabel: string;
 }
 
@@ -76,7 +79,7 @@ export const DEMO_DASHBOARD_DATA: DashboardMockPayload = {
     nikNpwp16: "3271045208910003",
     address:
       "Jl. Pajajaran Indah No. 48, Kel. Baranangsiang, Kec. Bogor Timur, Kota Bogor 16143",
-    city: "Bogor",
+    city: "Kota Bogor, Jawa Barat",
     taxpayerType: "OP",
     hasNib: true,
     businessScale: "MIKRO",
@@ -85,6 +88,7 @@ export const DEMO_DASHBOARD_DATA: DashboardMockPayload = {
     sapaUmkmStatus: "ELIGIBLE_NOT_REGISTERED",
     pph22ExemptSubmitted: false,
     ytdRevenueJanNov: 342_500_000,
+    ytdRevenue2026: 398_959_000,
   },
   summary: {
     ytdRevenue2026: 398_959_000,
@@ -255,10 +259,10 @@ export const DEMO_DASHBOARD_DATA: DashboardMockPayload = {
     },
   ],
   waterfallSteps: [
-    { name: "Baseline", value: 9.03, isBaseline: true },
-    { name: "Bundle+PPh22", value: 2.82 },
-    { name: "SAPA 50%", value: 2.45 },
-    { name: "Optimal", value: 14.3, isTotal: true },
+    { name: "Baseline Des", value: 9.03, isBaseline: true },
+    { name: "+ Bundle & Tax", value: 2.82 },
+    { name: "+ SAPA 50%", value: 2.45 },
+    { name: "Laba Optimal", value: 14.3, isTotal: true },
   ],
   initialTraceSteps: [
     {
@@ -319,12 +323,11 @@ export function computeAdjustedProjection(params: EditableHitlParams) {
   const defaultAcc = 49_000;
   const defaultFsh = 115_000;
 
-  // Proyeksi deterministik lokal mengikuti perubahan parameter inline HITL
-  const accOrders = 140; // 280 unit -> 140 bundle 2-pack
+  const accOrders = 140;
   const accDelta = Math.round((params.accBundlePrice - defaultAcc) * accOrders * 0.72);
   const accProjected = 605_235 + accDelta;
 
-  const fshOrders = 122; // asumsi -10% volume dari 136
+  const fshOrders = 122;
   const fshDelta = Math.round((params.fshReprice - defaultFsh) * fshOrders * 0.72);
   const fshProjected = 2_373_825 + fshDelta;
 
@@ -344,13 +347,408 @@ export function computeAdjustedProjection(params: EditableHitlParams) {
   };
 }
 
-export function formatRupiah(amount: number): string {
+export interface ComputedAuditSummary {
+  isDefaultDemo: boolean;
+  isBadan: boolean;
+  isTaxExempt: boolean;
+  ytdRevenue: number;
+  remainingTaxFree: number;
+  sapaEligible: boolean;
+  baselineProfit: number;
+  totalEscrow: number;
+  returCredit: number;
+  heldTotal: number;
+  pmkSaving: number;
+  sapaSaving: number;
+  accProfitEst: number;
+  fshProfitEst: number;
+  rescueGain: number;
+  bundleAndTaxGain: number;
+  optimalProfit: number;
+  lift: number;
+  liftPctStr: string;
+  displayedSkus: DashboardSkuRow[];
+  waterfallSteps: WaterfallStepInput[];
+}
+
+export function computeDynamicSummary(
+  skus: DashboardSkuRow[],
+  profile: StoreProfile,
+  params: EditableHitlParams,
+  isExecuted: boolean
+): ComputedAuditSummary {
+  const ytdRevenue = profile.ytdRevenue2026 ?? DEMO_DASHBOARD_DATA.summary.ytdRevenue2026;
+  const isDefaultDemo =
+    skus.length === DEMO_DASHBOARD_DATA.skus.length &&
+    skus.every(
+      (s, idx) =>
+        s.sku === DEMO_DASHBOARD_DATA.skus[idx].sku &&
+        s.monthlyProfitBaseline === DEMO_DASHBOARD_DATA.skus[idx].monthlyProfitBaseline
+    );
+  const isBadan = profile.taxpayerType === "BADAN";
+  const isTaxExempt = !isBadan && ytdRevenue <= 500_000_000;
+  const remainingTaxFree = isBadan ? 0 : Math.max(0, 500_000_000 - ytdRevenue);
+  const sapaEligible =
+    profile.hasNib &&
+    profile.allProductsLocal &&
+    profile.businessScale !== "MENENGAH" &&
+    !profile.hasExcludedCategory;
+
+  const baselineProfit = skus.reduce((acc, s) => acc + s.monthlyProfitBaseline, 0);
+  const totalEscrow = skus.reduce((acc, s) => acc + s.escrowDiscrepancy, 0);
+
+  let pmkSaving = 0;
+  let sapaSaving = 0;
+  let accProfitEst = 605_235;
+  let fshProfitEst = 2_373_825;
+  let rescueGain = 0;
+
+  if (isDefaultDemo) {
+    const adj = computeAdjustedProjection({
+      ...params,
+      generatePmk37Pdf: isTaxExempt && params.generatePmk37Pdf,
+      prepareSapaChecklist: sapaEligible && params.prepareSapaChecklist,
+    });
+    accProfitEst = adj.accProjected;
+    fshProfitEst = adj.fshProjected;
+    pmkSaving = isTaxExempt ? 282_295 : 0;
+    sapaSaving = sapaEligible ? 2_446_257 : 0;
+    const rawDelta =
+      adj.totalOptimal -
+      9_030_777 -
+      (isTaxExempt ? 282_295 : 0) -
+      (sapaEligible ? 2_446_257 : 0);
+    // Keep exact baseline math (2.539.213 + pmk 282.295 = 2.821.508)
+    rescueGain = Math.max(0, rawDelta);
+  } else {
+    const monthlyGross = skus.reduce((acc, s) => acc + s.price * s.monthlyOrders, 0);
+    pmkSaving = isTaxExempt ? Math.round(monthlyGross * 0.005) : 0;
+    sapaSaving = sapaEligible ? Math.round(monthlyGross * 0.032) : 0;
+    rescueGain = Math.round(
+      skus.reduce((acc, s) => {
+        if (s.monthlyProfitBaseline < 0) {
+          return (
+            acc +
+            Math.abs(s.monthlyProfitBaseline) +
+            Math.max(120_000, Math.round(s.price * s.monthlyOrders * 0.08))
+          );
+        }
+        if (s.status === "KRITIS") {
+          return acc + Math.max(150_000, Math.round(s.monthlyProfitBaseline * 0.65));
+        }
+        return acc;
+      }, 0)
+    );
+  }
+
+  const bundleAndTaxGain = rescueGain + pmkSaving;
+  const optimalProfit = baselineProfit + bundleAndTaxGain + sapaSaving;
+  const lift = optimalProfit - baselineProfit;
+  const denom = Math.abs(baselineProfit) > 0 ? Math.abs(baselineProfit) : 1;
+  const liftPctStr = ((lift / denom) * 100).toFixed(1).replace(".", ",");
+  const returCredit = isTaxExempt
+    ? isDefaultDemo
+      ? 28_405
+      : Math.round(pmkSaving * 0.1)
+    : 0;
+  const heldTotal = totalEscrow + returCredit;
+
+  const displayedSkus: DashboardSkuRow[] = isExecuted
+    ? skus.map((s) => {
+        if (isDefaultDemo && s.sku === "ACC-JPT-01") {
+          return {
+            ...s,
+            price: params.accBundlePrice,
+            monthlyProfitBaseline: accProfitEst,
+            effectiveTakeRatePct: 24.1,
+            status: "SEHAT",
+            auditActionLabel: `Bundle 2-Pack ${formatRupiah(params.accBundlePrice)} aktif • Escrow Rp285rb diklaim`,
+          };
+        }
+        if (isDefaultDemo && s.sku === "FSH-BLS-02") {
+          return {
+            ...s,
+            price: params.fshReprice,
+            monthlyProfitBaseline: fshProfitEst,
+            effectiveTakeRatePct: 19.8,
+            status: "SEHAT",
+            auditActionLabel: `Repricing ${formatRupiah(params.fshReprice)} aktif • Margin sehat`,
+          };
+        }
+        const boosted =
+          s.monthlyProfitBaseline < 0
+            ? Math.round(
+                Math.abs(s.monthlyProfitBaseline) + s.price * s.monthlyOrders * 0.08
+              )
+            : s.status === "KRITIS"
+              ? Math.round(s.monthlyProfitBaseline * 1.65)
+              : s.monthlyProfitProjected || s.monthlyProfitBaseline;
+        return {
+          ...s,
+          monthlyProfitBaseline: boosted,
+          status: "SEHAT",
+          auditActionLabel:
+            s.escrowDiscrepancy > 0
+              ? `Klaim Escrow ${formatRupiah(s.escrowDiscrepancy)} diproses • Sehat`
+              : s.auditActionLabel,
+        };
+      })
+    : skus;
+
+  const waterfallSteps: WaterfallStepInput[] = [
+    {
+      name: "Baseline Des",
+      value: Number((baselineProfit / 1_000_000).toFixed(2)),
+      isBaseline: true,
+    },
+    {
+      name: "+ Bundle & Tax",
+      value: Number((bundleAndTaxGain / 1_000_000).toFixed(2)),
+    },
+    {
+      name: "+ SAPA 50%",
+      value: Number((sapaSaving / 1_000_000).toFixed(2)),
+    },
+    {
+      name: "Laba Optimal",
+      value: Number((optimalProfit / 1_000_000).toFixed(2)),
+      isTotal: true,
+    },
+  ];
+
+  return {
+    isDefaultDemo,
+    isBadan,
+    isTaxExempt,
+    ytdRevenue,
+    remainingTaxFree,
+    sapaEligible,
+    baselineProfit,
+    totalEscrow,
+    returCredit,
+    heldTotal,
+    pmkSaving,
+    sapaSaving,
+    accProfitEst,
+    fshProfitEst,
+    rescueGain,
+    bundleAndTaxGain,
+    optimalProfit,
+    lift,
+    liftPctStr,
+    displayedSkus,
+    waterfallSteps,
+  };
+}
+
+function parseCsvNumber(raw: string | undefined, isPct = false): number {
+  if (!raw) return NaN;
+  let s = raw.trim().replace(/Rp/gi, "").replace(/%/g, "").replace(/\s+/g, "");
+  if (!s) return NaN;
+  if (isPct || /^-?\d+[.,]\d{1,2}$/.test(s)) {
+    s =
+      s.includes(",") && s.includes(".")
+        ? s.replace(/\./g, "").replace(",", ".")
+        : s.replace(",", ".");
+    const v = parseFloat(s);
+    return Number.isFinite(v) ? v : NaN;
+  }
+  if (/^-?\d{1,3}(\.\d{3})+(,\d+)?$/.test(s)) {
+    s = s.replace(/\./g, "").replace(",", ".");
+  } else if (/^-?\d{1,3}(,\d{3})+(\.\d+)?$/.test(s)) {
+    s = s.replace(/,/g, "");
+  } else if (s.includes(",") && !s.includes(".")) {
+    s = s.replace(",", ".");
+  }
+  const v = parseFloat(s);
+  return Number.isFinite(v) ? v : NaN;
+}
+
+function splitCsvLine(line: string, delimiter: string): string[] {
+  const res: string[] = [];
+  let cur = "";
+  let inQuotes = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (ch === '"') {
+      if (inQuotes && line[i + 1] === '"') {
+        cur += '"';
+        i++;
+      } else {
+        inQuotes = !inQuotes;
+      }
+    } else if (ch === delimiter && !inQuotes) {
+      res.push(cur.trim());
+      cur = "";
+    } else {
+      cur += ch;
+    }
+  }
+  res.push(cur.trim());
+  return res;
+}
+
+export function parseCsvToSkus(csvText: string): DashboardSkuRow[] {
+  const lines = csvText
+    .replace(/^\uFEFF/, "")
+    .split(/\r?\n/)
+    .filter((l) => l.trim().length > 0);
+  if (lines.length < 2) return [];
+
+  const headerLine = lines[0];
+  const delimiter =
+    (headerLine.match(/;/g) || []).length > (headerLine.match(/,/g) || []).length
+      ? ";"
+      : ",";
+  const headers = splitCsvLine(headerLine, delimiter).map((h) =>
+    h.toLowerCase().replace(/\s+/g, "_")
+  );
+  const idxOf = (...names: string[]) =>
+    names.map((n) => headers.indexOf(n)).find((i) => i >= 0) ?? -1;
+
+  const iSku = idxOf("sku_code", "sku", "kode_sku");
+  const iName = idxOf("product_name", "nama_produk", "name", "produk");
+  const iChan = idxOf("channel", "kanal", "marketplace");
+  const iPrice = idxOf("selling_price_idr", "price", "harga", "harga_jual");
+  const iCogs = idxOf("cogs_idr", "cogs", "hpp");
+  const iPack = idxOf("packaging_idr", "packaging", "kemasan");
+  const iOrders = idxOf("monthly_orders", "orders_per_month", "orders", "order_per_bln", "qty");
+  const iCod = idxOf("cod_return_rate_pct", "cod_return_pct", "retur_cod_pct", "retur_cod");
+  const iL1 = idxOf("layer1_base_commission_pct", "layer1_pct", "komisi_dasar_pct");
+  const iL23 = idxOf("layer2_3_promo_ads_aff_pct", "promo_ads_pct", "komisi_tambahan_pct");
+  const iProc = idxOf("order_processing_fee_idr", "processing_fee_idr", "biaya_proses");
+  const iEscrow = idxOf("escrow_discrepancy_idr", "escrow_diff", "selisih_escrow", "escrow");
+  const iProfit = idxOf("monthly_net_profit_idr", "monthly_profit", "net_profit", "laba_bersih", "laba");
+  const iTr = idxOf("effective_take_rate_pct", "take_rate_pct", "take_rate");
+  const iStatus = idxOf("audit_status", "status");
+
+  const parsed: DashboardSkuRow[] = [];
+  for (let r = 1; r < lines.length; r++) {
+    const cols = splitCsvLine(lines[r], delimiter);
+    if (cols.every((c) => !c)) continue;
+
+    const seqCode = `SKU-${String(parsed.length + 1).padStart(2, "0")}`;
+    const rawName = iName >= 0 ? cols[iName] : "";
+    const rawSku = iSku >= 0 ? cols[iSku] : "";
+    const sku = rawSku || rawName || seqCode;
+    const name = rawName || sku;
+    const rawChan = (iChan >= 0 ? cols[iChan] : "").toLowerCase();
+    const channel: MarketplaceChannel = rawChan.includes("tiktok")
+      ? "TikTok Shop"
+      : "Shopee";
+
+    const price = Math.max(0, parseCsvNumber(iPrice >= 0 ? cols[iPrice] : "") || 50_000);
+    const hpp = Math.max(0, parseCsvNumber(iCogs >= 0 ? cols[iCogs] : "") || 0);
+    const packaging = Math.max(0, parseCsvNumber(iPack >= 0 ? cols[iPack] : "") || 1_500);
+    const monthlyOrders = Math.max(1, parseCsvNumber(iOrders >= 0 ? cols[iOrders] : "") || 1);
+    const codRaw = Math.max(0, parseCsvNumber(iCod >= 0 ? cols[iCod] : "", true) || 0);
+    const returnRate = codRaw > 1 ? codRaw / 100 : codRaw;
+    const l1Pct = Math.max(0, parseCsvNumber(iL1 >= 0 ? cols[iL1] : "", true) || 6.5);
+    const l23Pct = Math.max(0, parseCsvNumber(iL23 >= 0 ? cols[iL23] : "", true) || 0);
+    const orderProcFee = Math.max(0, parseCsvNumber(iProc >= 0 ? cols[iProc] : "") || 1_250);
+    const escrowDiscrepancy = Math.max(
+      0,
+      Math.round(parseCsvNumber(iEscrow >= 0 ? cols[iEscrow] : "") || 0)
+    );
+
+    const csvProfit = parseCsvNumber(iProfit >= 0 ? cols[iProfit] : "");
+    const monthlyProfitBaseline = Number.isFinite(csvProfit)
+      ? Math.round(csvProfit)
+      : Math.round(
+          (price - hpp - packaging - orderProcFee) * monthlyOrders -
+            price * monthlyOrders * ((l1Pct + l23Pct) / 100)
+        );
+
+    const csvTr = parseCsvNumber(iTr >= 0 ? cols[iTr] : "", true);
+    const effectiveTakeRatePct = Number.isFinite(csvTr)
+      ? csvTr
+      : Number((l1Pct + l23Pct + (price > 0 ? (orderProcFee / price) * 100 : 0)).toFixed(2));
+
+    const rawStatus = (iStatus >= 0 ? cols[iStatus] : "").toUpperCase();
+    let status: "RUGI" | "KRITIS" | "SEHAT" = "SEHAT";
+    if (
+      rawStatus.includes("RUGI") ||
+      rawStatus.includes("LOSS") ||
+      (!rawStatus && monthlyProfitBaseline < 0)
+    ) {
+      status = "RUGI";
+    } else if (
+      rawStatus.includes("KRITIS") ||
+      rawStatus.includes("WARN") ||
+      (!rawStatus && effectiveTakeRatePct >= 28)
+    ) {
+      status = "KRITIS";
+    }
+
+    const trLabel = `${effectiveTakeRatePct.toFixed(2).replace(".", ",")}%`;
+    let auditActionLabel = `Take-rate ${trLabel} • ${monthlyOrders} order/bln`;
+    if (escrowDiscrepancy > 0) {
+      auditActionLabel = `Klaim Selisih Escrow ${formatRupiah(escrowDiscrepancy)}`;
+    } else if (status === "RUGI") {
+      auditActionLabel = `Margin negatif (${trLabel}) • Repricing / stop iklan`;
+    } else if (status === "KRITIS") {
+      auditActionLabel = `Margin tipis (${trLabel}) • Optimasi biaya layanan`;
+    }
+
+    const grossRev = Math.max(1, price * monthlyOrders);
+    const marginPct = Number(((monthlyProfitBaseline / grossRev) * 100).toFixed(2));
+
+    parsed.push({
+      sku,
+      name,
+      category: "UMKM",
+      origin: "local",
+      channel,
+      price,
+      hpp,
+      packaging,
+      monthlyOrders,
+      returnRate,
+      platformCommPct: l1Pct,
+      dynamicCommPct: l23Pct,
+      orderProcFee,
+      logisticsFee: 1_200,
+      promoXtraPct: l23Pct,
+      affiliatePct: 0,
+      pph22Pct: 0.5,
+      returnShipPenalty: 9_000,
+      damagedReturnRatio: 0.1,
+      isBundled: false,
+      promoActive: l23Pct > 0,
+      monthlyProfitBaseline,
+      monthlyProfitProjected:
+        monthlyProfitBaseline < 0
+          ? Math.round(Math.abs(monthlyProfitBaseline) + grossRev * 0.08)
+          : status === "KRITIS"
+            ? Math.round(monthlyProfitBaseline * 1.65)
+            : monthlyProfitBaseline,
+      effectiveTakeRatePct,
+      marginPct,
+      escrowDiscrepancy,
+      status,
+      auditActionLabel,
+    });
+  }
+  return parsed;
+}
+
+export function formatRupiah(amount: number, withPlus = false): string {
   const abs = Math.abs(Math.round(amount));
   const formatted = new Intl.NumberFormat("id-ID").format(abs);
-  return amount < 0 ? `-Rp${formatted}` : `Rp${formatted}`;
+  if (amount < 0) return `-Rp${formatted}`;
+  if (withPlus && amount > 0) return `+Rp${formatted}`;
+  return `Rp${formatted}`;
 }
 
 export function formatCompactJuta(amount: number): string {
   const millions = amount / 1_000_000;
   return `Rp${millions.toFixed(2).replace(".", ",")} Jt`;
+}
+
+export function formatCompactIdr(value: number): string {
+  if (Math.abs(value) >= 1_000_000) {
+    const sign = value < 0 ? "-" : "";
+    return `${sign}Rp${(Math.abs(value) / 1_000_000).toFixed(2).replace(".", ",")} Jt`;
+  }
+  return formatRupiah(value);
 }

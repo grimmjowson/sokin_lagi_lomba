@@ -1,298 +1,325 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { Check, Minus, X } from "lucide-react";
 import {
-  Check,
-  Copy,
-  Download,
-  FileText,
-  Pencil,
-  ShieldAlert,
-  ShieldCheck,
-  XCircle,
-} from "lucide-react";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import {
-  computeAdjustedProjection,
   formatCompactJuta,
   formatRupiah,
+  type ComputedAuditSummary,
   type EditableHitlParams,
-} from "./mock-data";
-import type { AuditRunState } from "./LiveAgentTracePanel";
+} from "@/components/dashboard/mock-data";
+import type { StoreProfile } from "@/types/schema";
 
 interface HitlApprovalCardProps {
-  runState: AuditRunState;
+  summary: ComputedAuditSummary;
+  profile: StoreProfile;
   params: EditableHitlParams;
   isEditedManually: boolean;
   onUpdateParams: (next: EditableHitlParams) => void;
-  onApprove: (pinnedParams: EditableHitlParams) => void;
+  onApprove: () => void;
   onReject: () => void;
-  onDownloadPdf: () => Promise<void>;
-  onCopySapaSkus: () => void;
 }
 
 export function HitlApprovalCard({
-  runState,
+  summary,
+  profile,
   params,
   isEditedManually,
   onUpdateParams,
   onApprove,
   onReject,
-  onDownloadPdf,
-  onCopySapaSkus,
 }: HitlApprovalCardProps) {
-  const [isEditing, setIsEditing] = useState(false);
-  const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
+  const [editing, setEditing] = useState(false);
 
-  if (runState === "idle" || runState === "running") {
-    return null;
-  }
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onReject();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [onReject]);
 
-  const projection = computeAdjustedProjection(params);
-
-  const handleDownloadClick = async () => {
-    setIsDownloadingPdf(true);
-    try {
-      await onDownloadPdf();
-    } finally {
-      setIsDownloadingPdf(false);
-    }
-  };
+  const riskySkus = summary.displayedSkus.filter((s) => s.status !== "SEHAT");
+  const riskBeforeSum = riskySkus.reduce((acc, s) => acc + s.monthlyProfitBaseline, 0);
+  const ytdLabel = formatCompactJuta(summary.ytdRevenue);
+  const pmkBefore = summary.isBadan ? "WP Badan 0,5%" : "Terpotong 0,5%";
+  const pmkAfter =
+    summary.pmkSaving > 0
+      ? `Hemat ${formatRupiah(summary.pmkSaving)}/bln + retur -${formatRupiah(summary.returCredit)}`
+      : summary.isBadan
+        ? "Tarif PPh 0,5% (WP Badan)"
+        : "Melebihi Rp500 Jt (PPh 0,5%)";
+  const sapaAfter = summary.sapaEligible
+    ? `+${formatRupiah(summary.sapaSaving)} / bln`
+    : "Belum memenuhi syarat SAPA";
 
   return (
-    <section
-      aria-label="Kartu Persetujuan Human-in-the-Loop"
-      className="space-y-3 pt-4"
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="hitl-modal-title"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onReject();
+      }}
+      className="fixed inset-0 z-50 bg-[#0F172A]/40 backdrop-blur-[2px] flex items-center justify-center p-4 overflow-y-auto anim-card-in"
     >
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div>
-          <h3 className="text-sm font-bold text-[#0F172A]">
-            Gerbang Persetujuan Manusia (HITL)
-          </h3>
-          <p className="text-xs text-[#475569]">
-            Verifikasi dampak eksak sebelum mutasi database dieksekusi
-          </p>
-        </div>
-        {isEditedManually && (
-          <Badge className="bg-[#FEF3C7] text-xs font-semibold text-[#92400E]">
-            Diedit Manual
-          </Badge>
-        )}
-      </div>
-
-      {/* 1. Scope Boundary Chips (Positif & Negatif) */}
-      <div className="space-y-1.5">
-        <div className="flex items-center gap-2 rounded-md bg-[#DBEAFE]/70 px-2.5 py-1.5 text-xs font-medium text-[#1E40AF]">
-          <ShieldCheck className="size-3.5 shrink-0" aria-hidden="true" />
-          <span>
-            Akan diubah: 2 SKU + 2 Klaim Escrow{params.generatePmk37Pdf ? " + PDF PMK 37" : ""}
-          </span>
-        </div>
-        <div className="flex items-center gap-2 rounded-md bg-[#F1F5F9] px-2.5 py-1.5 text-xs font-medium text-[#334155]">
-          <ShieldAlert className="size-3.5 shrink-0" aria-hidden="true" />
-          <span>Tidak dilakukan: Unggah otomatis ke Seller Center</span>
-        </div>
-      </div>
-
-      {/* 2. Komparasi Before vs After Eksak */}
-      <div className="rounded-md bg-[#F8FAFC] p-3">
-        <div className="mb-2 flex items-center justify-between text-xs font-semibold text-[#475569] uppercase">
-          <span>Dampak Before → After</span>
-          <span className="text-[#15803D] tabular-nums">
-            +{projection.totalLiftPct.toFixed(1).replace(".", ",")}%
-          </span>
-        </div>
-        <dl className="space-y-1.5 text-xs tabular-nums">
-          <div className="flex items-center justify-between gap-2 border-b border-border/70 pb-1.5">
-            <dt className="font-semibold text-[#0F172A]">Total Laba / Bln</dt>
-            <dd className="font-bold text-[#15803D]">
-              Rp9,03 Jt → {formatCompactJuta(projection.totalOptimal)}
-            </dd>
-          </div>
-          <div className="flex items-center justify-between gap-2">
-            <dt className="text-[#334155]">
-              ACC-JPT-01 (Bundle {formatRupiah(params.accBundlePrice)})
-            </dt>
-            <dd className="font-semibold text-[#0F172A]">
-              -Rp189.438 → {formatRupiah(projection.accProjected)}
-            </dd>
-          </div>
-          <div className="flex items-center justify-between gap-2">
-            <dt className="text-[#334155]">
-              FSH-BLS-02 (Harga {formatRupiah(params.fshReprice)})
-            </dt>
-            <dd className="font-semibold text-[#0F172A]">
-              Rp531.340 → {formatRupiah(projection.fshProjected)}
-            </dd>
-          </div>
-          <div className="flex items-center justify-between gap-2">
-            <dt className="text-[#334155]">Klaim Escrow (2 Batch)</dt>
-            <dd className="font-semibold text-[#1D4ED8]">+Rp600.000</dd>
-          </div>
-          <div className="flex items-center justify-between gap-2">
-            <dt className="text-[#334155]">Bebas PPh 22 + Retur</dt>
-            <dd className="font-semibold text-[#0F172A]">
-              {params.generatePmk37Pdf ? "Hemat Rp282.295/bln" : "Nonaktif (0)"}
-            </dd>
-          </div>
-          <div className="flex items-center justify-between gap-2">
-            <dt className="text-[#334155]">SAPA UMKM Lapis 1 (50%)</dt>
-            <dd className="font-semibold text-[#0F172A]">
-              {params.prepareSapaChecklist ? "+Rp2.446.257/bln" : "Nonaktif (0)"}
-            </dd>
-          </div>
-        </dl>
-      </div>
-
-      {/* 3. Inline Editing & Pin the Payload */}
-      {isEditing && runState === "awaiting_approval" && (
-        <div className="space-y-2.5 rounded-md bg-blue-50/70 p-3 text-xs">
-          <p className="font-semibold text-[#0F172A]">
-            Sunting Parameter Eksekusi (Payload Pinning)
-          </p>
-          <label className="flex flex-col gap-1">
-            <span className="text-xs font-medium text-[#334155]">
-              Harga Bundle 2-Pack ACC-JPT-01 (Rp)
-            </span>
-            <input
-              type="number"
-              min={30000}
-              max={80000}
-              step={1000}
-              value={params.accBundlePrice}
-              onChange={(e) =>
-                onUpdateParams({
-                  ...params,
-                  accBundlePrice: Number(e.target.value) || 49000,
-                })
-              }
-              className="h-8 rounded-md border border-border bg-white px-2.5 text-xs font-semibold tabular-nums focus:border-[#1D4ED8] focus:outline-none"
-            />
-          </label>
-          <label className="flex flex-col gap-1">
-            <span className="text-xs font-medium text-[#334155]">
-              Repricing Blouse FSH-BLS-02 (Rp)
-            </span>
-            <input
-              type="number"
-              min={99000}
-              max={150000}
-              step={1000}
-              value={params.fshReprice}
-              onChange={(e) =>
-                onUpdateParams({
-                  ...params,
-                  fshReprice: Number(e.target.value) || 115000,
-                })
-              }
-              className="h-8 rounded-md border border-border bg-white px-2.5 text-xs font-semibold tabular-nums focus:border-[#1D4ED8] focus:outline-none"
-            />
-          </label>
-          <label className="flex cursor-pointer items-center gap-2">
-            <input
-              type="checkbox"
-              checked={params.generatePmk37Pdf}
-              onChange={(e) =>
-                onUpdateParams({ ...params, generatePmk37Pdf: e.target.checked })
-              }
-              className="size-4 rounded border-border accent-[#1D4ED8]"
-            />
-            <span className="text-xs text-[#334155]">
-              Buka generator PDF Surat Pernyataan PMK 37/2025
-            </span>
-          </label>
-        </div>
-      )}
-
-      {/* 4. Hierarki 3 Aksi Jelas */}
-      {runState === "awaiting_approval" && (
-        <div className="space-y-2">
-          <Button
-            type="button"
-            onClick={() => {
-              setIsEditing(false);
-              onApprove(params);
-            }}
-            className="w-full cursor-pointer bg-[#15803D] text-xs font-semibold text-white hover:bg-[#166534]"
+      <div className="w-full max-w-[720px] max-h-[calc(100vh-2rem)] bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_24px_56px_rgba(15,23,42,0.18)] overflow-hidden flex flex-col my-auto">
+        {/* Clean White Header */}
+        <div className="bg-white border-b border-[#E2E8F0] px-6 py-3.5 shrink-0 flex items-center justify-between gap-4">
+          <h2
+            id="hitl-modal-title"
+            className="text-[17px] font-bold tracking-tight text-[#0F172A]"
           >
-            <Check className="mr-1.5 size-4" aria-hidden="true" />
-            Setujui &amp; Eksekusi
-          </Button>
-
-          <div className="grid grid-cols-2 gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => setIsEditing((prev) => !prev)}
-              className="h-8 cursor-pointer border-border bg-white text-xs text-[#0F172A] hover:bg-muted"
-            >
-              <Pencil className="mr-1.5 size-3.5" aria-hidden="true" />
-              {isEditing ? "Tutup Edit" : "Edit Parameter"}
-            </Button>
-
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={onReject}
-              className="h-8 cursor-pointer border border-red-200 bg-[#FEE2E2]/70 text-xs font-semibold text-[#991B1B] hover:bg-[#FEE2E2] hover:text-[#991B1B]"
-            >
-              <XCircle className="mr-1.5 size-3.5" aria-hidden="true" />
-              Tolak (Batal)
-            </Button>
-          </div>
-          <p className="text-center text-xs text-[#475569]">
-            Menolak berarti nol perubahan pada database SKU &amp; Escrow.
-          </p>
+            Persetujuan Bundel Penyelamatan Margin
+          </h2>
+          <button
+            type="button"
+            onClick={onReject}
+            aria-label="Tutup modal"
+            className="w-8 h-8 rounded-lg text-[#526075] hover:text-[#0F172A] hover:bg-[#F1F5F9] flex items-center justify-center cursor-pointer transition-colors"
+          >
+            <X className="w-4 h-4" />
+          </button>
         </div>
-      )}
 
-      {/* 5. Aksi Pasca-Eksekusi (PDF PMK 37/2025 + Panduan Unggah + Salin SKU SAPA) */}
-      {runState === "executed" && (
-        <div className="space-y-2.5 border-t border-border pt-3">
-          {params.generatePmk37Pdf && (
-            <Button
-              type="button"
-              disabled={isDownloadingPdf}
-              onClick={handleDownloadClick}
-              className="w-full cursor-pointer bg-[#1D4ED8] text-xs font-semibold text-white hover:bg-[#1E40AF]"
-            >
-              <Download className="mr-1.5 size-4" aria-hidden="true" />
-              {isDownloadingPdf
-                ? "Menyiapkan PDF A4..."
-                : "Unduh PDF Surat Pernyataan PMK 37/2025"}
-            </Button>
+        {/* Scrollable Body */}
+        <div className="p-5 sm:p-6 space-y-4 overflow-y-auto flex-1">
+          {/* Hero Impact Strip */}
+          <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-5 py-4 flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <div className="text-xs font-medium text-[#526075]">
+                Proyeksi Total Laba Bersih / Bln
+              </div>
+              <div className="flex items-baseline gap-2 mt-1 tabular-nums">
+                <span className="text-xl sm:text-2xl font-bold text-[#526075]">
+                  {formatCompactJuta(summary.baselineProfit)}
+                </span>
+                <span className="text-base text-[#526075]">→</span>
+                <span className="text-2xl sm:text-[26px] font-bold tracking-tight text-[#0F172A]">
+                  {formatCompactJuta(summary.optimalProfit)}
+                </span>
+              </div>
+            </div>
+            <span className="inline-flex items-center px-3 py-1 rounded-full bg-[#E1FAEE] text-[#15803D] text-xs font-bold tabular-nums">
+              +{formatCompactJuta(summary.lift)} (+{summary.liftPctStr}%)
+            </span>
+          </div>
+
+          {/* Quiet Scope Boundary Line */}
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs text-[#475569] px-1">
+            <span className="inline-flex items-center gap-1.5">
+              <Check className="w-3.5 h-3.5 text-[#15803D] shrink-0" />
+              <span>
+                Akan diubah:{" "}
+                <strong className="font-semibold text-[#0F172A]">
+                  {summary.isDefaultDemo
+                    ? "2 SKU + 2 Klaim Escrow"
+                    : `${riskySkus.length || summary.displayedSkus.length} SKU`}{" "}
+                  + PDF PMK 37
+                </strong>
+              </span>
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <Minus className="w-3.5 h-3.5 text-[#526075] shrink-0" />
+              <span>Tidak dilakukan: Unggah otomatis ke Seller Center</span>
+            </span>
+          </div>
+
+          {/* Spacious 4-Row Diff Table */}
+          <div className="rounded-xl border border-[#E2E8F0] overflow-hidden">
+            <table className="w-full text-left text-xs tabular-nums">
+              <thead className="bg-[#F8FAFC] text-[#526075] border-b border-[#E2E8F0]">
+                <tr>
+                  <th className="px-4 py-2.5 font-semibold">Komponen Perubahan</th>
+                  <th className="px-4 py-2.5 text-right font-semibold">Before</th>
+                  <th className="px-4 py-2.5 text-right font-semibold">After / Dampak</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#F1F5F9]">
+                {summary.isDefaultDemo ? (
+                  <>
+                    <tr>
+                      <td className="px-4 py-3">
+                        <div className="font-semibold text-[#0F172A]">
+                          <span className="font-mono-data">ACC-JPT-01</span> • Jepit Rambut
+                          Mutiara
+                        </div>
+                        <div className="text-[11px] text-[#526075] mt-0.5">
+                          Bundle 2-Pack {formatRupiah(params.accBundlePrice)}, stop Growth Xtra
+                        </div>
+                      </td>
+                      <td className="px-4 py-3 text-right font-semibold text-[#DC2626] whitespace-nowrap">
+                        -Rp189.438
+                      </td>
+                      <td className="px-4 py-3 text-right font-bold text-[#15803D] whitespace-nowrap">
+                        {formatRupiah(summary.accProfitEst, true)} / bln
+                      </td>
+                    </tr>
+                    <tr>
+                      <td className="px-4 py-3">
+                        <div className="font-semibold text-[#0F172A]">
+                          <span className="font-mono-data">FSH-BLS-02</span> • Blouse Linen Casual
+                        </div>
+                        <div className="text-[11px] text-[#526075] mt-0.5">
+                          Repricing {formatRupiah(params.fshReprice)} (asumsi volume -10%)
+                        </div>
+                      </td>
+                      <td className="px-4 py-3 text-right font-medium text-[#475569] whitespace-nowrap">
+                        Rp531.340
+                      </td>
+                      <td className="px-4 py-3 text-right font-bold text-[#15803D] whitespace-nowrap">
+                        {formatRupiah(summary.fshProfitEst)} / bln
+                      </td>
+                    </tr>
+                  </>
+                ) : (
+                  <tr>
+                    <td className="px-4 py-3">
+                      <div className="font-semibold text-[#0F172A]">
+                        Optimasi {riskySkus.length || summary.displayedSkus.length} SKU Prioritas
+                        (CSV)
+                      </div>
+                      <div className="text-[11px] text-[#526075] mt-0.5">
+                        Repricing &amp; pangkas biaya promo SKU margin rendah
+                      </div>
+                    </td>
+                    <td className="px-4 py-3 text-right font-semibold text-[#B45309] whitespace-nowrap">
+                      {formatRupiah(riskBeforeSum)}
+                    </td>
+                    <td className="px-4 py-3 text-right font-bold text-[#15803D] whitespace-nowrap">
+                      {formatRupiah(riskBeforeSum + summary.rescueGain, true)} (+
+                      {formatRupiah(summary.rescueGain)})
+                    </td>
+                  </tr>
+                )}
+                <tr>
+                  <td className="px-4 py-3">
+                    <div className="font-semibold text-[#0F172A]">Klaim Selisih Escrow</div>
+                    <div className="text-[11px] text-[#526075] mt-0.5">
+                      {summary.totalEscrow > 0
+                        ? `Rekonsiliasi selisih dana tertahan (${formatRupiah(summary.totalEscrow)})`
+                        : "Tidak ada selisih escrow tertahan"}
+                    </div>
+                  </td>
+                  <td className="px-4 py-3 text-right text-[#526075] whitespace-nowrap">
+                    {summary.totalEscrow > 0 ? "Tertahan" : "Sesuai"}
+                  </td>
+                  <td className="px-4 py-3 text-right font-semibold text-[#0F172A] whitespace-nowrap">
+                    {summary.totalEscrow > 0 ? formatRupiah(summary.totalEscrow) : "Rp0"}
+                  </td>
+                </tr>
+                <tr>
+                  <td className="px-4 py-3">
+                    <div className="font-semibold text-[#0F172A]">
+                      PPh 22 (PMK 37/2025) &amp; SAPA • {profile.storeName}
+                    </div>
+                    <div className="text-[11px] text-[#526075] mt-0.5">
+                      Omzet YTD {ytdLabel} • {pmkAfter}
+                    </div>
+                  </td>
+                  <td className="px-4 py-3 text-right text-[#526075] whitespace-nowrap">
+                    {pmkBefore}
+                  </td>
+                  <td
+                    className={`px-4 py-3 text-right font-bold whitespace-nowrap ${
+                      summary.sapaEligible || summary.pmkSaving > 0
+                        ? "text-[#15803D]"
+                        : "text-[#526075]"
+                    }`}
+                  >
+                    {sapaAfter}
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          {/* Progressive Disclosure Inline Edit Box */}
+          {editing && (
+            <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-4 py-4 space-y-3 anim-card-in">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-semibold text-[#0F172A]">
+                  Ubah Parameter Harga Baru
+                </span>
+                {isEditedManually && (
+                  <span className="px-2 py-0.5 rounded-full bg-[#E0F2FE] text-[#0369A1] text-[10.5px] font-semibold">
+                    Diedit Manual
+                  </span>
+                )}
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <label className="block space-y-1">
+                  <span className="text-[11.5px] font-medium text-[#475569]">
+                    ACC-JPT-01 (Bundle 2-Pack)
+                  </span>
+                  <div className="flex items-center h-9 rounded-lg bg-white border border-[#CBD5E1] focus-within:border-[#0F172A] px-3 gap-2">
+                    <span className="text-xs font-semibold text-[#526075]">Rp</span>
+                    <input
+                      type="number"
+                      value={params.accBundlePrice}
+                      onChange={(e) =>
+                        onUpdateParams({
+                          ...params,
+                          accBundlePrice: Number(e.target.value) || 0,
+                        })
+                      }
+                      className="w-full text-sm font-semibold text-[#0F172A] tabular-nums focus:outline-none"
+                    />
+                  </div>
+                </label>
+
+                <label className="block space-y-1">
+                  <span className="text-[11.5px] font-medium text-[#475569]">
+                    FSH-BLS-02 (Repricing)
+                  </span>
+                  <div className="flex items-center h-9 rounded-lg bg-white border border-[#CBD5E1] focus-within:border-[#0F172A] px-3 gap-2">
+                    <span className="text-xs font-semibold text-[#526075]">Rp</span>
+                    <input
+                      type="number"
+                      value={params.fshReprice}
+                      onChange={(e) =>
+                        onUpdateParams({
+                          ...params,
+                          fshReprice: Number(e.target.value) || 0,
+                        })
+                      }
+                      className="w-full text-sm font-semibold text-[#0F172A] tabular-nums focus:outline-none"
+                    />
+                  </div>
+                </label>
+              </div>
+            </div>
           )}
+        </div>
 
-          <Button
+        {/* Calm Assertive Footer */}
+        <div className="bg-[#F8FAFC] border-t border-[#E2E8F0] px-6 py-3.5 shrink-0 flex flex-wrap items-center justify-between gap-3">
+          <button
             type="button"
-            variant="outline"
-            size="sm"
-            onClick={onCopySapaSkus}
-            className="h-8 w-full cursor-pointer border-border text-xs font-medium text-[#0F172A]"
+            onClick={onReject}
+            className="h-9 px-3 rounded-lg text-xs font-semibold text-[#526075] hover:text-[#DC2626] hover:bg-[#FEF2F2] transition-colors cursor-pointer"
           >
-            <Copy className="mr-1.5 size-3.5" aria-hidden="true" />
-            Salin Daftar 5 SKU Lokal untuk Portal SAPA UMKM
-          </Button>
+            Tolak (Nol Perubahan)
+          </button>
 
-          <div className="rounded-md bg-[#F8FAFC] p-2.5 text-xs leading-relaxed text-[#334155]">
-            <p className="mb-1 flex items-center gap-1.5 font-semibold text-[#0F172A]">
-              <FileText className="size-3.5 text-[#1D4ED8]" aria-hidden="true" />
-              Panduan Unggah Singkat:
-            </p>
-            <p>
-              • <span className="font-semibold">Shopee:</span> Toko → Profil Toko → Data Diri →
-              Unggah Surat Pernyataan Omzet (~1×24 jam)
-            </p>
-            <p>
-              • <span className="font-semibold">Tokopedia / TikTok Shop:</span> Keuangan → Tax
-              Exemption → Surat Pernyataan Omzet
-            </p>
+          <div className="flex items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => setEditing((v) => !v)}
+              className="h-9 px-4 rounded-lg bg-white hover:bg-[#F1F5F9] border border-[#CBD5E1] text-xs font-semibold text-[#334155] transition-colors cursor-pointer"
+            >
+              {editing ? "Tutup Edit" : "Edit Parameter"}
+            </button>
+            <button
+              type="button"
+              onClick={onApprove}
+              className="h-9 px-5 rounded-lg bg-[#0F172A] hover:bg-[#1E293B] text-white text-xs font-semibold transition-colors cursor-pointer"
+            >
+              Setujui &amp; Eksekusi
+            </button>
           </div>
         </div>
-      )}
-    </section>
+      </div>
+    </div>
   );
 }

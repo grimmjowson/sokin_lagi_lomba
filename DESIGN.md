@@ -1,42 +1,70 @@
-# DESIGN.md — KawalMargin AI Design System
+# DESIGN.md — KawalMargin AI Design System (Soft-Fintech)
+
+**Target Product:** KawalMargin AI — Audit Margin Marketplace, Rekonsiliasi Escrow & Kepatuhan Pajak UMKM 2026 (*Tech League GDGoC IPB 2026*)  
+**Primary Token File:** [`tokens.json`](./tokens.json) (W3C DTCG)
+
+---
 
 ## 1. Visual Identity & Tone
-- **Product:** KawalMargin AI — Audit Margin, Rekonsiliasi Escrow & Kepatuhan Pajak UMKM 2026 (*Tech League GDGoC IPB 2026*).
-- **Aesthetic Direction:** High-clarity financial command center (crisp light surface, high-contrast ink, zero visual clutter, zero chatbot thread). Designed to stay razor-sharp at **720p (`1280×720`)** and **1080p (`1920×1080`)** with zero horizontal scroll.
-- **Numeric Discipline:** Every currency (`Rp`), percentage (`%`), and SKU metric MUST use `tabular-nums` (`font-variant-numeric: tabular-nums`) so Before/After comparisons align vertically.
 
-## 2. Color Tokens (Semantic & Chart Palette)
-Mapped into Tailwind v4 `@theme inline` tokens in `src/app/globals.css`:
+- **Atmosphere:** Calm Soft-Fintech Light Mode. Uses soft-gray studio backdrop (`#E8ECF2`), airy canvas (`#F7F9FC`), large soft-rounded white cards (`16px–24px`), high-contrast sky-blue pill CTAs (`#0077B6` / `#0369A1`), and delicate diagonal cyan washes (`#FFFFFF → #EAF8FE → #CEF0FC`) reserved exclusively for Hero Net Profit and the PMK 37/2025 PDF quick-action card.
+- **Signature Component — Pastel Status Header Strip:** SKU cards communicate status cleanly through a top pastel ribbon (`Mint #E1FAEE/#15803D`, `Sky #E0F2FE/#0369A1`, `Soft Pink #FCE8F3/#BE185D`, `Soft Amber #FEF3C7/#B45309`) above crisp white rows.
+- **Strict Anti-Patterns (Avoid):**
+  - Zero generic dark-purple/indigo AI gradients.
+  - Zero free-form chatbot bubbles inside the Agentic Cockpit (deterministic 4-tool stepper + HITL approval gate only).
+  - Zero Lorem Ipsum; baseline reflects *Toko Cantika Lokal* (`Rp9,03 Jt → Rp14,30 Jt/bln`, `Rp398,96 Jt YTD`, `Rp628.405` dana & kredit tertahan).
 
-| Token / Role | Hex | Usage |
-| :--- | :--- | :--- |
-| `--color-primary` / Total Optimal | `#1A73E8` | Primary CTA (*Setujui & Eksekusi*, *Jalankan Audit*), Final Optimal Profit bar |
-| `--color-success` / Profit Delta | `#1E8E3E` | Positive profit delta, healthy SKU status, completed trace step check |
-| `--color-danger` / Loss & Alert | `#D93025` | Negative margin bar (`ACC-JPT-01`: `-Rp189.438`), destructive reject action |
-| `--color-warning` / Critical & HITL | `#E37400` | Critical margin (`FSH-BLS-02`: `3,95%`), `PENDING — MENUNGGU PERSETUJUAN MANUSIA` gate |
-| `--color-baseline` | `#AAAAAA` | Baseline bar in Waterfall Chart (`Rp9,03 Jt`) |
-| `--color-muted-ink` | `#575B5F` | Axis ticks, `ReferenceLine`, secondary metadata |
-| `--color-border-subtle` | `#E5E7EB` | `CartesianGrid` stroke, card dividers |
-| `--color-ink-strong` | `#111111` | Primary headings, KPI figures, `LabelList` values |
+---
 
-## 3. Recharts v3 + React 19 Rules
-1. Every chart component MUST declare `'use client';` at line 1.
-2. Wrap `<BarChart responsive ...>` inside `<div className="block w-full min-w-0 h-[320px]">` — NEVER use `ResponsiveContainer` (fragile under React 19 / Next.js App Router).
-3. NEVER use deprecated `<Cell>` — pass a custom `shape` component rendering `<Rectangle {...props} fill={...} />`.
-4. `ProfitWaterfallChart`: use range `dataKey="waterfallRange"` (`[barBottom, barTop]`) computed deterministically so negative and positive deltas render accurately.
-5. `SkuProfitBarChart`: use `<BarChart layout="vertical" responsive>` with `<ReferenceLine x={0} stroke="#575B5F" strokeWidth={1.5} />` and a dedicated right-aligned Take-Rate label column (avoid dual-axis antipattern).
+## 2. Color Tokens (Mapped in `src/app/globals.css`)
 
-## 4. Agentic UX: Live Trace & Anti-Rubber-Stamping HITL
-- **No free-form chat box.**
-- **LiveAgentTracePanel:** Step-by-step vertical ledger displaying the 4 automatic Read/Compute tools + explicit pause on tool #5 (`propose_and_apply_rescue_bundle` -> `PENDING`).
-- **HitlApprovalCard** (5 mandatory elements):
-  1. **Scope Boundary Chips:** Positive (`Akan diubah: 2 SKU + 2 Klaim Escrow + Buka PDF PMK 37`) & Negative (`Tidak dilakukan: Unggah otomatis ke Seller Center`).
-  2. **Exact Before vs After Diff Table** with `tabular-nums`.
-  3. **Inline Parameter Editing + Payload Pinning** (`userEditedParams` + `"Diedit Manual"` badge).
-  4. **Clear 3-Action Hierarchy:** Solid Primary (`Setujui & Eksekusi`), Outline Secondary (`Edit Parameter`), Muted Ghost/Destructive (`Tolak (Batal Tanpa Perubahan)` with subtext `"Nol perubahan pada database SKU & Escrow"`).
-  5. **Complete Visual States:** Skeleton loading, friendly empty state, and informative HTTP `429 RESOURCE_EXHAUSTED` fallback banner (`gemini-3.5-flash-lite`).
+| Semantic Token | Hex Value | Usage Rule | Contrast Note |
+| :--- | :--- | :--- | :--- |
+| `--color-bg-outer` | `#E8ECF2` | Studio outer backdrop around 1440px shell | Frame contrast |
+| `--color-bg-canvas` | `#F7F9FC` | Main dashboard & onboarding canvas | Base surface |
+| `--color-bg-surface` | `#FFFFFF` | Sidebar, cards, modals, table rows | >= 15:1 with `#0F172A` |
+| `--color-bg-sidebar-active` | `#E6F7FD` | Active sidebar navigation pill | Paired with `#0369A1` |
+| `--color-accent-primary` | `#0077B6` | Primary pill CTA (`Jalankan Audit`) | >= 4.9:1 with `#FFFFFF` |
+| `--color-accent-primary-text` | `#0369A1` | Active labels, links, YTD progress text | >= 5.5:1 on `#FFFFFF` |
+| `--color-text-primary` | `#0F172A` | Headings, KPI figures, product names | Primary ink |
+| `--color-text-secondary` | `#475569` | Descriptions, menu items, table copy | >= 6.5:1 on `#FFFFFF` |
+| `--color-text-muted` | `#526075` | Captions, axis ticks, helper text | >= 5.4:1 on `#FFFFFF` |
+| `--color-status-mint-bg` / `mint-text` | `#E1FAEE` / `#15803D` | `SEHAT` SKU strip & `EXECUTED` state | >= 4.8:1 |
+| `--color-status-sky-bg` / `sky-text` | `#E0F2FE` / `#0369A1` | Escrow claim info & Jumat schedule pill | >= 5.2:1 |
+| `--color-status-pink-bg` / `pink-text` | `#FCE8F3` / `#BE185D` | `RUGI` SKU strip (`ACC-JPT-01`) | >= 5.1:1 |
+| `--color-status-amber-bg` / `amber-text` | `#FEF3C7` / `#B45309` | `KRITIS` SKU strip (`FSH-BLS-02`) | >= 4.7:1 |
 
-## 5. Client-Side PDF Specification (PMK 37/2025)
-- Implemented in `src/lib/pdf/generatePmk37Pdf.ts` with `typeof window === 'undefined'` SSR guard and dynamic `await import('jspdf')`.
-- Portrait A4 (`210 × 297 mm`), `25 mm` left/right margins (`160 mm` printable width), standard PDF fonts (`helvetica`, `courier` for crisp 16-digit NIK/NPWP).
-- Maps all **9 official columns** of Lampiran Huruf A PMK 37/2025 with `doc.splitTextToSize(address, 110)` and a dashed `24 × 30 mm` meterai guide box (`doc.setLineDashPattern([2, 2], 0)`).
+---
+
+## 3. Typography & Numeric Discipline
+
+- **UI & Display:** `Plus Jakarta Sans` (`400, 500, 600, 700`) via `next/font/google` (`--font-plus-jakarta`).
+- **Code / SKU / Ledger IDs:** `JetBrains Mono` (`500, 600`) via `next/font/google` (`--font-jetbrains-mono`) for SKU codes (`ACC-JPT-01`), tool names, and execution IDs (`KM-2026-12-001`).
+- **Numeric Discipline:** Every Rupiah figure, percentage, and calendar date MUST enforce `tabular-nums`.
+
+---
+
+## 4. Recharts v3 + React 19 Rules
+
+1. Every chart component MUST declare `'use client';` at line 1 and be loaded with `dynamic(..., { ssr: false })`.
+2. Wrap `<BarChart responsive ...>` inside `<div className="block w-full min-w-0 h-[300px]">` — NEVER use `ResponsiveContainer` or deprecated `<Cell>`.
+3. Pass a custom `shape` component rendering `<Rectangle />` referencing SVG `<defs>` diagonal-hatch patterns (`#hatchGreen`, `#hatchBlue`, `#hatchPink`, `#hatchBaseline`, `#solidOptimal`) to maintain our Soft-Fintech hatched chart language natively in Recharts v3.
+4. `ProfitWaterfallChart`: compute deterministic `[barBottom, barTop]` ranges (`waterfallRange`) so baseline, incremental lifts, and final optimal bars align cleanly on `0–16 Jt`.
+5. `SkuProfitBarChart`: `<BarChart layout="vertical" responsive>` with `<ReferenceLine x={0} />` and a dedicated right-aligned Take-Rate badge column (avoiding dual-axis antipattern).
+
+---
+
+## 5. Calm HITL Approval Modal (90% Neutral, 10% Accent)
+
+- Clean white header (`#FFFFFF`, `border-bottom: #E2E8F0`) with crisp title (`Persetujuan Bundel Penyelamatan Margin`) and close button — no noisy yellow ribbons, no `PENDING` pill, no raw internal tool names.
+- Dedicated `#F8FAFC` Hero Impact Strip above the 4-row diff table showing `Rp9,03 Jt → Rp14,30 Jt` + `+Rp5,27 Jt (+58,3%)`.
+- Quiet Scope Boundary metadata line (`Akan diubah` vs `Tidak dilakukan`).
+- Progressive disclosure `Edit Parameter` form (`ACC-JPT-01` & `FSH-BLS-02`) hidden by default until clicked, revealing `Diedit Manual` pill upon edit.
+- Clear footer hierarchy: left muted ghost `Tolak (Nol Perubahan)`, right neutral outline `Edit Parameter` + solid dark `#0F172A` `Setujui & Eksekusi`.
+
+---
+
+## 6. Complete Flow & Client-Side PMK 37/2025 PDF
+
+- **Entry Gate → Onboarding Step 1 (OP vs Badan CV/PT + editable YTD) → Onboarding Step 2 (Real `FileReader` in-memory CSV parser + manual SKU input) → Soft-Fintech Command Center (`Overview Audit`, `Rincian SKU`, `Kepatuhan Pajak & SAPA`, `Audit Trail`).**
+- **PDF PMK 37/2025 (`src/lib/pdf/generatePmk37Pdf.ts`):** Pure client-side via `await import("jspdf")` + SSR guard (`typeof window === "undefined"`), mapping all 9 official columns of Lampiran Huruf A on A4 (`25 mm` margins), Courier 10.5pt 16-digit NIK/NPWP, `splitTextToSize(address, 110)`, vector checkbox, and dashed `24 × 30 mm` meterai guide box.

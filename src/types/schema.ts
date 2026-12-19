@@ -2,6 +2,15 @@ export type TaxpayerType = "OP" | "BADAN";
 export type BusinessScale = "MIKRO" | "KECIL" | "MENENGAH";
 export type MarketplaceChannel = "TikTok Shop" | "Shopee";
 
+export type ScreenState =
+  | "entry"
+  | "onboarding-1"
+  | "onboarding-2"
+  | "dashboard-idle"
+  | "dashboard-trace"
+  | "dashboard-hitl"
+  | "dashboard-executed";
+
 export interface StoreProfile {
   id: string;
   storeName: string;
@@ -17,6 +26,7 @@ export interface StoreProfile {
   sapaUmkmStatus: string;
   pph22ExemptSubmitted: boolean;
   ytdRevenueJanNov: number;
+  ytdRevenue2026?: number;
 }
 
 export interface SkuItem {

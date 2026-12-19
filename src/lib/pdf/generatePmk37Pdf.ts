@@ -3,7 +3,7 @@ import type { StoreProfile } from "@/types/schema";
 export interface Pmk37PdfOptions {
   profile: StoreProfile;
   ytdRevenue: number;
-  signingDateLabel: string; // contoh: "18 Desember 2026"
+  signingDateLabel?: string; // contoh: "18 Desember 2026"
   isProxy?: boolean;
   proxyInfo?: {
     name: string;
@@ -12,6 +12,10 @@ export interface Pmk37PdfOptions {
   };
 }
 
+/**
+ * Generate portrait A4 Surat Pernyataan Peredaran Bruto (9 Kolom Lampiran Huruf A PMK 37/2025)
+ * 100% client-side using lazy dynamic import of jsPDF (zero Cloud Storage).
+ */
 export async function generatePmk37Pdf(opts: Pmk37PdfOptions): Promise<void> {
   if (typeof window === "undefined") return;
 
@@ -20,11 +24,13 @@ export async function generatePmk37Pdf(opts: Pmk37PdfOptions): Promise<void> {
 
   const marginX = 25;
   const pageWidth = 210;
-  const maxWidth = pageWidth - marginX * 2; // 160 mm area cetak efektif
+  const maxWidth = pageWidth - marginX * 2; // 160 mm effective print area
   const labelX = marginX;
   const colonX = 64;
   const valueX = 68;
   const rightColX = 120;
+  const signingDate = opts.signingDateLabel || "18 Desember 2026";
+  const cityShort = (opts.profile.city.split(",")[0] || opts.profile.city).trim();
 
   // Judul resmi Lampiran Huruf A PMK 37/2025
   doc.setFont("helvetica", "bold");
@@ -37,12 +43,12 @@ export async function generatePmk37Pdf(opts: Pmk37PdfOptions): Promise<void> {
   doc.setFontSize(10.5);
   doc.text("Saya yang bertanda tangan di bawah ini:", marginX, 38);
 
-  // Kolom 1: Nama Wajib Pajak
+  // Kolom 1: Nama Wajib Pajak / Pengurus
   doc.text("Nama", labelX, 46);
   doc.text(":", colonX, 46);
   doc.text(opts.profile.ownerName, valueX, 46);
 
-  // Kolom 2: NPWP atau NIK 16 Digit (Courier 10.5 pt agar tiap digit terbaca tajam)
+  // Kolom 2: NPWP atau NIK 16 Digit (Courier 10.5 pt)
   doc.text("NPWP atau NIK", labelX, 54);
   doc.text(":", colonX, 54);
   doc.setFont("courier", "bold");
@@ -54,7 +60,10 @@ export async function generatePmk37Pdf(opts: Pmk37PdfOptions): Promise<void> {
   doc.setFontSize(10.5);
   doc.text("Alamat", labelX, 62);
   doc.text(":", colonX, 62);
-  const addressLines = doc.splitTextToSize(opts.profile.address, 110) as string[];
+  const fullAddress = opts.profile.address.includes(cityShort)
+    ? opts.profile.address
+    : `${opts.profile.address}, ${opts.profile.city}`;
+  const addressLines = doc.splitTextToSize(fullAddress, 110) as string[];
   doc.text(addressLines, valueX, 62);
 
   // Checkbox Bertindak Selaku (kotak vektor 3.5 x 3.5 mm)
@@ -68,9 +77,8 @@ export async function generatePmk37Pdf(opts: Pmk37PdfOptions): Promise<void> {
   doc.rect(box1X, boxY, 3.5, 3.5);
   doc.rect(box2X, boxY, 3.5, 3.5);
 
-  const isProxy = Boolean(opts.isProxy);
+  const isProxy = Boolean(opts.isProxy || opts.profile.taxpayerType === "BADAN");
   if (!isProxy) {
-    // Tanda silang (X) vektor pada kotak Wajib Pajak
     doc.line(box1X + 0.6, boxY + 0.6, box1X + 2.9, boxY + 2.9);
     doc.line(box1X + 2.9, boxY + 0.6, box1X + 0.6, boxY + 2.9);
   } else {
@@ -86,17 +94,29 @@ export async function generatePmk37Pdf(opts: Pmk37PdfOptions): Promise<void> {
   doc.setFont("helvetica", "italic");
   doc.setFontSize(9);
   doc.text(
-    "(Isi bagian bawah ini hanya jika diwakilkan kuasa resmi; beri tanda \"-\" jika ditandatangani sendiri):",
+    '(Isi bagian bawah ini hanya jika diwakilkan kuasa resmi; beri tanda "-" jika ditandatangani sendiri):',
     marginX,
     89
   );
 
-  // Kolom 4-6: Identitas Wajib Pajak jika dikuasakan
+  // Kolom 4-6: Identitas Wajib Pajak jika dikuasakan / Badan
   doc.setFont("helvetica", "normal");
   doc.setFontSize(10.5);
-  const proxyName = isProxy && opts.proxyInfo?.name ? opts.proxyInfo.name : "-";
-  const proxyId = isProxy && opts.proxyInfo?.nikNpwpNitku ? opts.proxyInfo.nikNpwpNitku : "-";
-  const proxyAddr = isProxy && opts.proxyInfo?.address ? opts.proxyInfo.address : "-";
+  const proxyName = opts.proxyInfo?.name
+    ? opts.proxyInfo.name
+    : opts.profile.taxpayerType === "BADAN"
+      ? opts.profile.storeName
+      : "-";
+  const proxyId = opts.proxyInfo?.nikNpwpNitku
+    ? opts.proxyInfo.nikNpwpNitku
+    : opts.profile.taxpayerType === "BADAN"
+      ? opts.profile.nikNpwp16
+      : "-";
+  const proxyAddr = opts.proxyInfo?.address
+    ? opts.proxyInfo.address
+    : opts.profile.taxpayerType === "BADAN"
+      ? fullAddress
+      : "-";
 
   doc.text("Nama Wajib Pajak", labelX, 96);
   doc.text(":", colonX, 96);
@@ -112,7 +132,8 @@ export async function generatePmk37Pdf(opts: Pmk37PdfOptions): Promise<void> {
   doc.text(proxyAddrLines, valueX, 112);
 
   // Kolom 7: Status Peredaran Bruto <= atau > Rp500.000.000,00
-  const isUnderThreshold = opts.ytdRevenue <= 500_000_000;
+  const isBadan = opts.profile.taxpayerType === "BADAN";
+  const isUnderThreshold = !isBadan && opts.ytdRevenue <= 500_000_000;
   const thresholdPhrase = isUnderThreshold ? "sampai dengan" : "melebihi";
 
   doc.setFont("helvetica", "normal");
@@ -127,7 +148,6 @@ export async function generatePmk37Pdf(opts: Pmk37PdfOptions): Promise<void> {
     maxWidth
   ) as string[];
 
-  // Cetak paragraf Kolom 7 dengan penekanan frasa status omzet
   let paraY = 128;
   doc.text(fullParaLines, marginX, paraY);
   paraY += fullParaLines.length * 5.2 + 4;
@@ -136,7 +156,9 @@ export async function generatePmk37Pdf(opts: Pmk37PdfOptions): Promise<void> {
   doc.setFont("helvetica", "bold");
   doc.setFontSize(9.5);
   doc.text(
-    `Status Omzet YTD Terverifikasi: ${thresholdPhrase.toUpperCase()} Rp500.000.000,00`,
+    isBadan
+      ? "Status WP Badan: Tidak berlaku pembebasan PPh 22 Rp500 Jt (tetap tarif 0,5%)"
+      : `Status Omzet YTD Terverifikasi: ${thresholdPhrase.toUpperCase()} Rp500.000.000,00`,
     marginX,
     paraY
   );
@@ -153,14 +175,14 @@ export async function generatePmk37Pdf(opts: Pmk37PdfOptions): Promise<void> {
   // Kolom 8: Kota & Tanggal Penandatanganan (X = 120 mm, Y = 176 mm)
   doc.setFont("helvetica", "normal");
   doc.setFontSize(10.5);
-  doc.text(`${opts.profile.city}, ${opts.signingDateLabel}`, rightColX, 176);
+  doc.text(`${cityShort}, ${signingDate}`, rightColX, 176);
 
   // Kotak Panduan Meterai Rp10.000 / e-Meterai (24 x 30 mm di X=122, Y=182)
   doc.setDrawColor(100, 116, 139);
   doc.setLineWidth(0.35);
   doc.setLineDashPattern([2, 2], 0);
   doc.rect(122, 182, 24, 30);
-  doc.setLineDashPattern([], 0); // Wajib reset agar garis selanjutnya tidak putus-putus
+  doc.setLineDashPattern([], 0);
 
   doc.setFont("helvetica", "normal");
   doc.setFontSize(7.5);
@@ -175,15 +197,21 @@ export async function generatePmk37Pdf(opts: Pmk37PdfOptions): Promise<void> {
   doc.setFontSize(10.5);
   doc.text(`( ${opts.profile.ownerName} )`, rightColX, 220);
 
-  // Footer catatan dokumen
+  // Footer catatan gabungan omzet online + offline & lokal jsPDF
   doc.setFont("helvetica", "normal");
   doc.setFontSize(8);
   doc.setTextColor(100, 116, 139);
   doc.text(
-    "Lampiran Huruf A PMK 37/2025 • Dicetak 100% di peramban oleh KawalMargin AI (tanpa unggah ke server/storage).",
+    `Toko: ${opts.profile.storeName} | YTD: Rp${Math.round(opts.ytdRevenue).toLocaleString("id-ID")} | Omzet mencakup gabungan toko online + offline.`,
+    marginX,
+    269
+  );
+  doc.text(
+    "Lampiran Huruf A PMK 37/2025 • Dicetak 100% di peramban oleh KawalMargin AI (tanpa unggah Cloud Storage).",
     marginX,
     274
   );
 
-  doc.save(`Surat_Pernyataan_PMK37_${opts.profile.nikNpwp16}.pdf`);
+  const safeDigits = opts.profile.nikNpwp16.replace(/\s+/g, "");
+  doc.save(`Surat_Pernyataan_PMK37_${safeDigits}.pdf`);
 }
