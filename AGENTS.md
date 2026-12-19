@@ -44,3 +44,16 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 - No direct Seller Center OAuth integration.
 - No open-ended chatbot outside the single audit mission.
 - No binary file uploads to Firebase Cloud Storage.
+
+### 5. AI Agent Module Specification (Opsi B: 2-Tier Routing — `feat/agent`)
+- **Decoupled Core vs Adapters (Mesin vs Colokan):**
+  - `src/lib/agent/types.ts`: Kontrak tipe TypeScript generik (`AgentTool`, `TraceStep`, `AgentRunResult`, `HitlDecision`).
+  - `src/lib/agent/engine.ts`: Mesin orkestrasi Opsi B (2 lapis) yang generik — tidak boleh ada logika bisnis, impor SDK database (Firestore), atau detail HTTP/route hardcoded di dalamnya.
+  - Tool & Adapter (`"auto"` dan `"hitl_gate"`): dipisahkan dari `engine.ts` agar mudah dihubungkan ke kalkulasi deterministik `src/lib/engine/` dan `ActionStateStore` tanpa mengubah loop orkestrasi.
+- **Code-Orchestrated 2-Tier Routing:**
+  - **Fase 1 (Gather & Compute Loop — `gemini-3.5-flash-lite`):** hanya menerima tool bertipe `"auto"`; menjalankan multi-turn loop via `ai.interactions.create()` sampai pengumpulan data selesai, lalu mencatat `traceSteps` dan `gatheredResults`.
+  - **Fase 2 (Reasoning & HITL Proposal — `gemini-4-hydrogen`):** menerima ringkasan `gatheredResults` dari Fase 1 dan hanya diberikan tool bertipe `"hitl_gate"`. Jika `USE_MAIN_MODEL_FOR_PHASE2="false"`, pakai `gemini-3.5-flash-lite` untuk menghemat kuota debug; jika `gemini-4-hydrogen` melempar `429 RESOURCE_EXHAUSTED`, otomatis fallback ke `gemini-3.5-flash-lite`. Saat model memanggil tool `"hitl_gate"`, eksekusi **dicegat** (handler tidak dijalankan) dan mengembalikan `{ status: "awaiting_approval", interactionId, callId, modelUsed, toolName, proposedArgs, traceSteps, gatheredResults }`.
+  - **Resume HITL (`resumeAgent`):** menerima `interactionId`, `callId`, `modelUsed`, `toolName`, `hitlTools`, dan keputusan manusia (`approved`, `resultData`), lalu mengirim `function_result` ke `ai.interactions.create()` menggunakan `modelUsed` yang sama, `previous_interaction_id`, dan melampirkan ulang larik `hitlTools`.
+- **Aturan Tambahan Google GenAI SDK (`@google/genai`):**
+  - Cek dokumentasi terbaru `@google/genai` via Context7 MCP sebelum menulis atau mengubah kode integrasi SDK.
+  - Dilarang menyuruh `gemini-3.5-flash-lite` mencetak teks XML/YAML/JSON sebelum memanggil fungsi (mencegah error `MALFORMED_FUNCTION_CALL`).
