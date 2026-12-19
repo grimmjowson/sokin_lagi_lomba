@@ -45,7 +45,7 @@ export function EntryGate({ onEnterDemo, onStartOnboarding }: EntryGateProps) {
                     <span className="inline-flex px-3 py-1 rounded-full bg-status-sky-bg text-status-sky-text text-xs font-semibold">
                       Direkomendasikan untuk Demo
                     </span>
-                    <span className="font-mono-data text-[11px] text-text-muted">5 SKU • 0 login</span>
+                    <span className="font-data font-medium text-[11px] text-text-muted">5 SKU • 0 login</span>
                   </div>
                   <h2 className="text-xl font-bold text-text-primary">
                     Mode Demo 1-Klik (Toko Cantika Lokal)
@@ -87,7 +87,7 @@ export function EntryGate({ onEnterDemo, onStartOnboarding }: EntryGateProps) {
                     <span className="inline-flex px-3 py-1 rounded-full bg-bg-subtle text-text-secondary text-xs font-semibold">
                       Seller UMKM
                     </span>
-                    <span className="font-mono-data text-[11px] text-text-muted">2 langkah</span>
+                    <span className="font-data font-medium text-[11px] text-text-muted">2 langkah</span>
                   </div>
                   <h2 className="text-xl font-bold text-text-primary">
                     Audit Toko Saya (Pengguna Baru)

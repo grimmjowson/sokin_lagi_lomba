@@ -103,7 +103,7 @@ export function OnboardingStep1({
                     type="text"
                     value={profile.nikNpwp16}
                     onChange={(e) => onChange({ ...profile, nikNpwp16: e.target.value })}
-                    className="font-mono-data w-full h-10 pl-3 pr-28 rounded-[10px] border border-border-strong text-sm font-normal text-text-primary tabular-nums focus:border-accent-primary focus:outline-none"
+                    className="font-data w-full h-10 pl-3 pr-28 rounded-[10px] border border-border-strong text-sm font-medium text-text-primary tabular-nums focus:border-accent-primary focus:outline-none"
                   />
                   <span className="absolute right-3 text-[11px] font-semibold text-status-mint-text">
                     {isBadan ? "Coretax Badan" : "16 digit valid"}

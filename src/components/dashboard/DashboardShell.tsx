@@ -536,43 +536,6 @@ export function DashboardShell() {
               </h1>
               <p className="text-xs text-text-muted truncate mt-0.5">{pageSubheading}</p>
             </div>
-
-            <div className="flex items-center gap-2 shrink-0">
-              <button
-                type="button"
-                onClick={() => setShow429((v) => !v)}
-                className="px-3 py-1 rounded-full bg-white hover:bg-bg-subtle border border-border-subtle text-[11px] font-medium text-text-secondary cursor-pointer transition-colors"
-              >
-                Simulasi Error 429
-              </button>
-
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white border border-border-subtle text-xs font-semibold">
-                <span
-                  className={`w-2 h-2 rounded-full ${
-                    isExecuted
-                      ? "bg-status-mint-text"
-                      : isTrace || isHitl
-                        ? "bg-status-amber-text"
-                        : "bg-text-muted"
-                  }`}
-                />
-                <span
-                  className={
-                    isExecuted
-                      ? "text-status-mint-text"
-                      : isTrace || isHitl
-                        ? "text-status-amber-text"
-                        : "text-text-secondary"
-                  }
-                >
-                  {isExecuted
-                    ? "Status: EXECUTED"
-                    : isTrace || isHitl
-                      ? "Status: Menunggu HITL"
-                      : "Status: Siap Diaudit"}
-                </span>
-              </div>
-            </div>
           </div>
 
           {/* HTTP 429 Fallback Banner */}
@@ -585,9 +548,9 @@ export function DashboardShell() {
                 <AlertTriangle className="w-4 h-4 shrink-0" />
                 <span>
                   <strong>HTTP 429 (RESOURCE_EXHAUSTED):</strong> Kuota{" "}
-                  <code className="font-mono-data">gemini-4-hydrogen</code> penuh — dialihkan ke
+                  <code className="font-data">gemini-4-hydrogen</code> penuh — dialihkan ke
                   fallback{" "}
-                  <code className="font-mono-data font-semibold">gemini-3.5-flash-lite</code>{" "}
+                  <code className="font-data font-semibold">gemini-3.5-flash-lite</code>{" "}
                   &amp; ledger lokal aman.
                 </span>
               </div>
@@ -1071,7 +1034,7 @@ export function DashboardShell() {
                           className="h-12 border-b border-border-subtle last:border-b-0 bg-white hover:bg-bg-canvas/60 transition-colors"
                         >
                           <td className="px-4">
-                            <div className="font-mono-data font-semibold text-text-primary">
+                            <div className="font-data font-semibold text-text-primary">
                               {sku.sku}
                             </div>
                             <div className="text-[11px] text-text-muted">{sku.name}</div>
@@ -1196,7 +1159,7 @@ export function DashboardShell() {
                 <div className="rounded-[14px] border border-border-subtle bg-bg-canvas p-4 space-y-2.5 text-xs">
                   <div className="flex items-center justify-between font-bold text-text-primary">
                     <span>Pratinjau Surat Pernyataan Lampiran Huruf A PMK 37/2025</span>
-                    <span className="text-[11px] font-mono-data text-text-muted">
+                    <span className="text-[11px] font-data text-text-muted">
                       jsPDF Pure Client-Side
                     </span>
                   </div>
@@ -1207,14 +1170,14 @@ export function DashboardShell() {
                       </div>
                       <div>
                         <strong>2. NIK/NPWP (16 Digit):</strong>{" "}
-                        <span className="font-mono-data">{profile.nikNpwp16}</span>
+                        <span className="font-data">{profile.nikNpwp16}</span>
                       </div>
                       <div>
                         <strong>3. Alamat:</strong> {profile.address}
                       </div>
                       <div>
                         <strong>4–6. Kuasa (Nama/NIK/Alamat):</strong>{" "}
-                        <span className="font-mono-data">
+                        <span className="font-data">
                           {isBadan ? `${profile.storeName} / ${profile.nikNpwp16}` : "- / - / -"}
                         </span>
                       </div>
@@ -1236,7 +1199,7 @@ export function DashboardShell() {
                     </div>
                     <div className="border border-dashed border-border-strong rounded-lg p-2.5 text-center bg-bg-canvas">
                       <div className="text-[10px] font-bold text-text-primary">Kotak Meterai</div>
-                      <div className="font-mono-data text-[10px] text-text-secondary">
+                      <div className="font-data text-[10px] text-text-secondary">
                         24 × 30 mm
                       </div>
                       <div className="text-[9.5px] text-text-muted mt-1">
@@ -1485,7 +1448,7 @@ function SkuCardsSection({
               <div
                 className={`${stripCls} px-4 py-2 flex items-center justify-between gap-2 text-xs font-semibold`}
               >
-                <span className="inline-flex items-center gap-1.5 font-mono-data truncate">
+                <span className="inline-flex items-center gap-1.5 font-data truncate">
                   {tone === "pink" ? (
                     <AlertCircle className="w-3.5 h-3.5 shrink-0" />
                   ) : tone === "amber" ? (
@@ -1600,7 +1563,7 @@ function AuditTrailSection({ auditLogs }: { auditLogs: AuditTrailEntry[] }) {
                     Bundel Penyelamatan Margin (HITL){" "}
                     <span className="text-[11px] font-normal text-text-muted">
                       • {log.timestampLabel} • {log.actor} •{" "}
-                      <span className="font-mono-data">{log.logId}</span>
+                      <span className="font-data">{log.logId}</span>
                     </span>
                   </div>
                   <div className="text-text-secondary">{log.summary}</div>

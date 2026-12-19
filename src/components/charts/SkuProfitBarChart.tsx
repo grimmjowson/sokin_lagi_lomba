@@ -94,7 +94,7 @@ export function SkuProfitBarChart({ skus, isSimulated }: SkuProfitBarChartProps)
                     <span className="text-[12px] font-medium text-[#475569] truncate">
                       {s.name}
                     </span>
-                    <span className="font-mono-data text-[10px] text-[#64748B] bg-[#F1F5F9] px-1.5 py-0.5 rounded shrink-0">
+                    <span className="font-data text-[10px] font-semibold text-[#64748B] bg-[#F1F5F9] px-1.5 py-0.5 rounded shrink-0">
                       {s.sku}
                     </span>
                   </div>

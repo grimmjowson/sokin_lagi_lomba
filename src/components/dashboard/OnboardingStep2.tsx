@@ -319,7 +319,7 @@ export function OnboardingStep2({
                         className="h-12 border-b border-border-subtle last:border-b-0 bg-white hover:bg-bg-canvas/60 transition-colors"
                       >
                         <td className="px-5">
-                          <div className="font-mono-data font-semibold text-text-primary">
+                          <div className="font-data font-semibold text-text-primary">
                             {sku.sku}
                           </div>
                           <div className="text-[11px] text-text-muted">{sku.name}</div>
