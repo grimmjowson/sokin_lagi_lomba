@@ -184,7 +184,7 @@ export function OnboardingStep2({
                 onClick={() => fileInputRef.current?.click()}
                 className="h-9 px-4 rounded-full bg-accent-primary hover:bg-accent-primary-hover text-white text-xs font-semibold inline-flex items-center cursor-pointer transition-all active:scale-[0.98]"
               >
-                Pilih File CSV
+                Pilih File CSV / XLSX
               </button>
             </div>
           </div>

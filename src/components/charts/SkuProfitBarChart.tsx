@@ -101,7 +101,11 @@ export function SkuProfitBarChart({ skus, isSimulated }: SkuProfitBarChartProps)
                   <div className="flex items-baseline gap-1.5 shrink-0">
                     <span
                       className={`text-[12.5px] font-bold ${
-                        profit < 0 ? "text-[#BE185D]" : "text-[#0F172A]"
+                        profit < 0
+                          ? "text-[#BE185D]"
+                          : isSimulated && (s.sku === "ACC-JPT-01" || s.sku === "FSH-BLS-02")
+                            ? "text-[#15803D]"
+                            : "text-[#0F172A]"
                       }`}
                     >
                       {formatRupiah(profit)}

@@ -197,6 +197,12 @@ export function ProfitWaterfallChart({
               <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0" />
             </linearGradient>
 
+            <linearGradient id="wf-col-glow-executed" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#ECFDF5" stopOpacity="0.95" />
+              <stop offset="70%" stopColor="#D1FAE5" stopOpacity="0.45" />
+              <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0" />
+            </linearGradient>
+
             <linearGradient id="wf-hatched-base" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor="#2563EB" />
               <stop offset="65%" stopColor="#60A5FA" />
@@ -311,7 +317,11 @@ export function ProfitWaterfallChart({
                     width={colWidth - 2}
                     height={baselineY - 6}
                     rx="10"
-                    fill="url(#wf-col-glow)"
+                    fill={
+                      isExecuted && idx === 3
+                        ? "url(#wf-col-glow-executed)"
+                        : "url(#wf-col-glow)"
+                    }
                   />
                 )}
 
@@ -330,10 +340,16 @@ export function ProfitWaterfallChart({
                   x={colX + 10}
                   y={22}
                   fontSize="10.5"
-                  fontWeight={isActive ? "600" : "500"}
-                  fill={isActive ? "#0F172A" : "#64748B"}
+                  fontWeight={isExecuted && idx === 3 ? "700" : isActive ? "600" : "500"}
+                  fill={
+                    isExecuted && idx === 3
+                      ? "#15803D"
+                      : isActive
+                        ? "#0F172A"
+                        : "#64748B"
+                  }
                 >
-                  {stage.label}
+                  {isExecuted && idx === 3 ? "EXECUTED" : stage.label}
                 </text>
                 <text
                   x={colX + 10}
