@@ -983,10 +983,14 @@ export function DashboardShell() {
                 </div>
               </section>
 
-              {/* Charts Row (Recharts v3 + SVG Hatch) */}
+              {/* Charts Row */}
               <section className="grid grid-cols-1 lg:grid-cols-2 gap-5">
                 <SkuProfitBarChart skus={summary.displayedSkus} isSimulated={isExecuted} />
-                <ProfitWaterfallChart rawSteps={summary.waterfallSteps} isExecuted={isExecuted} />
+                <ProfitWaterfallChart
+                  rawSteps={summary.waterfallSteps}
+                  isExecuted={isExecuted}
+                  summary={summary}
+                />
               </section>
 
               {/* Pastel Status Header Strip SKU Cards */}
