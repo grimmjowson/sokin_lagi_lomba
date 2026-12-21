@@ -14,7 +14,7 @@
    - Setiap panggilan & hasil tool dicatat ke `traceSteps` dan `gatheredResults`.
 2. **Fase 2 — Reasoning & HITL Proposal (`gemini-4-hydrogen`, fallback `gemini-3.5-flash-lite`):**
    - Menerima `gatheredResults` dari Fase 1 dan **HANYA** menerima tool bertipe `"hitl_gate"` (#5).
-   - Saat `USE_MAIN_MODEL_FOR_PHASE2=false` (mode dev harian) atau saat terjadi error `429 RESOURCE_EXHAUSTED`, otomatis memakai `gemini-3.5-flash-lite`.
+   - Saat `USE_MAIN_MODEL_FOR_PHASE2=false` (mode dev harian) atau saat terjadi error `429 RESOURCE_EXHAUSTED` maupun gangguan server sementara `5xx` (seperti `503 UNAVAILABLE`), otomatis memakai `gemini-3.5-flash-lite`.
    - **PAUSE GATE:** Begitu model memanggil tool `"hitl_gate"`, mesin WAJIB mencegat eksekusi (tidak mengubah data apa pun), menyimpan proposal + `interactionId` + `callId` + `modelUsed` melalui `AgentActionStorePort` dengan status `"pending"`, lalu mengembalikan `{ status: "awaiting_approval", actionId, traceSteps, proposal }`.
 3. **Resume HITL:**
    - Dipicu setelah manusia memilih **Setujui** atau **Tolak** (lewat endpoint decision Backend).
@@ -54,7 +54,7 @@ Mengambil profil toko, daftar SKU beserta struktur biaya, dan data rekonsiliasi 
       },
       "period": {
         "type": "string",
-        "description": "Periode audit bulanan format YYYY-MM (contoh: '2026-12')."
+        "description": "Periode audit bulanan (contoh: 'DEC-2026' atau '2026-12')."
       }
     },
     "required": ["storeId", "period"]
@@ -200,8 +200,8 @@ Digunakan untuk memverifikasi *mock adapter* (Fase 1–2) maupun *real adapter* 
   - `FSH-BLS-02`: laba bersih bulanan = `531340` (margin `3.95%`), status `critical`.
   - `FSH-BTK-03`: selisih escrow = `315000`. Total selisih escrow = `600000`.
 - **Kepatuhan Pajak & SAPA (`evaluate_tax_and_sapa_compliance`):**
-  - Omzet YTD 2026 = `398959000` (sisa batas Rp500 Jt = `101041000`); WP OP layak bebas PPh 22 dengan hemat `282295`/bulan.
-  - Saldo negatif retur PPh 22 = `-28405` (atas 85 paket retur Desember).
+  - Omzet YTD 2026 (Jan–Nov 2026 `342500000` + Desember 2026 `56459000`) = `398959000` (sisa batas Rp500 Jt = `101041000`); WP OP layak bebas PPh 22 dengan hemat `282295`/bulan.
+  - Saldo negatif retur PPh 22 Desember 2026 = `-28405` (atas 85 paket retur).
   - Layak diskon 50% Lapis 1 SAPA UMKM (estimasi hemat baseline `2426878`/bulan).
 - **Simulasi Penyelamatan (`simulate_margin_rescue_scenarios`):**
   - `ACC-JPT-01` (Bundle 2-Pack Rp49.000, nonaktif Growth Xtra, bebas PPh 22) -> `+605235`/bulan.
