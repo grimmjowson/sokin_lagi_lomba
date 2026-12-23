@@ -63,4 +63,4 @@
 - [ ] Pencegahan *double-counting* PPh 22 (+Rp97.945) & penyeragaman angka selisih pembulatan (`-Rp1.125` vs `Rp4.375`) pada output `computeStoreAudit()`.
 - [ ] Verifikasi batas setor/lapor & redaksi eksak 9 kolom Lampiran PMK 37/2025 via riset primer.
 - [ ] Konfirmasi batas waktu verifikasi SAPA UMKM (10 hari kalender vs 10 hari kerja) & verifikasi penyesuaian tarif TikTok Shop/Tokopedia yang efektif sejak **22 Desember 2026** sebagai parameter dinamis di `src/lib/engine/`.
-- [ ] Konfirmasi final nama merek (**KawalMargin AI** vs opsi lain) dan pastikan tidak ada klaim fitur di Proposal yang belum lolos *Smoke Test #1* di live URL Vercel.
+- [ ] Konfirmasi final nama merek (**Netto**) dan pastikan tidak ada klaim fitur di Proposal yang belum lolos *Smoke Test #1* di live URL Vercel.
