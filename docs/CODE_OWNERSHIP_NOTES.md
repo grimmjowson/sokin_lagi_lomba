@@ -11,10 +11,10 @@
 
 | Peran Tim | Nama Lengkap | GitHub | Branch Tetap | Area Kepemilikan Eksklusif |
 | :--- | :--- | :--- | :--- | :--- |
-| **Ketua Tim** — Frontend Lead | Muhammad Adrisyah | `@username-adrisyah` *(ganti)* | `feat/frontend-ui` | UI/UX, komponen client, grafik Recharts, `jsPDF` client-side, dan pratinjau PDF |
-| **Anggota 1** — AI Agent Lead | Muhammad Rafif Imtiyaz | `@username-rafif` *(ganti)* | `feat/agent` | `specs/TOOLS.md`, `AGENTS.md`, orkestrasi Gemini, 5 tool calling & guardrails |
-| **Anggota 2** — Backend Lead | Ahmad Wildan Ahsani | `@username-wildan` *(ganti)* | `feat/backend-engine` | `specs/SCHEMA.md`, `specs/CONTRACTS.md`, `src/lib/engine/`, Firestore & `writeBatch()` |
-| **Anggota 3** — Product, UX, QA & Deliverables Lead | Jatayu Taji Aryaduta | `@grimmjowson` | `docs/deliverables` | `specs/PRD.md`, `data/demo-seed.json` *(kunci bareng Backend)*, `README.md`, `docs/**` |
+| **Ketua Tim** — Frontend Lead | Muhammad Adrisyah | `@grimmjowson` | `feat/frontend-ui` | UI/UX, komponen client, grafik Recharts, `jsPDF` client-side, dan pratinjau PDF |
+| **Anggota 1** — AI Agent Lead | Muhammad Rafif Imtiyaz | `@Raincl-oud` | `feat/agent` | `specs/TOOLS.md`, `AGENTS.md`, orkestrasi Gemini, 5 tool calling & guardrails |
+| **Anggota 2** — Backend Lead | Ahmad Wildan Ahsani | `@Wildaaaannn` | `feat/backend-engine` | `specs/SCHEMA.md`, `specs/CONTRACTS.md`, `src/lib/engine/`, Firestore & `writeBatch()` |
+| **Anggota 3** — Product, UX, QA & Deliverables Lead | Jatayu Taji Aryaduta | `@JatayuTajiA` | `docs/deliverables` | `specs/PRD.md`, `data/demo-seed.json` *(kunci bareng Backend)*, `README.md`, `docs/**` |
 
 > **Catatan Administrasi:** Penamaan berkas submisi resmi (`SoftDev_[NamaTim]_MuhammadAdrisyah_...`) dan tanda tangan elektronik **Surat Pernyataan Orisinalitas** menggunakan identitas resmi **Ketua Tim (Muhammad Adrisyah)**.
 
