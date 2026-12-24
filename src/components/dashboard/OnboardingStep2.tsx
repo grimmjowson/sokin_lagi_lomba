@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, Check, Download, Plus, UploadCloud, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Download, Plus, Trash2, UploadCloud, X } from "lucide-react";
 import { toast } from "sonner";
 import {
   DEMO_DASHBOARD_DATA,
@@ -94,7 +94,7 @@ export function OnboardingStep2({
     link.click();
     document.body.removeChild(link);
     URL.revokeObjectURL(url);
-    toast.success("Template CSV (5 SKU Demo) diunduh lokal", { position: "top-right" });
+    toast.success("Template CSV (5 SKU Demo) diunduh lokal");
   };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -106,19 +106,17 @@ export function OnboardingStep2({
       const parsed = parseCsvToSkus(text);
       if (parsed.length === 0) {
         setUploadStatus(`File "${file.name}" tidak memiliki baris CSV SKU yang valid.`);
-        toast.error(`File "${file.name}" tidak memiliki baris CSV SKU yang valid.`, {
-          position: "top-right",
-        });
+        toast.error(`File "${file.name}" tidak memiliki baris CSV SKU yang valid.`);
         return;
       }
       onUpdateSkus(parsed);
       const msg = `"${file.name}" (${parsed.length} SKU) diparse lokal di memori • Tabel & Dashboard disinkronkan.`;
       setUploadStatus(msg);
-      toast.success(msg, { position: "top-right" });
+      toast.success(msg);
     };
     reader.onerror = () => {
       setUploadStatus(`Gagal membaca file "${file.name}".`);
-      toast.error(`Gagal membaca file "${file.name}".`, { position: "top-right" });
+      toast.error(`Gagal membaca file "${file.name}".`);
     };
     reader.readAsText(file, "utf-8");
   };
@@ -164,7 +162,7 @@ export function OnboardingStep2({
     };
     onUpdateSkus([...skus, added]);
     setShowAddForm(false);
-    toast.success(`SKU ${added.sku} ditambahkan ke daftar audit.`, { position: "top-right" });
+    toast.success(`SKU ${added.sku} ditambahkan ke daftar audit.`);
     setNewSku({
       sku: "",
       name: "",
@@ -175,6 +173,21 @@ export function OnboardingStep2({
       codReturnPct: 2.0,
       escrowDiscrepancy: 0,
     });
+  };
+
+  const isUsingDemoSkus =
+    !uploadStatus &&
+    skus.length === DEMO_DASHBOARD_DATA.skus.length &&
+    skus.every((s, idx) => s.sku === DEMO_DASHBOARD_DATA.skus[idx]?.sku);
+
+  const handleClearDemoSkus = () => {
+    onUpdateSkus([]);
+    setShowAddForm(true);
+    toast.info("Daftar SKU contoh dikosongkan. Unggah CSV atau tambah SKU Anda.");
+  };
+
+  const handleRemoveSku = (skuCode: string) => {
+    onUpdateSkus(skus.filter((s) => s.sku !== skuCode));
   };
 
   return (
@@ -198,6 +211,10 @@ export function OnboardingStep2({
             <span className="w-6 h-px bg-border-strong" />
             <span className="text-text-muted">3. Command Center</span>
           </nav>
+
+          <span className="md:hidden inline-flex items-center font-semibold text-[11px] text-accent-primary-text bg-bg-sidebar-active px-2.5 py-1 rounded-full">
+            Langkah 2/2
+          </span>
 
           <span className="text-xs font-medium text-status-mint-text">Diproses lokal</span>
         </header>
@@ -225,7 +242,8 @@ export function OnboardingStep2({
                   Unggah CSV Laporan Pesanan &amp; Penghasilan (Shopee / TikTok Shop)
                 </div>
                 <div className="text-xs text-status-mint-text font-medium mt-0.5">
-                  {uploadStatus || "Diproses lokal di memori • Tanpa Cloud Storage (maks. 25 MB)"}
+                  {uploadStatus ||
+                    "Diproses lokal di memori • Format .csv (maks. 25 MB). Dari Excel, simpan sebagai CSV (UTF-8)."}
                 </div>
               </div>
             </div>
@@ -251,10 +269,27 @@ export function OnboardingStep2({
                 onClick={() => fileInputRef.current?.click()}
                 className="h-9 px-4 rounded-full bg-accent-primary hover:bg-accent-primary-hover text-white text-xs font-semibold inline-flex items-center cursor-pointer transition-all active:scale-[0.98]"
               >
-                Pilih File CSV / XLSX
+                Pilih File CSV
               </button>
             </div>
           </div>
+
+          {isUsingDemoSkus && (
+            <div className="rounded-[14px] bg-status-sky-bg/60 border border-accent-primary/30 px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs">
+              <p className="text-text-secondary">
+                <strong className="text-text-primary">Menampilkan 5 SKU contoh</strong> (Toko
+                Cantika Lokal). Unggah CSV toko Anda atau kosongkan daftar untuk menginput produk
+                sendiri.
+              </p>
+              <button
+                type="button"
+                onClick={handleClearDemoSkus}
+                className="h-8 px-3.5 rounded-full bg-white hover:bg-bg-subtle border border-border-strong text-text-primary font-semibold text-xs shrink-0 cursor-pointer transition-colors"
+              >
+                Kosongkan Daftar
+              </button>
+            </div>
+          )}
 
           {/* Add Manual Form */}
           {showAddForm && (
@@ -273,66 +308,94 @@ export function OnboardingStep2({
                   <X className="w-4 h-4" />
                 </button>
               </div>
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                <input
-                  required
-                  placeholder="Kode SKU (mis. FSH-KRD-06)"
-                  value={newSku.sku}
-                  onChange={(e) => setNewSku({ ...newSku, sku: e.target.value })}
-                  className="h-9 px-3 rounded-[10px] border border-border-strong text-xs"
-                />
-                <input
-                  required
-                  placeholder="Nama Produk"
-                  value={newSku.name}
-                  onChange={(e) => setNewSku({ ...newSku, name: e.target.value })}
-                  className="h-9 px-3 rounded-[10px] border border-border-strong text-xs"
-                />
-                <select
-                  value={newSku.channel}
-                  onChange={(e) =>
-                    setNewSku({
-                      ...newSku,
-                      channel: e.target.value as MarketplaceChannel,
-                    })
-                  }
-                  className="h-9 px-3 rounded-[10px] border border-border-strong text-xs bg-white"
-                >
-                  <option value="Shopee">Shopee</option>
-                  <option value="TikTok Shop">TikTok Shop</option>
-                </select>
-                <input
-                  type="number"
-                  placeholder="Harga (Rp)"
-                  value={newSku.price}
-                  onChange={(e) => setNewSku({ ...newSku, price: Number(e.target.value) })}
-                  className="h-9 px-3 rounded-[10px] border border-border-strong text-xs"
-                />
-                <input
-                  type="number"
-                  placeholder="HPP (Rp)"
-                  value={newSku.hpp}
-                  onChange={(e) => setNewSku({ ...newSku, hpp: Number(e.target.value) })}
-                  className="h-9 px-3 rounded-[10px] border border-border-strong text-xs"
-                />
-                <input
-                  type="number"
-                  placeholder="Pesanan/Bln"
-                  value={newSku.monthlyOrders}
-                  onChange={(e) =>
-                    setNewSku({ ...newSku, monthlyOrders: Number(e.target.value) })
-                  }
-                  className="h-9 px-3 rounded-[10px] border border-border-strong text-xs"
-                />
-                <input
-                  type="number"
-                  placeholder="Selisih Escrow (Rp)"
-                  value={newSku.escrowDiscrepancy}
-                  onChange={(e) =>
-                    setNewSku({ ...newSku, escrowDiscrepancy: Number(e.target.value) })
-                  }
-                  className="h-9 px-3 rounded-[10px] border border-border-strong text-xs"
-                />
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-3 items-end">
+                <label className="block space-y-1 text-[11px] font-semibold text-text-secondary">
+                  <span>Kode SKU *</span>
+                  <input
+                    required
+                    placeholder="Mis. FSH-KRD-06"
+                    value={newSku.sku}
+                    onChange={(e) => setNewSku({ ...newSku, sku: e.target.value })}
+                    className="w-full h-9 px-3 rounded-[10px] border border-border-strong text-xs font-normal text-text-primary focus:border-accent-primary focus:outline-none"
+                  />
+                </label>
+                <label className="block space-y-1 text-[11px] font-semibold text-text-secondary">
+                  <span>Nama Produk *</span>
+                  <input
+                    required
+                    placeholder="Mis. Kerudung Voal"
+                    value={newSku.name}
+                    onChange={(e) => setNewSku({ ...newSku, name: e.target.value })}
+                    className="w-full h-9 px-3 rounded-[10px] border border-border-strong text-xs font-normal text-text-primary focus:border-accent-primary focus:outline-none"
+                  />
+                </label>
+                <label className="block space-y-1 text-[11px] font-semibold text-text-secondary">
+                  <span>Kanal Marketplace</span>
+                  <select
+                    value={newSku.channel}
+                    onChange={(e) =>
+                      setNewSku({
+                        ...newSku,
+                        channel: e.target.value as MarketplaceChannel,
+                      })
+                    }
+                    className="w-full h-9 px-3 rounded-[10px] border border-border-strong text-xs font-normal text-text-primary bg-white focus:border-accent-primary focus:outline-none"
+                  >
+                    <option value="Shopee">Shopee</option>
+                    <option value="TikTok Shop">TikTok Shop</option>
+                  </select>
+                </label>
+                <label className="block space-y-1 text-[11px] font-semibold text-text-secondary">
+                  <span>Harga Jual (Rp) *</span>
+                  <input
+                    type="number"
+                    min={0}
+                    required
+                    placeholder="89000"
+                    value={newSku.price}
+                    onChange={(e) => setNewSku({ ...newSku, price: Number(e.target.value) })}
+                    className="w-full h-9 px-3 rounded-[10px] border border-border-strong text-xs font-normal text-text-primary tabular-nums focus:border-accent-primary focus:outline-none"
+                  />
+                </label>
+                <label className="block space-y-1 text-[11px] font-semibold text-text-secondary">
+                  <span>HPP / Modal (Rp) *</span>
+                  <input
+                    type="number"
+                    min={0}
+                    required
+                    placeholder="42000"
+                    value={newSku.hpp}
+                    onChange={(e) => setNewSku({ ...newSku, hpp: Number(e.target.value) })}
+                    className="w-full h-9 px-3 rounded-[10px] border border-border-strong text-xs font-normal text-text-primary tabular-nums focus:border-accent-primary focus:outline-none"
+                  />
+                </label>
+                <label className="block space-y-1 text-[11px] font-semibold text-text-secondary">
+                  <span>Pesanan / Bulan *</span>
+                  <input
+                    type="number"
+                    min={1}
+                    required
+                    placeholder="100"
+                    value={newSku.monthlyOrders}
+                    onChange={(e) =>
+                      setNewSku({ ...newSku, monthlyOrders: Number(e.target.value) })
+                    }
+                    className="w-full h-9 px-3 rounded-[10px] border border-border-strong text-xs font-normal text-text-primary tabular-nums focus:border-accent-primary focus:outline-none"
+                  />
+                </label>
+                <label className="block space-y-1 text-[11px] font-semibold text-text-secondary">
+                  <span>Selisih Escrow (Rp)</span>
+                  <input
+                    type="number"
+                    min={0}
+                    placeholder="0 jika cocok"
+                    value={newSku.escrowDiscrepancy}
+                    onChange={(e) =>
+                      setNewSku({ ...newSku, escrowDiscrepancy: Number(e.target.value) })
+                    }
+                    className="w-full h-9 px-3 rounded-[10px] border border-border-strong text-xs font-normal text-text-primary tabular-nums focus:border-accent-primary focus:outline-none"
+                  />
+                </label>
                 <button
                   type="submit"
                   className="h-9 rounded-full bg-accent-primary hover:bg-accent-primary-hover text-white text-xs font-semibold cursor-pointer"
@@ -375,61 +438,89 @@ export function OnboardingStep2({
                     <th className="text-right pr-4">Order/Bln</th>
                     <th className="text-right pr-4">Retur COD</th>
                     <th className="px-5 text-right">Selisih Escrow</th>
+                    <th className="pr-4 w-10 text-right">Aksi</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {skus.map((sku) => {
-                    const returnPct = sku.returnRate * 100;
-                    return (
-                      <tr
-                        key={sku.sku}
-                        className="h-12 border-b border-border-subtle last:border-b-0 bg-white hover:bg-bg-canvas/60 transition-colors"
-                      >
-                        <td className="px-5">
-                          <div className="font-data font-semibold text-text-primary">
-                            {sku.sku}
-                          </div>
-                          <div className="text-[11px] text-text-muted">{sku.name}</div>
-                        </td>
-                        <td className="text-text-secondary">{sku.channel}</td>
-                        <td className="text-right pr-4 text-text-primary">
-                          {formatRupiah(sku.price)}
-                        </td>
-                        <td className="text-right pr-4 text-text-muted">
-                          {formatRupiah(sku.hpp)}
-                        </td>
-                        <td className="text-right pr-4 text-text-secondary">
-                          {sku.monthlyOrders}
-                        </td>
-                        <td
-                          className={`text-right pr-4 font-semibold ${
-                            returnPct > 7
-                              ? "text-status-pink-text"
-                              : returnPct > 4
-                                ? "text-status-amber-text"
-                                : "text-text-secondary"
-                          }`}
+                  {skus.length === 0 ? (
+                    <tr>
+                      <td colSpan={8} className="px-5 py-10 text-center text-xs text-text-muted">
+                        Belum ada SKU di daftar audit. Unggah file CSV di atas atau klik{" "}
+                        <button
+                          type="button"
+                          onClick={() => setShowAddForm(true)}
+                          className="font-semibold text-accent-primary-text underline cursor-pointer"
                         >
-                          {returnPct.toFixed(1).replace(".", ",")}%
-                        </td>
-                        <td className="px-5 text-right">
-                          {sku.escrowDiscrepancy > 0 ? (
-                            <span
-                              className={`font-semibold ${
-                                sku.status === "RUGI"
-                                  ? "text-status-pink-text"
-                                  : "text-status-sky-text"
-                              }`}
+                          Tambah SKU Manual
+                        </button>
+                        .
+                      </td>
+                    </tr>
+                  ) : (
+                    skus.map((sku) => {
+                      const returnPct = sku.returnRate * 100;
+                      return (
+                        <tr
+                          key={sku.sku}
+                          className="h-12 border-b border-border-subtle last:border-b-0 bg-white hover:bg-bg-canvas/60 transition-colors"
+                        >
+                          <td className="px-5">
+                            <div className="font-data font-semibold text-text-primary">
+                              {sku.sku}
+                            </div>
+                            <div className="text-[11px] text-text-muted">{sku.name}</div>
+                          </td>
+                          <td className="text-text-secondary">{sku.channel}</td>
+                          <td className="text-right pr-4 text-text-primary">
+                            {formatRupiah(sku.price)}
+                          </td>
+                          <td className="text-right pr-4 text-text-muted">
+                            {formatRupiah(sku.hpp)}
+                          </td>
+                          <td className="text-right pr-4 text-text-secondary">
+                            {sku.monthlyOrders}
+                          </td>
+                          <td
+                            className={`text-right pr-4 font-semibold ${
+                              returnPct > 7
+                                ? "text-status-pink-text"
+                                : returnPct > 4
+                                  ? "text-status-amber-text"
+                                  : "text-text-secondary"
+                            }`}
+                          >
+                            {returnPct.toFixed(1).replace(".", ",")}%
+                          </td>
+                          <td className="px-5 text-right">
+                            {sku.escrowDiscrepancy > 0 ? (
+                              <span
+                                className={`font-semibold ${
+                                  sku.status === "RUGI"
+                                    ? "text-status-pink-text"
+                                    : "text-status-sky-text"
+                                }`}
+                              >
+                                {formatRupiah(sku.escrowDiscrepancy)} (Klaim)
+                              </span>
+                            ) : (
+                              <span className="text-status-mint-text font-medium">Rp0 (Cocok)</span>
+                            )}
+                          </td>
+                          <td className="pr-4 text-right">
+                            <button
+                              type="button"
+                              onClick={() => handleRemoveSku(sku.sku)}
+                              aria-label={`Hapus ${sku.sku}`}
+                              title={`Hapus ${sku.sku}`}
+                              className="p-1.5 rounded-lg text-text-muted hover:text-status-pink-text hover:bg-status-pink-bg/40 transition-colors cursor-pointer"
                             >
-                              {formatRupiah(sku.escrowDiscrepancy)} (Klaim)
-                            </span>
-                          ) : (
-                            <span className="text-status-mint-text font-medium">Rp0 (Cocok)</span>
-                          )}
-                        </td>
-                      </tr>
-                    );
-                  })}
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })
+                  )}
                 </tbody>
               </table>
             </div>
@@ -460,8 +551,9 @@ export function OnboardingStep2({
 
           <button
             type="button"
+            disabled={skus.length === 0}
             onClick={onFinish}
-            className="h-10 px-6 rounded-full bg-accent-primary hover:bg-accent-primary-hover text-white text-sm font-semibold inline-flex items-center gap-2 transition-all active:scale-[0.98] cursor-pointer"
+            className="h-10 px-6 rounded-full bg-accent-primary hover:bg-accent-primary-hover disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-semibold inline-flex items-center gap-2 transition-all active:scale-[0.98] cursor-pointer"
           >
             <span>Simpan &amp; Buka Dashboard Audit</span>
             <ArrowRight className="w-4 h-4" />

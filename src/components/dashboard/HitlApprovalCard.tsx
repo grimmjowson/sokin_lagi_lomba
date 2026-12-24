@@ -23,6 +23,7 @@ interface HitlApprovalCardProps {
   onUpdateParams: (next: EditableHitlParams) => void;
   onApprove: () => void | Promise<void>;
   onReject: () => void | Promise<void>;
+  onDismiss: () => void;
 }
 
 export function HitlApprovalCard({
@@ -36,17 +37,18 @@ export function HitlApprovalCard({
   onUpdateParams,
   onApprove,
   onReject,
+  onDismiss,
 }: HitlApprovalCardProps) {
   const [editing, setEditing] = useState(false);
   const isSubmitting = submittingAction !== null;
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !isSubmitting) onReject();
+      if (e.key === "Escape" && !isSubmitting) onDismiss();
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [onReject, isSubmitting]);
+  }, [onDismiss, isSubmitting]);
 
   const riskySkus = summary.displayedSkus.filter((s) => s.status !== "SEHAT");
   const accSku = summary.displayedSkus.find((s) => s.sku === "ACC-JPT-01");
@@ -72,7 +74,7 @@ export function HitlApprovalCard({
       aria-modal="true"
       aria-labelledby="hitl-modal-title"
       onClick={(e) => {
-        if (e.target === e.currentTarget && !isSubmitting) onReject();
+        if (e.target === e.currentTarget && !isSubmitting) onDismiss();
       }}
       className="fixed inset-0 z-50 bg-[#0F172A]/40 backdrop-blur-[2px] flex items-center justify-center p-3 sm:p-4 overflow-y-auto anim-card-in"
     >
@@ -87,9 +89,10 @@ export function HitlApprovalCard({
           </h2>
           <button
             type="button"
-            onClick={onReject}
+            onClick={onDismiss}
             disabled={isSubmitting}
-            aria-label="Tutup modal"
+            aria-label="Tutup sementara (tanpa menolak)"
+            title="Tutup sementara (proposal tetap menunggu)"
             className="w-8 h-8 rounded-lg text-[#526075] hover:text-[#0F172A] hover:bg-[#F1F5F9] disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center cursor-pointer transition-colors"
           >
             <X className="w-4 h-4" />

@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import {
   AlertCircle,
   AlertTriangle,
@@ -27,6 +28,7 @@ export function OnboardingStep1({
   onBack,
   onNext,
 }: OnboardingStep1Props) {
+  const [attemptedNext, setAttemptedNext] = useState(false);
   const ytdRevenue =
     profile.ytdRevenue2026 ?? DEMO_DASHBOARD_DATA.summary.ytdRevenue2026;
   const pctNum = (ytdRevenue / 500_000_000) * 100;
@@ -37,6 +39,42 @@ export function OnboardingStep1({
   const isPmkExempt = !isBadan && !isOverLimit;
   const isSapaEligible =
     profile.hasNib && profile.allProductsLocal && profile.businessScale !== "MENENGAH";
+
+  const nikDigits = profile.nikNpwp16.replace(/\D/g, "");
+  const isNikValid = isBadan
+    ? nikDigits.length === 16 || nikDigits.length === 22
+    : nikDigits.length === 16;
+  const isStoreNameValid = profile.storeName.trim().length > 0;
+  const isOwnerNameValid = profile.ownerName.trim().length > 0;
+  const isAddressValid = profile.address.trim().length > 0;
+  const isCityValid = profile.city.trim().length > 0;
+  const isFormValid =
+    isStoreNameValid && isOwnerNameValid && isNikValid && isAddressValid && isCityValid;
+
+  const isUsingDemoProfile =
+    profile.storeName === DEMO_DASHBOARD_DATA.storeProfile.storeName &&
+    profile.nikNpwp16 === DEMO_DASHBOARD_DATA.storeProfile.nikNpwp16;
+
+  const handleClearDemoProfile = () => {
+    setAttemptedNext(false);
+    onChange({
+      ...profile,
+      storeName: "",
+      ownerName: "",
+      nikNpwp16: "",
+      address: "",
+      city: "",
+      ytdRevenue2026: 0,
+    });
+  };
+
+  const handleNextClick = () => {
+    if (!isFormValid) {
+      setAttemptedNext(true);
+      return;
+    }
+    onNext();
+  };
 
   return (
     <div className="min-h-screen bg-bg-outer p-3 sm:p-6">
@@ -57,6 +95,10 @@ export function OnboardingStep1({
             <span className="text-text-muted">3. Command Center</span>
           </nav>
 
+          <span className="md:hidden inline-flex items-center font-semibold text-[11px] text-accent-primary-text bg-bg-sidebar-active px-2.5 py-1 rounded-full">
+            Langkah 1/2
+          </span>
+
           <span className="text-xs font-medium text-status-mint-text">Diproses lokal</span>
         </header>
 
@@ -69,6 +111,23 @@ export function OnboardingStep1({
             </p>
           </div>
 
+          {isUsingDemoProfile && (
+            <div className="rounded-[14px] bg-status-sky-bg/60 border border-accent-primary/30 px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs">
+              <p className="text-text-secondary">
+                <strong className="text-text-primary">Data contoh terisi otomatis</strong> (Toko
+                Cantika Lokal) sebagai panduan. Ubah langsung dengan data toko Anda atau mulai dari
+                kosong.
+              </p>
+              <button
+                type="button"
+                onClick={handleClearDemoProfile}
+                className="h-8 px-3.5 rounded-full bg-white hover:bg-bg-subtle border border-border-strong text-text-primary font-semibold text-xs shrink-0 cursor-pointer transition-colors"
+              >
+                Kosongkan Form
+              </button>
+            </div>
+          )}
+
           <div className="bg-white rounded-[18px] border border-border-subtle p-6 sm:p-7 grid grid-cols-1 md:grid-cols-2 gap-8 shadow-[0_6px_24px_rgba(15,23,42,0.04)]">
             {/* Left Column */}
             <div className="space-y-4">
@@ -80,10 +139,20 @@ export function OnboardingStep1({
                 <span>Nama Toko *</span>
                 <input
                   type="text"
+                  placeholder="Contoh: Toko Cantika Lokal"
                   value={profile.storeName}
                   onChange={(e) => onChange({ ...profile, storeName: e.target.value })}
-                  className="w-full h-10 px-3 rounded-[10px] border border-border-strong text-sm font-normal text-text-primary focus:border-accent-primary focus:outline-none"
+                  className={`w-full h-10 px-3 rounded-[10px] border text-sm font-normal text-text-primary focus:border-accent-primary focus:outline-none ${
+                    attemptedNext && !isStoreNameValid
+                      ? "border-status-pink-text bg-status-pink-bg/20"
+                      : "border-border-strong"
+                  }`}
                 />
+                {attemptedNext && !isStoreNameValid && (
+                  <span className="block text-[11px] font-medium text-status-pink-text">
+                    Nama toko wajib diisi.
+                  </span>
+                )}
               </label>
 
               <label className="block space-y-1 text-xs font-semibold text-text-secondary">
@@ -92,10 +161,20 @@ export function OnboardingStep1({
                 </span>
                 <input
                   type="text"
+                  placeholder={isBadan ? "Contoh: Cantika Putri (Direktur)" : "Contoh: Cantika Putri Maharani"}
                   value={profile.ownerName}
                   onChange={(e) => onChange({ ...profile, ownerName: e.target.value })}
-                  className="w-full h-10 px-3 rounded-[10px] border border-border-strong text-sm font-normal text-text-primary focus:border-accent-primary focus:outline-none"
+                  className={`w-full h-10 px-3 rounded-[10px] border text-sm font-normal text-text-primary focus:border-accent-primary focus:outline-none ${
+                    attemptedNext && !isOwnerNameValid
+                      ? "border-status-pink-text bg-status-pink-bg/20"
+                      : "border-border-strong"
+                  }`}
                 />
+                {attemptedNext && !isOwnerNameValid && (
+                  <span className="block text-[11px] font-medium text-status-pink-text">
+                    Nama pemilik/pengurus wajib diisi.
+                  </span>
+                )}
               </label>
 
               <label className="block space-y-1 text-xs font-semibold text-text-secondary">
@@ -105,18 +184,38 @@ export function OnboardingStep1({
                 <div className="relative flex items-center">
                   <input
                     type="text"
+                    inputMode="numeric"
+                    placeholder={isBadan ? "16 atau 22 digit angka" : "16 digit NIK sesuai KTP"}
                     value={profile.nikNpwp16}
                     onChange={(e) => onChange({ ...profile, nikNpwp16: e.target.value })}
-                    className="font-data w-full h-10 pl-3 pr-28 rounded-[10px] border border-border-strong text-sm font-medium text-text-primary tabular-nums focus:border-accent-primary focus:outline-none"
+                    className={`font-data w-full h-10 pl-3 pr-32 rounded-[10px] border text-sm font-medium text-text-primary tabular-nums focus:border-accent-primary focus:outline-none ${
+                      attemptedNext && !isNikValid
+                        ? "border-status-pink-text bg-status-pink-bg/20"
+                        : "border-border-strong"
+                    }`}
                   />
-                  <span className="absolute right-3 text-[11px] font-semibold text-status-mint-text">
-                    {isBadan ? "Coretax Badan" : "16 digit valid"}
+                  <span
+                    className={`absolute right-3 text-[11px] font-semibold ${
+                      isNikValid ? "text-status-mint-text" : "text-status-pink-text"
+                    }`}
+                  >
+                    {isNikValid
+                      ? isBadan
+                        ? "Coretax Badan ✓"
+                        : "16 digit valid"
+                      : isBadan
+                        ? `${nikDigits.length}/16-22 digit`
+                        : `${nikDigits.length}/16 digit`}
                   </span>
                 </div>
                 <span className="block text-[11px] font-normal text-text-muted">
-                  {isBadan
-                    ? "NPWP Badan 16 digit + NITKU bila diwakilkan pengurus (Kolom 4–6 PDF)"
-                    : "Sesuai pemadanan NIK–NPWP sistem Coretax DJP 2026"}
+                  {attemptedNext && !isNikValid
+                    ? isBadan
+                      ? "Masukkan 16 digit NPWP Badan atau 22 digit NITKU (hanya angka)."
+                      : "NIK/NPWP Orang Pribadi harus tepat 16 digit angka."
+                    : isBadan
+                      ? "NPWP Badan 16 digit + NITKU bila diwakilkan pengurus (Kolom 4–6 PDF)"
+                      : "Sesuai pemadanan NIK–NPWP sistem Coretax DJP 2026"}
                 </span>
               </label>
 
@@ -125,18 +224,28 @@ export function OnboardingStep1({
                   <span>Alamat *</span>
                   <input
                     type="text"
+                    placeholder="Jl. Contoh No. 12"
                     value={profile.address}
                     onChange={(e) => onChange({ ...profile, address: e.target.value })}
-                    className="w-full h-10 px-3 rounded-[10px] border border-border-strong text-sm font-normal text-text-primary focus:border-accent-primary focus:outline-none"
+                    className={`w-full h-10 px-3 rounded-[10px] border text-sm font-normal text-text-primary focus:border-accent-primary focus:outline-none ${
+                      attemptedNext && !isAddressValid
+                        ? "border-status-pink-text bg-status-pink-bg/20"
+                        : "border-border-strong"
+                    }`}
                   />
                 </label>
                 <label className="block space-y-1 text-xs font-semibold text-text-secondary">
                   <span>Kota *</span>
                   <input
                     type="text"
+                    placeholder="Contoh: Kota Semarang"
                     value={profile.city}
                     onChange={(e) => onChange({ ...profile, city: e.target.value })}
-                    className="w-full h-10 px-3 rounded-[10px] border border-border-strong text-sm font-normal text-text-primary focus:border-accent-primary focus:outline-none"
+                    className={`w-full h-10 px-3 rounded-[10px] border text-sm font-normal text-text-primary focus:border-accent-primary focus:outline-none ${
+                      attemptedNext && !isCityValid
+                        ? "border-status-pink-text bg-status-pink-bg/20"
+                        : "border-border-strong"
+                    }`}
                   />
                 </label>
               </div>
@@ -434,7 +543,7 @@ export function OnboardingStep1({
 
           <button
             type="button"
-            onClick={onNext}
+            onClick={handleNextClick}
             className="h-10 px-6 rounded-full bg-accent-primary hover:bg-accent-primary-hover text-white text-sm font-semibold inline-flex items-center gap-2 transition-all active:scale-[0.98] cursor-pointer"
           >
             <span>Lanjut ke Data Produk</span>
