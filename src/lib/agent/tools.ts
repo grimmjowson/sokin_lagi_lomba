@@ -1,5 +1,5 @@
-import type { AgentPorts, SkuUpdateInput } from "./ports.js";
-import type { AgentTool, GatheredToolResult } from "./types.js";
+import type { AgentPorts, SkuUpdateInput } from "./ports";
+import type { AgentTool, GatheredToolResult } from "./types";
 
 export interface FetchStoreArgs extends Record<string, unknown> {
   storeId?: string;

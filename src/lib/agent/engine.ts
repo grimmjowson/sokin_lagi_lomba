@@ -7,7 +7,7 @@ import type {
   ResumeAgentResult,
   RunAgentInput,
   TraceStep,
-} from "./types.js";
+} from "./types";
 
 const PHASE1_MODEL = "gemini-3.5-flash-lite";
 const PHASE2_PRIMARY_MODEL = "gemini-4-hydrogen";
