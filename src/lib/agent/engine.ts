@@ -12,24 +12,42 @@ import type {
 const PHASE1_MODEL = "gemini-3.5-flash-lite";
 const PHASE2_PRIMARY_MODEL = "gemini-4-hydrogen";
 const PHASE2_FALLBACK_MODEL = "gemini-3.5-flash-lite";
+const RESUME_DETERMINISTIC_MODEL = "deterministic-fallback";
 const DEFAULT_MAX_PHASE1_TURNS = 8;
+const RATE_LIMIT_RETRY_BACKOFF_MS = 1_500;
 
 const DEFAULT_PHASE1_INSTRUCTION = [
   "Kamu adalah asisten pengumpul data.",
   "Gunakan tool yang tersedia untuk mengumpulkan seluruh data dan hasil kalkulasi yang dibutuhkan.",
   "Jangan menghitung angka bisnis sendiri; ambil semua angka dari hasil tool.",
-  "Setelah seluruh data terkumpul, buat ringkasan singkat berbasis fakta dari tool.",
+  "Setelah seluruh tool selesai dipanggil, langsung balas sangat singkat hanya dengan \"DATA_READY\" tanpa menulis ringkasan Markdown panjang.",
 ].join(" ");
 
 const DEFAULT_PHASE2_INSTRUCTION = [
   "Kamu adalah asisten pengambil keputusan berdasarkan fakta.",
-  "Gunakan hanya angka dan fakta yang diberikan dari ringkasan hasil tool Fase 1.",
-  "Jangan menghitung ulang atau mengarang angka baru.",
-  "Jika ada aksi perubahan yang perlu persetujuan pengguna, panggil tool persetujuan yang tersedia.",
+  "Gunakan hanya angka, periode, dan fakta persis dari hasil tool Fase 1 tanpa menghitung ulang atau mengarang angka baru, serta pertahankan penyebutan periode resmi sesuai data tool (\"Jan–Nov 2026\" untuk akumulasi YTD berjalan dan \"Desember 2026\" untuk periode audit aktif).",
+  "Saat ada aksi perubahan yang memerlukan persetujuan pengguna dan belum ada keputusan manusia, langsung panggil tool persetujuan yang tersedia agar pengguna dapat meninjau paket aksinya.",
+  "Saat keputusan manusia sudah diterima dari hasil tool, langsung sampaikan ringkasan akhirnya tanpa memanggil tool lagi.",
+  "Untuk program SAPA UMKM (Permen UMKM No. 3/2026), jelaskan secara akurat bahwa diskon 50% berlaku khusus untuk biaya Lapis 1 (biaya admin, komisi dasar, dan biaya aplikasi dasar toko), sementara biaya Lapis 2 dan Lapis 3 (logistik/ongkir, iklan, promo/Growth Xtra, afiliasi, serta biaya pemrosesan pesanan) tetap berlaku penuh 100%.",
+  "Untuk status keputusan HITL, sampaikan secara eksplisit sesuai nilai approved: jika approved bernilai true, nyatakan bahwa paket aksi telah disetujui secara eksplisit oleh pemilik toko/manusia melalui gerbang persetujuan HITL sebelum diterapkan; jika false, nyatakan bahwa aksi ditolak oleh pemilik toko/manusia sehingga seluruh data toko tetap utuh.",
+  "Dalam ringkasan eksekutif maupun ringkasan akhir, cantumkan ketiga pilar kepatuhan secara lengkap sesuai hasil tool: (1) status bebas PPh 22 PMK 37/2025 untuk omzet YTD 2026 di bawah Rp500 juta (gabungan Jan–Nov 2026 dan Desember 2026), (2) pelacakan bukti pungut tambahan bersaldo negatif akibat retur PPh 22 Desember 2026 (tegaskan sebagai kredit pajak/pengurang bukan restitusi tunai, beserta nominal negatif dan jumlah paket retur dari hasil tool), serta (3) kelayakan diskon 50% biaya Lapis 1 SAPA UMKM.",
+  "Tulis jawaban langsung kepada pemilik toko dalam Bahasa Indonesia yang ringkas, tajam, dan natural untuk dibaca cepat dalam demo singkat.",
 ].join(" ");
 
 function nowIso(): string {
   return new Date().toISOString();
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function createSimulatedRateLimitError(model: string): Error & { status: number } {
+  const err = new Error(
+    `429 RESOURCE_EXHAUSTED (simulated rate limit on ${model})`,
+  ) as Error & { status: number };
+  err.status = 429;
+  return err;
 }
 
 function getClient(apiKey?: string): GoogleGenAI {
@@ -40,20 +58,148 @@ function getClient(apiKey?: string): GoogleGenAI {
   return new GoogleGenAI({ apiKey: key });
 }
 
-function resolvePhase2Model(): string {
+function resolvePhase2Model(simulateRateLimit?: boolean): string {
+  if (simulateRateLimit) {
+    return PHASE2_PRIMARY_MODEL;
+  }
   return process.env.USE_MAIN_MODEL_FOR_PHASE2 === "false"
     ? PHASE2_FALLBACK_MODEL
     : PHASE2_PRIMARY_MODEL;
 }
 
-function isRateLimitError(err: unknown): boolean {
-  if (!err || typeof err !== "object") return false;
-  const record = err as { status?: unknown; statusCode?: unknown; message?: unknown };
-  if (record.status === 429 || record.statusCode === 429) return true;
-  if (typeof record.message === "string") {
-    return /429|RESOURCE_EXHAUSTED/i.test(record.message);
+type FallbackErrorCategory = "rate_limit" | "transient_server";
+
+interface FallbackErrorInfo {
+  eligible: boolean;
+  category?: FallbackErrorCategory;
+  statusCode?: number;
+  code?: string;
+  reasonLabel: string;
+}
+
+const TRANSIENT_SERVER_STATUSES = new Set([500, 502, 503, 504]);
+const RATE_LIMIT_PATTERN = /429|RESOURCE_EXHAUSTED|rate_limit/i;
+const TRANSIENT_SERVER_PATTERN =
+  /service_unavailable|\bUNAVAILABLE\b|high demand|overloaded/i;
+
+function readNumericStatus(...candidates: unknown[]): number | undefined {
+  for (const val of candidates) {
+    if (typeof val === "number" && Number.isFinite(val)) {
+      return val;
+    }
   }
-  return false;
+  return undefined;
+}
+
+function readStringField(...candidates: unknown[]): string | undefined {
+  for (const val of candidates) {
+    if (typeof val === "string" && val.trim().length > 0) {
+      return val.trim();
+    }
+  }
+  return undefined;
+}
+
+function classifyFallbackError(err: unknown): FallbackErrorInfo {
+  if (!err || typeof err !== "object") {
+    return { eligible: false, reasonLabel: "unknown_error" };
+  }
+
+  const record = err as {
+    status?: unknown;
+    statusCode?: unknown;
+    message?: unknown;
+    cause?: {
+      status?: unknown;
+      statusCode?: unknown;
+      message?: unknown;
+      code?: unknown;
+    };
+    error?: {
+      code?: unknown;
+      status?: unknown;
+      message?: unknown;
+      error?: {
+        code?: unknown;
+        status?: unknown;
+        message?: unknown;
+      };
+    };
+  };
+
+  const statusCode = readNumericStatus(
+    record.status,
+    record.statusCode,
+    record.cause?.statusCode,
+    record.cause?.status,
+    record.error?.error?.code,
+    record.error?.code,
+  );
+
+  const code = readStringField(
+    record.error?.error?.code,
+    record.error?.code,
+    record.error?.error?.status,
+    record.error?.status,
+    record.cause?.code,
+  );
+
+  const combinedText = [
+    code,
+    readStringField(
+      record.message,
+      record.error?.error?.message,
+      record.error?.message,
+      record.cause?.message,
+    ),
+  ]
+    .filter(Boolean)
+    .join(" ");
+
+  const formatReason = (fallbackTag: string): string => {
+    if (statusCode !== undefined && code) return `${statusCode} (${code})`;
+    if (statusCode !== undefined) return `${statusCode} (${fallbackTag})`;
+    if (code) return code;
+    return fallbackTag;
+  };
+
+  if (statusCode === 429 || RATE_LIMIT_PATTERN.test(combinedText)) {
+    return {
+      eligible: true,
+      category: "rate_limit",
+      statusCode,
+      code,
+      reasonLabel: formatReason("RESOURCE_EXHAUSTED"),
+    };
+  }
+
+  if (
+    (statusCode !== undefined && TRANSIENT_SERVER_STATUSES.has(statusCode)) ||
+    TRANSIENT_SERVER_PATTERN.test(combinedText)
+  ) {
+    return {
+      eligible: true,
+      category: "transient_server",
+      statusCode,
+      code,
+      reasonLabel: formatReason("service_unavailable"),
+    };
+  }
+
+  return {
+    eligible: false,
+    statusCode,
+    code,
+    reasonLabel: formatReason("non_fallback_error"),
+  };
+}
+
+/**
+ * Memeriksa apakah error SDK (429 rate limit atau 500/502/503/504 gangguan server sementara)
+ * layak ditangani dengan auto-fallback ke model cadangan.
+ */
+export function isFallbackEligibleError(err: unknown): boolean {
+  return classifyFallbackError(err).eligible;
 }
 
 function extractModelText(interaction: Interactions.Interaction): string {
@@ -237,42 +383,119 @@ async function runPhase1GatherLoop(
   throw new Error(`Fase 1 melebihi batas maksimum ${maxTurns} giliran.`);
 }
 
+async function invokeInteraction(
+  ai: GoogleGenAI,
+  params: Interactions.CreateModelInteractionParamsNonStreaming,
+  options?: { disableSdkRetries?: boolean; simulateRateLimit?: boolean },
+): Promise<Interactions.Interaction> {
+  if (options?.simulateRateLimit) {
+    throw createSimulatedRateLimitError(params.model);
+  }
+  const requestOptions = options?.disableSdkRetries
+    ? { retries: { strategy: "none" as const } }
+    : undefined;
+  return ai.interactions.create({ ...params, stream: false }, requestOptions);
+}
+
 async function createPhase2InteractionWithFallback(
   ai: GoogleGenAI,
   params: Omit<Interactions.CreateModelInteractionParamsNonStreaming, "model" | "stream">,
   preferredModel: string,
   traceSteps: TraceStep[],
-): Promise<{ interaction: Interactions.Interaction; modelUsed: string }> {
+  simulateRateLimit?: boolean,
+): Promise<{
+  interaction: Interactions.Interaction;
+  modelUsed: string;
+  fallbackUsed: boolean;
+}> {
+  const canFallback = preferredModel !== PHASE2_FALLBACK_MODEL;
+  const shouldSimulatePrimary429 = Boolean(simulateRateLimit && canFallback);
+
+  const runFallbackCall = async (errorDetail: string) => {
+    traceSteps.push({
+      phase: "phase2",
+      turn: 1,
+      type: "fallback",
+      model: PHASE2_FALLBACK_MODEL,
+      error: errorDetail,
+      timestamp: nowIso(),
+    });
+
+    const interaction = await invokeInteraction(ai, {
+      ...params,
+      model: PHASE2_FALLBACK_MODEL,
+    });
+    return {
+      interaction,
+      modelUsed: PHASE2_FALLBACK_MODEL,
+      fallbackUsed: true,
+    };
+  };
+
   try {
-    // Matikan retry panjang SDK saat akan fallback ke model cadangan agar respons tidak tertahan.
-    const requestOptions =
-      preferredModel !== PHASE2_FALLBACK_MODEL
-        ? { retries: { strategy: "none" as const } }
-        : undefined;
-    const interaction = await ai.interactions.create(
-      { ...params, model: preferredModel, stream: false },
-      requestOptions,
+    const interaction = await invokeInteraction(
+      ai,
+      { ...params, model: preferredModel },
+      { disableSdkRetries: canFallback, simulateRateLimit: shouldSimulatePrimary429 },
     );
-    return { interaction, modelUsed: preferredModel };
+    return { interaction, modelUsed: preferredModel, fallbackUsed: false };
   } catch (err) {
-    if (preferredModel !== PHASE2_FALLBACK_MODEL && isRateLimitError(err)) {
-      traceSteps.push({
-        phase: "phase2",
-        turn: 1,
-        type: "fallback",
-        model: PHASE2_FALLBACK_MODEL,
-        error: `429 RESOURCE_EXHAUSTED pada ${preferredModel}, fallback ke ${PHASE2_FALLBACK_MODEL}.`,
-        timestamp: nowIso(),
-      });
-      const interaction = await ai.interactions.create({
-        ...params,
-        model: PHASE2_FALLBACK_MODEL,
-        stream: false,
-      });
-      return { interaction, modelUsed: PHASE2_FALLBACK_MODEL };
+    if (!canFallback || !isFallbackEligibleError(err)) {
+      throw err;
     }
-    throw err;
+
+    const firstInfo = classifyFallbackError(err);
+
+    // Untuk 503 / service_unavailable / 5xx sementara: langsung fallback cepat tanpa menunggu retry-after.
+    if (firstInfo.category === "transient_server") {
+      return runFallbackCall(
+        `${firstInfo.reasonLabel} pada ${preferredModel}; langsung auto-fallback cepat ke ${PHASE2_FALLBACK_MODEL} tanpa menunggu retry-after.`,
+      );
+    }
+
+    // Untuk 429: lakukan 1x retry backoff singkat sebelum berpindah ke model cadangan.
+    await sleep(RATE_LIMIT_RETRY_BACKOFF_MS);
+    try {
+      const interaction = await invokeInteraction(
+        ai,
+        { ...params, model: preferredModel },
+        { disableSdkRetries: true, simulateRateLimit: shouldSimulatePrimary429 },
+      );
+      return { interaction, modelUsed: preferredModel, fallbackUsed: false };
+    } catch (retryErr) {
+      if (!isFallbackEligibleError(retryErr)) {
+        throw retryErr;
+      }
+
+      const retryInfo = classifyFallbackError(retryErr);
+      const reasonPrefix = shouldSimulatePrimary429
+        ? `Simulasi ${retryInfo.reasonLabel}`
+        : retryInfo.reasonLabel;
+      return runFallbackCall(
+        `${reasonPrefix} pada ${preferredModel} setelah 1x retry (${RATE_LIMIT_RETRY_BACKOFF_MS}ms); auto-fallback ke ${PHASE2_FALLBACK_MODEL}.`,
+      );
+    }
   }
+}
+
+function buildDeterministicResumeFallbackText(
+  input: ResumeAgentInput,
+  reasonLabel: string,
+): string {
+  const decisionLine = input.decision.approved
+    ? `Aksi "${input.toolName}" telah disetujui secara eksplisit oleh pengguna/manusia melalui gerbang persetujuan HITL dan diterapkan sesuai hasil eksekusi.`
+    : `Aksi "${input.toolName}" telah ditolak secara eksplisit oleh pengguna/manusia melalui gerbang persetujuan HITL sehingga tidak ada perubahan data yang diterapkan.`;
+
+  const detailLine =
+    input.decision.resultData !== undefined
+      ? `Detail status terverifikasi: ${serializeToolResult(input.decision.resultData)}`
+      : "Detail status terverifikasi: tanpa payload tambahan.";
+
+  return [
+    decisionLine,
+    detailLine,
+    `Catatan: Ringkasan ini dibuat melalui mode fallback deterministik karena model mengalami gangguan ${reasonLabel} saat melanjutkan sesi.`,
+  ].join("\n");
 }
 
 /**
@@ -304,26 +527,34 @@ export async function runAgent(input: RunAgentInput): Promise<AgentRunResult> {
   ].join("\n");
 
   const hitlDeclarations: Interactions.Tool[] = hitlTools.map((tool) => tool.declaration);
-  const preferredPhase2Model = resolvePhase2Model();
+  const preferredPhase2Model = resolvePhase2Model(input.simulateRateLimit);
 
-  const { interaction, modelUsed } = await createPhase2InteractionWithFallback(
-    ai,
-    {
-      system_instruction: input.phase2SystemInstruction ?? DEFAULT_PHASE2_INSTRUCTION,
-      input: phase2Input,
-      ...(hitlDeclarations.length > 0 ? { tools: hitlDeclarations } : {}),
-    },
-    preferredPhase2Model,
-    traceSteps,
+  const { interaction, modelUsed, fallbackUsed } =
+    await createPhase2InteractionWithFallback(
+      ai,
+      {
+        system_instruction: input.phase2SystemInstruction ?? DEFAULT_PHASE2_INSTRUCTION,
+        input: phase2Input,
+        ...(hitlDeclarations.length > 0 ? { tools: hitlDeclarations } : {}),
+      },
+      preferredPhase2Model,
+      traceSteps,
+      input.simulateRateLimit,
+    );
+
+  const hitlToolMap = new Map(
+    hitlTools.map((tool) => [tool.declaration.name ?? "", tool]),
   );
-
-  const hitlToolNames = new Set(hitlTools.map((tool) => tool.declaration.name ?? ""));
   const hitlCall = extractFunctionCalls(interaction).find((call) =>
-    hitlToolNames.has(call.name),
+    hitlToolMap.has(call.name),
   );
 
   if (hitlCall) {
-    const proposedArgs = (hitlCall.arguments ?? {}) as Record<string, unknown>;
+    const rawArgs = (hitlCall.arguments ?? {}) as Record<string, unknown>;
+    const matchedHitlTool = hitlToolMap.get(hitlCall.name);
+    const proposedArgs = matchedHitlTool?.normalizeArgs
+      ? matchedHitlTool.normalizeArgs(rawArgs, gatheredResults)
+      : rawArgs;
     traceSteps.push({
       phase: "phase2",
       turn: 1,
@@ -340,6 +571,7 @@ export async function runAgent(input: RunAgentInput): Promise<AgentRunResult> {
       interactionId: interaction.id,
       callId: hitlCall.id,
       modelUsed,
+      fallbackUsed,
       toolName: hitlCall.name,
       proposedArgs,
       traceSteps,
@@ -361,6 +593,7 @@ export async function runAgent(input: RunAgentInput): Promise<AgentRunResult> {
     status: "completed",
     interactionId: interaction.id,
     modelUsed,
+    fallbackUsed,
     finalText,
     traceSteps,
     gatheredResults,
@@ -402,17 +635,87 @@ export async function resumeAgent(input: ResumeAgentInput): Promise<ResumeAgentR
   };
 
   // Wajib kirim ulang hitlTools beserta previous_interaction_id dan modelUsed yang sama.
-  const interaction = await ai.interactions.create({
+  const resumeParams: Interactions.CreateModelInteractionParamsNonStreaming = {
     model: input.modelUsed,
     previous_interaction_id: input.interactionId,
     system_instruction: input.phase2SystemInstruction ?? DEFAULT_PHASE2_INSTRUCTION,
     tools: hitlDeclarations,
     input: [resumeStep],
-  });
+  };
+
+  const buildResumeFallbackResult = (errorInfo: FallbackErrorInfo, retried: boolean) => {
+    const retryNote = retried ? ` setelah 1x retry (${RATE_LIMIT_RETRY_BACKOFF_MS}ms)` : " (fallback cepat tanpa menunggu retry-after)";
+    traceSteps.push({
+      phase: "resume",
+      turn: 1,
+      type: "fallback",
+      model: RESUME_DETERMINISTIC_MODEL,
+      error: `${errorInfo.reasonLabel} pada ${input.modelUsed} saat resumeAgent${retryNote}; beralih ke ringkasan deterministik aman.`,
+      timestamp: nowIso(),
+    });
+    const fallbackText = buildDeterministicResumeFallbackText(
+      input,
+      errorInfo.reasonLabel,
+    );
+    traceSteps.push({
+      phase: "resume",
+      turn: 1,
+      type: "model_output",
+      model: RESUME_DETERMINISTIC_MODEL,
+      text: fallbackText,
+      timestamp: nowIso(),
+    });
+    return {
+      status: "completed" as const,
+      interactionId: input.interactionId,
+      modelUsed: RESUME_DETERMINISTIC_MODEL,
+      fallbackUsed: true,
+      finalText: fallbackText,
+      traceSteps,
+    };
+  };
+
+  let interaction: Interactions.Interaction;
+  try {
+    interaction = await invokeInteraction(ai, resumeParams, {
+      disableSdkRetries: true,
+      simulateRateLimit: input.simulateRateLimit,
+    });
+  } catch (err) {
+    if (!isFallbackEligibleError(err)) {
+      throw err;
+    }
+
+    const firstInfo = classifyFallbackError(err);
+    if (firstInfo.category === "transient_server") {
+      return buildResumeFallbackResult(firstInfo, false);
+    }
+
+    await sleep(RATE_LIMIT_RETRY_BACKOFF_MS);
+    try {
+      interaction = await invokeInteraction(ai, resumeParams, {
+        disableSdkRetries: true,
+        simulateRateLimit: input.simulateRateLimit,
+      });
+    } catch (retryErr) {
+      if (!isFallbackEligibleError(retryErr)) {
+        throw retryErr;
+      }
+
+      // previous_interaction_id tidak dapat berpindah lintas model, jadi gunakan ringkasan deterministik aman.
+      return buildResumeFallbackResult(classifyFallbackError(retryErr), true);
+    }
+  }
 
   const followUpCall = extractFunctionCalls(interaction)[0];
   if (followUpCall) {
-    const proposedArgs = (followUpCall.arguments ?? {}) as Record<string, unknown>;
+    const rawArgs = (followUpCall.arguments ?? {}) as Record<string, unknown>;
+    const matchedHitlTool = input.hitlTools.find(
+      (tool) => tool.declaration.name === followUpCall.name,
+    );
+    const proposedArgs = matchedHitlTool?.normalizeArgs
+      ? matchedHitlTool.normalizeArgs(rawArgs, [])
+      : rawArgs;
     traceSteps.push({
       phase: "resume",
       turn: 2,
@@ -427,6 +730,7 @@ export async function resumeAgent(input: ResumeAgentInput): Promise<ResumeAgentR
       status: "awaiting_approval",
       interactionId: interaction.id,
       modelUsed: input.modelUsed,
+      fallbackUsed: false,
       finalText: extractModelText(interaction),
       traceSteps,
       callId: followUpCall.id,
@@ -449,6 +753,7 @@ export async function resumeAgent(input: ResumeAgentInput): Promise<ResumeAgentR
     status: "completed",
     interactionId: interaction.id,
     modelUsed: input.modelUsed,
+    fallbackUsed: false,
     finalText,
     traceSteps,
   };
