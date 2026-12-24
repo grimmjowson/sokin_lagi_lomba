@@ -15,12 +15,16 @@ import {
   FileClock,
   Landmark,
   LayoutGrid,
+  Loader2,
+  Lock,
   LogOut,
+  Menu,
   Package,
   Pause,
   Play,
   RotateCcw,
   ShieldCheck,
+  X,
 } from "lucide-react";
 import { toast } from "sonner";
 import { EntryGate } from "@/components/dashboard/EntryGate";
@@ -83,10 +87,21 @@ export function DashboardShell() {
   const [visibleTraceCount, setVisibleTraceCount] = useState(5);
   const [animatedProfit, setAnimatedProfit] = useState<number | null>(null);
   const [heroFlashRing, setHeroFlashRing] = useState(false);
+  const [isRunningAudit, setIsRunningAudit] = useState(false);
+  const [submittingAction, setSubmittingAction] = useState<"approving" | "rejecting" | null>(
+    null
+  );
+  const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
 
   const traceTimersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const auditInFlightRef = useRef(false);
   const countUpRafRef = useRef<number>(0);
   const flashTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const openHitlModal = () => {
+    toast.dismiss();
+    setScreen("dashboard-hitl");
+  };
 
   const clearTraceTimers = () => {
     traceTimersRef.current.forEach(clearTimeout);
@@ -145,45 +160,65 @@ export function DashboardShell() {
   const handleEnterDemo = () => {
     clearTraceTimers();
     cancelAnimationFrame(countUpRafRef.current);
+    auditInFlightRef.current = false;
+    setIsRunningAudit(false);
+    setSubmittingAction(null);
+    setShow429(false);
+    setMobileDrawerOpen(false);
     setAnimatedProfit(null);
     setHeroFlashRing(false);
     setProfile(DEMO_DASHBOARD_DATA.storeProfile);
     setSkus(DEMO_DASHBOARD_DATA.skus);
     setAuditLogs([]);
-    setHitlParams(DEMO_DASHBOARD_DATA.defaultHitlParams);
+    setHitlParams({ ...DEMO_DASHBOARD_DATA.defaultHitlParams });
     setActiveNav("overview");
     setScreen("dashboard-idle");
     toast.success("Mode Demo 1-Klik aktif", {
       description: "Dataset sintetis Toko Cantika Lokal (baseline Rp9,03 Jt) dimuat.",
+      position: "top-right",
     });
   };
 
   const handleResetDemo = () => {
     clearTraceTimers();
     cancelAnimationFrame(countUpRafRef.current);
+    auditInFlightRef.current = false;
+    setIsRunningAudit(false);
+    setSubmittingAction(null);
+    setShow429(false);
+    setMobileDrawerOpen(false);
     setAnimatedProfit(null);
     setHeroFlashRing(false);
     void resetDemoRequest();
     setProfile(DEMO_DASHBOARD_DATA.storeProfile);
     setSkus(DEMO_DASHBOARD_DATA.skus);
     setAuditLogs([]);
-    setHitlParams(DEMO_DASHBOARD_DATA.defaultHitlParams);
+    setHitlParams({ ...DEMO_DASHBOARD_DATA.defaultHitlParams });
     setActiveNav("overview");
     setScreen("dashboard-idle");
-    toast.info("Data demo dikembalikan ke kondisi awal (Baseline)");
+    toast.info("Data demo dikembalikan ke kondisi awal (Baseline)", {
+      position: "top-right",
+    });
   };
 
   const handleRunAudit = () => {
+    if (auditInFlightRef.current || submittingAction !== null) return;
+    auditInFlightRef.current = true;
+    setIsRunningAudit(true);
     clearTraceTimers();
     setActiveNav("overview");
     setScreen("dashboard-trace");
     setVisibleTraceCount(1);
 
-    void runAgentAuditRequest(profile.id).then((res) => {
-      if (res.fallbackTriggered) {
-        setShow429(true);
-      }
-    });
+    void runAgentAuditRequest(profile.id)
+      .then((res) => {
+        if (res.fallbackTriggered) {
+          setShow429(true);
+        }
+      })
+      .catch(() => {
+        // Fallback ditangani secara deterministik oleh ledger lokal
+      });
 
     traceTimersRef.current = [
       setTimeout(() => setVisibleTraceCount(2), 200),
@@ -191,25 +226,30 @@ export function DashboardShell() {
       setTimeout(() => setVisibleTraceCount(4), 600),
       setTimeout(() => {
         setVisibleTraceCount(5);
+        auditInFlightRef.current = false;
+        setIsRunningAudit(false);
         toast.warning("Agen berhenti di Gerbang HITL", {
-          description: "Klik 'Buka HITL' untuk meninjau & menyetujui bundel.",
+          description: "Klik 'Buka Kartu Persetujuan HITL' untuk meninjau & menyetujui bundel.",
+          position: "top-right",
         });
       }, 800),
     ];
   };
 
-  const handleApproveHitl = () => {
-    const preExec = computeDynamicSummary(skus, profile, hitlParams, false);
+  const handleApproveHitl = async () => {
+    if (submittingAction !== null) return;
+    const pinnedParams: EditableHitlParams = { ...hitlParams };
+    const preExec = computeDynamicSummary(skus, profile, pinnedParams, false);
     const escrowNote =
       preExec.totalEscrow > 0
         ? `Klaim Escrow ${formatRupiah(preExec.totalEscrow)}`
         : "Escrow bersih";
     const summaryText = preExec.isDefaultDemo
-      ? `ACC-JPT-01 Bundle 2-Pack ${formatRupiah(hitlParams.accBundlePrice)} (stop Growth Xtra) • FSH-BLS-02 Repricing ${formatRupiah(hitlParams.fshReprice)} (vol -10%) • ${escrowNote} • Siapkan PDF PMK 37/2025`
+      ? `ACC-JPT-01 Bundle 2-Pack ${formatRupiah(pinnedParams.accBundlePrice)} (stop Growth Xtra) • FSH-BLS-02 Repricing ${formatRupiah(pinnedParams.fshReprice)} (vol -10%) • ${escrowNote} • Siapkan PDF PMK 37/2025`
       : `Optimasi ${skus.length} SKU (${profile.storeName}) • ${escrowNote} • Proyeksi laba ${formatCompactJuta(preExec.optimalProfit)} (+${preExec.liftPctStr}%)`;
 
     const actionId = `KM-2026-12-00${auditLogs.length + 1}`;
-    const newLog: AuditTrailEntry = {
+    const fallbackLog: AuditTrailEntry = {
       logId: actionId,
       actionId,
       decision: "APPROVED",
@@ -221,47 +261,89 @@ export function DashboardShell() {
       timestampLabel: "19 Des 2026 • 22:30",
     };
 
-    void submitHitlDecisionRequest({
-      actionId,
-      decision: "APPROVED",
-      userEditedParams: hitlParams,
-    });
+    setSubmittingAction("approving");
+    try {
+      const res = await submitHitlDecisionRequest({
+        actionId,
+        decision: "APPROVED",
+        userEditedParams: pinnedParams,
+      });
 
-    setAuditLogs((prev) => [newLog, ...prev]);
-    setScreen("dashboard-executed");
-    startHeroCountUp(preExec.baselineProfit, preExec.optimalProfit);
-    toast.success(
-      `Bundel penyelamatan diterapkan • Laba naik ke ${formatCompactIdr(preExec.optimalProfit)}/bln`
-    );
+      const resolvedLog: AuditTrailEntry =
+        res.source === "api" && res.auditEntry
+          ? {
+              ...res.auditEntry,
+              beforeTotal: res.auditEntry.beforeTotal ?? fallbackLog.beforeTotal,
+              afterTotal: res.auditEntry.afterTotal ?? fallbackLog.afterTotal,
+            }
+          : fallbackLog;
+
+      setAuditLogs((prev) => [resolvedLog, ...prev]);
+      setScreen("dashboard-executed");
+      startHeroCountUp(preExec.baselineProfit, preExec.optimalProfit);
+      toast.success(
+        `Bundel penyelamatan diterapkan • Laba naik ke ${formatCompactIdr(preExec.optimalProfit)}/bln`,
+        { position: "top-right" }
+      );
+    } finally {
+      setSubmittingAction(null);
+    }
   };
 
-  const handleRejectHitl = () => {
-    const preExec = computeDynamicSummary(skus, profile, hitlParams, false);
+  const handleRejectHitl = async () => {
+    if (submittingAction !== null) return;
+    const pinnedParams: EditableHitlParams = { ...hitlParams };
+    const defaultParams: EditableHitlParams = { ...DEMO_DASHBOARD_DATA.defaultHitlParams };
+    const defaultSummary = computeDynamicSummary(skus, profile, defaultParams, false);
     const actionId = `KM-2026-12-00${auditLogs.length + 1}`;
-    const rejectedLog: AuditTrailEntry = {
+    const fallbackRejectedLog: AuditTrailEntry = {
       logId: actionId,
       actionId,
       decision: "REJECTED",
       actor: `${profile.ownerName} • Manual HITL`,
       summary: "Ditolak oleh pengguna • Nol perubahan pada database SKU & Escrow",
       profitDeltaProjected: 0,
-      beforeTotal: formatCompactJuta(preExec.baselineProfit),
-      afterTotal: formatCompactJuta(preExec.baselineProfit),
+      beforeTotal: formatCompactJuta(defaultSummary.baselineProfit),
+      afterTotal: formatCompactJuta(defaultSummary.baselineProfit),
       timestampLabel: "19 Des 2026 • 22:31",
     };
 
-    void submitHitlDecisionRequest({
-      actionId,
-      decision: "REJECTED",
-      userEditedParams: hitlParams,
-    });
+    setSubmittingAction("rejecting");
+    try {
+      const res = await submitHitlDecisionRequest({
+        actionId,
+        decision: "REJECTED",
+        userEditedParams: pinnedParams,
+      });
 
-    setAuditLogs((prev) => [rejectedLog, ...prev]);
-    setScreen("dashboard-idle");
-    toast.info("Ditolak (REJECTED) • Nol perubahan pada database SKU & Escrow");
+      const resolvedLog: AuditTrailEntry =
+        res.source === "api" && res.auditEntry
+          ? {
+              ...res.auditEntry,
+              beforeTotal: res.auditEntry.beforeTotal ?? fallbackRejectedLog.beforeTotal,
+              afterTotal: res.auditEntry.afterTotal ?? fallbackRejectedLog.afterTotal,
+            }
+          : fallbackRejectedLog;
+
+      setHitlParams(defaultParams);
+      setAuditLogs((prev) => [resolvedLog, ...prev]);
+      setScreen("dashboard-idle");
+      toast.info("Ditolak (REJECTED) • Nol perubahan pada database SKU & Escrow", {
+        position: "top-right",
+      });
+    } finally {
+      setSubmittingAction(null);
+    }
   };
 
   const handleDownloadPdf = async () => {
+    if (!isExecuted) {
+      toast.warning("Unduhan PDF PMK 37/2025 terkunci", {
+        description: "Setujui Kartu Persetujuan HITL terlebih dahulu untuk membuka PDF A4.",
+        position: "top-right",
+      });
+      return;
+    }
     await generatePmk37Pdf({
       profile,
       ytdRevenue: summary.ytdRevenue,
@@ -270,7 +352,8 @@ export function DashboardShell() {
     toast.success(
       isBadan
         ? "Surat Pernyataan diunduh (Catatan: WP Badan tetap kena PPh 22 0,5%)"
-        : "Surat Pernyataan PMK 37/2025 (A4 • 9 Kolom) diunduh lokal"
+        : "Surat Pernyataan PMK 37/2025 (A4 • 9 Kolom) diunduh lokal",
+      { position: "top-right" }
     );
   };
 
@@ -278,7 +361,7 @@ export function DashboardShell() {
     const text = skus.map((s) => `${s.sku} - ${s.name} (${s.channel})`).join("\n");
     navigator.clipboard?.writeText(text).catch(() => {});
     setCopiedSapa(true);
-    toast.success("Daftar SKU SAPA UMKM berhasil disalin");
+    toast.success("Daftar SKU SAPA UMKM berhasil disalin", { position: "top-right" });
     setTimeout(() => setCopiedSapa(false), 2500);
   };
 
@@ -384,10 +467,10 @@ export function DashboardShell() {
           : `${profile.storeName} • Riwayat keputusan HITL beserta dampak finansial`;
 
   return (
-    <div className="min-h-screen bg-bg-outer p-3 sm:p-6">
-      <div className="max-w-[1440px] mx-auto bg-bg-canvas rounded-[24px] shadow-[0_20px_50px_rgba(15,23,42,0.08)] border border-white overflow-clip grid grid-cols-1 lg:grid-cols-[240px_1fr] min-h-[860px] anim-view-enter">
-        {/* Left Sidebar */}
-        <aside className="bg-white border-r border-border-subtle p-4 lg:p-5 flex flex-col justify-between gap-4 lg:sticky lg:top-4 lg:h-[calc(100vh-2rem)] lg:max-h-[860px] lg:self-start">
+    <div className="min-h-screen bg-bg-outer p-2 sm:p-4 lg:p-6">
+      <div className="max-w-[1440px] mx-auto bg-bg-canvas rounded-[18px] sm:rounded-[24px] shadow-[0_20px_50px_rgba(15,23,42,0.08)] border border-white overflow-clip grid grid-cols-1 lg:grid-cols-[240px_1fr] min-h-[860px] anim-view-enter">
+        {/* Left Sidebar (Desktop lg+) */}
+        <aside className="hidden lg:flex lg:flex-col bg-white border-r border-border-subtle p-5 justify-between gap-4 lg:sticky lg:top-4 lg:h-[calc(100vh-2rem)] lg:max-h-[860px] lg:self-start">
           <div className="space-y-5">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
@@ -402,7 +485,8 @@ export function DashboardShell() {
                 type="button"
                 onClick={() =>
                   toast.info(
-                    `${summary.totalEscrow > 0 ? `Escrow ${formatRupiah(summary.totalEscrow)}` : "Escrow aman"} & tenggat SAPA Kamis malam`
+                    `${summary.totalEscrow > 0 ? `Escrow ${formatRupiah(summary.totalEscrow)}` : "Escrow aman"} & tenggat SAPA Kamis malam`,
+                    { position: "top-right" }
                   )
                 }
                 aria-label="Buka notifikasi audit"
@@ -499,15 +583,28 @@ export function DashboardShell() {
                 <LogOut className="w-3.5 h-3.5" />
                 <span>Kembali ke Gerbang</span>
               </button>
+              <button
+                type="button"
+                onClick={() => setShow429((v) => !v)}
+                className="w-full px-3 py-1.5 rounded-lg text-xs font-medium text-text-muted hover:text-[#991B1B] flex items-center gap-2.5 cursor-pointer transition-colors"
+              >
+                <AlertTriangle className="w-3.5 h-3.5" />
+                <span>{show429 ? "Tutup Simulasi 429" : "Uji Fallback 429"}</span>
+              </button>
             </div>
 
             <button
               type="button"
+              disabled={isRunningAudit}
               onClick={handleRunAudit}
-              className="w-full h-11 rounded-full bg-accent-primary hover:bg-accent-primary-hover text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-[0_6px_18px_rgba(31,182,232,0.28)] transition-all active:scale-[0.98] cursor-pointer"
+              className="w-full h-11 rounded-full bg-accent-primary hover:bg-accent-primary-hover disabled:opacity-75 disabled:cursor-not-allowed text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-[0_6px_18px_rgba(31,182,232,0.28)] transition-all active:scale-[0.98] cursor-pointer"
             >
-              <Play className="w-4 h-4 fill-white" />
-              <span>Jalankan Audit</span>
+              {isRunningAudit ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <Play className="w-4 h-4 fill-white" />
+              )}
+              <span>{isRunningAudit ? "Mengaudit..." : "Jalankan Audit"}</span>
             </button>
 
             <div className="pt-3 border-t border-border-subtle flex items-center gap-2.5 min-w-0">
@@ -526,55 +623,122 @@ export function DashboardShell() {
           </div>
         </aside>
 
-        {/* Main Workspace */}
-        <main className="p-5 sm:p-6 lg:p-7 space-y-5 overflow-x-hidden">
-          {/* Page Header */}
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="min-w-0">
-              <h1 className="text-[22px] font-bold tracking-tight text-text-primary">
-                {pageHeading}
-              </h1>
-              <p className="text-xs text-text-muted truncate mt-0.5">{pageSubheading}</p>
-            </div>
-          </div>
-
-          {/* HTTP 429 Fallback Banner */}
-          {show429 && (
-            <div
-              role="alert"
-              className="rounded-[14px] bg-[#FEF2F2] border border-[#FCA5A5] px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs text-[#991B1B] anim-card-in"
-            >
-              <div className="flex items-center gap-2 min-w-0">
-                <AlertTriangle className="w-4 h-4 shrink-0" />
-                <span>
-                  <strong>HTTP 429 (RESOURCE_EXHAUSTED):</strong> Kuota{" "}
-                  <code className="font-data">gemini-4-hydrogen</code> penuh — dialihkan ke
-                  fallback{" "}
-                  <code className="font-data font-semibold">gemini-3.5-flash-lite</code>{" "}
-                  &amp; ledger lokal aman.
+        {/* Main Column Wrapper (Sticky Mobile Bar + Content) */}
+        <div className="min-w-0 flex flex-col">
+          {/* Compact Sticky Mobile/Tablet Header (< lg) */}
+          <header className="lg:hidden sticky top-0 z-30 bg-white/95 backdrop-blur-xs border-b border-border-subtle px-4 py-2.5 space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <button
+                  type="button"
+                  onClick={() => setMobileDrawerOpen(true)}
+                  aria-label="Buka menu navigasi"
+                  className="w-8 h-8 rounded-lg bg-bg-subtle text-text-primary flex items-center justify-center shrink-0 cursor-pointer"
+                >
+                  <Menu className="w-4 h-4" />
+                </button>
+                <div className="w-7 h-7 rounded-[8px] bg-accent-primary text-white flex items-center justify-center shrink-0">
+                  <ShieldCheck className="w-3.5 h-3.5" />
+                </div>
+                <span className="font-bold text-[15px] tracking-tight text-text-primary truncate">
+                  KawalMargin<span className="text-accent-primary">.</span>
                 </span>
               </div>
-              <div className="flex items-center gap-2 shrink-0">
+
+              <button
+                type="button"
+                disabled={isRunningAudit}
+                onClick={handleRunAudit}
+                className="h-8 px-3.5 rounded-full bg-accent-primary hover:bg-accent-primary-hover disabled:opacity-75 text-white font-semibold text-xs inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
+              >
+                {isRunningAudit ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <Play className="w-3 h-3 fill-white" />
+                )}
+                <span>{isRunningAudit ? "Mengaudit..." : "Jalankan Audit"}</span>
+              </button>
+            </div>
+
+            <nav
+              aria-label="Navigasi ringkas"
+              className="flex items-center gap-1.5 overflow-x-auto pb-0.5 text-xs"
+            >
+              {(
+                [
+                  { id: "overview", label: "Overview" },
+                  { id: "sku", label: `SKU (${summary.displayedSkus.length})` },
+                  { id: "tax", label: "Pajak & SAPA" },
+                  { id: "audit", label: `Audit Trail (${auditLogs.length})` },
+                ] as { id: NavTab; label: string }[]
+              ).map((tab) => (
                 <button
+                  key={tab.id}
                   type="button"
-                  onClick={() => {
-                    setShow429(false);
-                    handleRunAudit();
-                  }}
-                  className="px-3 py-1 rounded-full bg-[#991B1B] hover:bg-[#7F1D1D] text-white text-[11px] font-semibold cursor-pointer"
+                  onClick={() => setActiveNav(tab.id)}
+                  className={`h-7 px-3 rounded-full whitespace-nowrap transition-colors shrink-0 cursor-pointer ${
+                    activeNav === tab.id
+                      ? "bg-bg-sidebar-active text-accent-primary-text font-semibold"
+                      : "bg-bg-canvas text-text-secondary font-medium hover:text-text-primary"
+                  }`}
                 >
-                  Coba Lagi Aman
+                  {tab.label}
                 </button>
-                <button
-                  type="button"
-                  onClick={() => setShow429(false)}
-                  className="font-semibold underline cursor-pointer px-1"
-                >
-                  Tutup
-                </button>
+              ))}
+            </nav>
+          </header>
+
+          {/* Main Workspace */}
+          <main className="p-4 sm:p-6 lg:p-7 space-y-5 min-w-0 overflow-x-hidden flex-1">
+            {/* Page Header */}
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="min-w-0">
+                <h1 className="text-lg sm:text-[22px] font-bold tracking-tight text-text-primary">
+                  {pageHeading}
+                </h1>
+                <p className="text-xs text-text-muted truncate mt-0.5">{pageSubheading}</p>
               </div>
             </div>
-          )}
+
+            {/* HTTP 429 Fallback Banner */}
+            {show429 && (
+              <div
+                role="alert"
+                className="rounded-[14px] bg-[#FEF2F2] border border-[#FCA5A5] px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs text-[#991B1B] anim-card-in"
+              >
+                <div className="flex items-start sm:items-center gap-2.5 min-w-0">
+                  <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 sm:mt-0" />
+                  <span className="leading-relaxed">
+                    <strong>HTTP 429 (RESOURCE_EXHAUSTED):</strong> Kuota{" "}
+                    <code className="font-data">gemini-4-hydrogen</code> penuh — dialihkan otomatis
+                    ke fallback{" "}
+                    <code className="font-data font-semibold">gemini-3.5-flash-lite</code> &amp;
+                    ledger lokal aman.
+                  </span>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    disabled={isRunningAudit}
+                    onClick={() => {
+                      setShow429(false);
+                      handleRunAudit();
+                    }}
+                    className="h-7 px-3 rounded-full bg-[#991B1B] hover:bg-[#7F1D1D] disabled:opacity-60 disabled:cursor-not-allowed text-white text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                  >
+                    {isRunningAudit && <Loader2 className="w-3 h-3 animate-spin" />}
+                    <span>{isRunningAudit ? "Menjalankan..." : "Coba Lagi Aman"}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShow429(false)}
+                    className="font-semibold underline cursor-pointer px-1.5 py-1"
+                  >
+                    Tutup
+                  </button>
+                </div>
+              </div>
+            )}
 
           {/* OVERVIEW TAB */}
           {activeNav === "overview" && (
@@ -657,7 +821,7 @@ export function DashboardShell() {
                     ) : traceReadyForHitl ? (
                       <button
                         type="button"
-                        onClick={() => setScreen("dashboard-hitl")}
+                        onClick={openHitlModal}
                         className="h-10 px-5 rounded-full bg-accent-primary hover:bg-accent-primary-hover text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-2 transition-all active:scale-[0.98] cursor-pointer"
                       >
                         <span>Buka Kartu Persetujuan HITL</span>
@@ -666,11 +830,18 @@ export function DashboardShell() {
                     ) : (
                       <button
                         type="button"
+                        disabled={isRunningAudit}
                         onClick={handleRunAudit}
-                        className="h-10 px-5 rounded-full bg-accent-primary hover:bg-accent-primary-hover text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-2 transition-all active:scale-[0.98] cursor-pointer"
+                        className="h-10 px-5 rounded-full bg-accent-primary hover:bg-accent-primary-hover disabled:opacity-75 disabled:cursor-not-allowed text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-2 transition-all active:scale-[0.98] cursor-pointer"
                       >
-                        <span>Jalankan Audit Margin &amp; Pajak</span>
-                        <ArrowRight className="w-4 h-4" />
+                        {isRunningAudit ? (
+                          <Loader2 className="w-4 h-4 animate-spin" />
+                        ) : (
+                          <ArrowRight className="w-4 h-4" />
+                        )}
+                        <span>
+                          {isRunningAudit ? "Menjalankan Audit..." : "Jalankan Audit Margin & Pajak"}
+                        </span>
                       </button>
                     )}
                   </div>
@@ -873,7 +1044,7 @@ export function DashboardShell() {
                       {traceReadyForHitl ? (
                         <button
                           type="button"
-                          onClick={() => setScreen("dashboard-hitl")}
+                          onClick={openHitlModal}
                           className="text-xs font-bold text-status-amber-text hover:underline shrink-0 cursor-pointer"
                         >
                           Buka HITL →
@@ -889,10 +1060,11 @@ export function DashboardShell() {
                       ) : (
                         <button
                           type="button"
+                          disabled={isRunningAudit}
                           onClick={handleRunAudit}
-                          className="text-xs font-bold text-accent-primary-text hover:underline shrink-0 cursor-pointer"
+                          className="text-xs font-bold text-accent-primary-text hover:underline disabled:opacity-60 disabled:cursor-not-allowed shrink-0 cursor-pointer"
                         >
-                          Mulai Audit →
+                          {isRunningAudit ? "Berjalan..." : "Mulai Audit →"}
                         </button>
                       )}
                     </div>
@@ -944,20 +1116,42 @@ export function DashboardShell() {
                       PDF PMK 37/2025 (9 Kolom)
                     </div>
                     <div className="text-xs text-text-secondary mt-0.5">
-                      Surat Pernyataan Omzet • 100% Lokal jsPDF
+                      {isExecuted
+                        ? "Surat Pernyataan Omzet • 100% Lokal jsPDF"
+                        : "Terbuka setelah persetujuan Kartu HITL"}
                     </div>
                   </div>
                   <div className="flex items-center justify-between gap-2">
                     <button
                       type="button"
+                      disabled={!isExecuted}
                       onClick={handleDownloadPdf}
-                      className="h-9 px-4 rounded-full bg-accent-primary hover:bg-accent-primary-hover text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-all active:scale-[0.98] cursor-pointer"
+                      title={
+                        isExecuted
+                          ? "Unduh PDF Surat Pernyataan PMK 37/2025 (A4)"
+                          : "Terkunci: Setujui Kartu Persetujuan HITL terlebih dahulu"
+                      }
+                      className={`h-9 px-4 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 transition-all ${
+                        isExecuted
+                          ? "bg-accent-primary hover:bg-accent-primary-hover text-white active:scale-[0.98] cursor-pointer"
+                          : "bg-bg-subtle text-text-muted border border-border-subtle cursor-not-allowed"
+                      }`}
                     >
-                      <Download className="w-3.5 h-3.5" />
-                      <span>Unduh Surat Pernyataan</span>
+                      {isExecuted ? (
+                        <Download className="w-3.5 h-3.5" />
+                      ) : (
+                        <Lock className="w-3.5 h-3.5" />
+                      )}
+                      <span>
+                        {isExecuted ? "Unduh Surat Pernyataan" : "Terkunci • Perlu HITL"}
+                      </span>
                     </button>
-                    <span className="text-[11px] font-medium text-accent-primary-text">
-                      A4 Ready
+                    <span
+                      className={`text-[11px] font-medium ${
+                        isExecuted ? "text-status-mint-text font-semibold" : "text-text-muted"
+                      }`}
+                    >
+                      {isExecuted ? "A4 Ready" : "Terkunci"}
                     </span>
                   </div>
                 </div>
@@ -980,10 +1174,16 @@ export function DashboardShell() {
                 tableFilter={tableFilter}
                 isExecuted={isExecuted}
                 onChangeFilter={setTableFilter}
-                onOpenHitl={() => setScreen("dashboard-hitl")}
+                onOpenHitl={openHitlModal}
               />
 
-              {auditLogs.length > 0 && <AuditTrailSection auditLogs={auditLogs} />}
+              {auditLogs.length > 0 && (
+                <AuditTrailSection
+                  auditLogs={auditLogs}
+                  onRunAudit={handleRunAudit}
+                  isRunningAudit={isRunningAudit}
+                />
+              )}
             </div>
           )}
 
@@ -996,7 +1196,7 @@ export function DashboardShell() {
                 tableFilter={tableFilter}
                 isExecuted={isExecuted}
                 onChangeFilter={setTableFilter}
-                onOpenHitl={() => setScreen("dashboard-hitl")}
+                onOpenHitl={openHitlModal}
               />
 
               <div className="bg-white rounded-[20px] border border-border-subtle p-5 shadow-[0_6px_24px_rgba(15,23,42,0.04)] space-y-3">
@@ -1102,13 +1302,39 @@ export function DashboardShell() {
 
                   <button
                     type="button"
+                    disabled={!isExecuted}
                     onClick={handleDownloadPdf}
-                    className="h-9 px-4 rounded-full bg-accent-primary hover:bg-accent-primary-hover text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-all active:scale-[0.98] cursor-pointer"
+                    title={
+                      isExecuted
+                        ? "Unduh PDF Surat Pernyataan PMK 37/2025 (A4)"
+                        : "PDF PMK 37/2025 terkunci hingga Kartu Persetujuan HITL disetujui"
+                    }
+                    className={`h-9 px-4 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-all ${
+                      isExecuted
+                        ? "bg-accent-primary hover:bg-accent-primary-hover text-white active:scale-[0.98] cursor-pointer"
+                        : "bg-bg-subtle text-text-muted border border-border-subtle cursor-not-allowed"
+                    }`}
                   >
-                    <Download className="w-3.5 h-3.5" />
-                    <span>Unduh PDF A4 (9 Kolom)</span>
+                    {isExecuted ? (
+                      <Download className="w-3.5 h-3.5" />
+                    ) : (
+                      <Lock className="w-3.5 h-3.5" />
+                    )}
+                    <span>
+                      {isExecuted ? "Unduh PDF A4 (9 Kolom)" : "PDF Terkunci • Setujui HITL"}
+                    </span>
                   </button>
                 </div>
+
+                {!isExecuted && (
+                  <div className="rounded-[12px] bg-bg-canvas border border-border-subtle px-3.5 py-2.5 flex items-center gap-2 text-xs text-text-secondary">
+                    <Lock className="w-3.5 h-3.5 text-text-muted shrink-0" />
+                    <span>
+                      Unduhan <strong>Surat Pernyataan PMK 37/2025 (A4 • 9 Kolom)</strong>{" "}
+                      otomatis terbuka setelah Anda meninjau dan menyetujui Kartu Persetujuan HITL.
+                    </span>
+                  </div>
+                )}
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 tabular-nums">
                   <div className="bg-bg-canvas rounded-[12px] p-3.5 border border-border-subtle">
@@ -1290,11 +1516,135 @@ export function DashboardShell() {
           {/* AUDIT TRAIL TAB */}
           {activeNav === "audit" && (
             <div className="anim-view-enter">
-              <AuditTrailSection auditLogs={auditLogs} />
+              <AuditTrailSection
+                auditLogs={auditLogs}
+                onRunAudit={handleRunAudit}
+                isRunningAudit={isRunningAudit}
+              />
             </div>
           )}
         </main>
+        </div>
       </div>
+
+      {/* Mobile Navigation Drawer (< lg) */}
+      {mobileDrawerOpen && (
+        <div
+          className="fixed inset-0 z-40 lg:hidden bg-[#0F172A]/40 backdrop-blur-[2px] flex"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setMobileDrawerOpen(false);
+          }}
+        >
+          <aside className="w-[270px] max-w-[85vw] bg-white h-full p-5 flex flex-col justify-between gap-4 shadow-2xl">
+            <div className="space-y-5">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <div className="w-8 h-8 rounded-[10px] bg-accent-primary text-white flex items-center justify-center shrink-0">
+                    <ShieldCheck className="w-4 h-4" />
+                  </div>
+                  <span className="font-bold text-[16px] tracking-tight text-text-primary">
+                    KawalMargin<span className="text-accent-primary">.</span>
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setMobileDrawerOpen(false)}
+                  aria-label="Tutup menu"
+                  className="w-8 h-8 rounded-lg bg-bg-subtle text-text-secondary flex items-center justify-center cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <nav className="space-y-1.5" aria-label="Menu mobile">
+                {(
+                  [
+                    { id: "overview", label: "Overview Audit", icon: LayoutGrid },
+                    {
+                      id: "sku",
+                      label: `Rincian ${summary.displayedSkus.length} SKU`,
+                      icon: Package,
+                    },
+                    { id: "tax", label: "Kepatuhan Pajak & SAPA", icon: Landmark },
+                    {
+                      id: "audit",
+                      label: `Audit Trail (${auditLogs.length})`,
+                      icon: FileClock,
+                    },
+                  ] as const
+                ).map((item) => {
+                  const Icon = item.icon;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => {
+                        setActiveNav(item.id);
+                        setMobileDrawerOpen(false);
+                      }}
+                      className={`w-full h-10 px-3 rounded-[10px] text-[13px] flex items-center gap-2.5 cursor-pointer ${
+                        activeNav === item.id
+                          ? "bg-bg-sidebar-active text-accent-primary-text font-semibold"
+                          : "text-text-secondary hover:bg-bg-subtle font-medium"
+                      }`}
+                    >
+                      <Icon className="w-4 h-4 shrink-0" />
+                      <span>{item.label}</span>
+                    </button>
+                  );
+                })}
+              </nav>
+            </div>
+
+            <div className="space-y-2.5 border-t border-border-subtle pt-4">
+              <button
+                type="button"
+                onClick={handleResetDemo}
+                className="w-full px-3 py-2 rounded-lg text-xs font-medium text-text-secondary hover:text-text-primary flex items-center gap-2.5 cursor-pointer"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>Reset Data Demo</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileDrawerOpen(false);
+                  setScreen("entry");
+                }}
+                className="w-full px-3 py-2 rounded-lg text-xs font-medium text-text-secondary hover:text-text-primary flex items-center gap-2.5 cursor-pointer"
+              >
+                <LogOut className="w-3.5 h-3.5" />
+                <span>Kembali ke Gerbang</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setShow429((v) => !v);
+                  setMobileDrawerOpen(false);
+                }}
+                className="w-full px-3 py-2 rounded-lg text-xs font-medium text-text-muted hover:text-[#991B1B] flex items-center gap-2.5 cursor-pointer"
+              >
+                <AlertTriangle className="w-3.5 h-3.5" />
+                <span>{show429 ? "Tutup Simulasi 429" : "Uji Fallback 429"}</span>
+              </button>
+
+              <div className="pt-2 border-t border-border-subtle flex items-center gap-2.5 min-w-0">
+                <div className="w-8 h-8 rounded-full bg-bg-sidebar-active text-accent-primary-text font-bold text-xs flex items-center justify-center shrink-0">
+                  {storeInitials}
+                </div>
+                <div className="min-w-0">
+                  <div className="text-xs font-bold text-text-primary truncate">
+                    {profile.storeName}
+                  </div>
+                  <div className="text-[11px] text-text-muted truncate">
+                    {summary.isDefaultDemo ? "Demo" : "Setup"} • {shortCity}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </aside>
+        </div>
+      )}
 
       {/* HITL Modal */}
       {isHitl && (
@@ -1303,6 +1653,7 @@ export function DashboardShell() {
           profile={profile}
           params={hitlParams}
           isEditedManually={isEditedManually}
+          submittingAction={submittingAction}
           onUpdateParams={setHitlParams}
           onApprove={handleApproveHitl}
           onReject={handleRejectHitl}
@@ -1382,12 +1733,30 @@ function SkuCardsSection({
         </div>
       </div>
 
-      <div
-        className={`grid grid-cols-1 md:grid-cols-2 ${
-          useFiveGrid ? "xl:grid-cols-6" : "xl:grid-cols-3"
-        } gap-4`}
-      >
-        {filteredSkus.map((sku, idx) => {
+      {filteredSkus.length === 0 ? (
+        <div className="rounded-[14px] border border-dashed border-border-strong bg-bg-canvas py-8 px-4 text-center space-y-2.5">
+          <p className="text-xs font-medium text-text-secondary">
+            Tidak ada SKU yang cocok dengan filter{" "}
+            <strong className="text-text-primary">
+              {tableFilter === "risk" ? "Rugi & Kritis" : "Escrow"}
+            </strong>
+            .
+          </p>
+          <button
+            type="button"
+            onClick={() => onChangeFilter("all")}
+            className="h-8 px-4 rounded-full bg-white border border-border-subtle hover:border-border-strong text-xs font-semibold text-accent-primary-text cursor-pointer transition-colors"
+          >
+            Tampilkan Semua ({displayedSkus.length} SKU)
+          </button>
+        </div>
+      ) : (
+        <div
+          className={`grid grid-cols-1 md:grid-cols-2 ${
+            useFiveGrid ? "xl:grid-cols-6" : "xl:grid-cols-3"
+          } gap-4`}
+        >
+          {filteredSkus.map((sku, idx) => {
           const isEscrowHighlight = sku.status === "SEHAT" && sku.escrowDiscrepancy > 0;
           const isPostEscrow = isExecuted && sku.escrowDiscrepancy > 0;
           const isRescuedSku =
@@ -1517,12 +1886,21 @@ function SkuCardsSection({
             </div>
           );
         })}
-      </div>
+        </div>
+      )}
     </section>
   );
 }
 
-function AuditTrailSection({ auditLogs }: { auditLogs: AuditTrailEntry[] }) {
+function AuditTrailSection({
+  auditLogs,
+  onRunAudit,
+  isRunningAudit,
+}: {
+  auditLogs: AuditTrailEntry[];
+  onRunAudit: () => void;
+  isRunningAudit: boolean;
+}) {
   const latestLabel = auditLogs[0]?.decision === "APPROVED" ? "EXECUTED" : "REJECTED";
   return (
     <section className="bg-white rounded-[20px] border border-border-subtle p-5 shadow-[0_6px_24px_rgba(15,23,42,0.04)] space-y-3">
@@ -1542,8 +1920,32 @@ function AuditTrailSection({ auditLogs }: { auditLogs: AuditTrailEntry[] }) {
       </div>
 
       {auditLogs.length === 0 ? (
-        <div className="text-xs text-text-muted py-5 text-center bg-bg-canvas rounded-[12px]">
-          Belum ada eksekusi. Jalankan Audit → Buka Kartu Persetujuan HITL → Setujui atau Tolak.
+        <div className="py-8 px-4 text-center bg-bg-canvas rounded-[14px] border border-dashed border-border-strong space-y-3">
+          <div className="w-10 h-10 rounded-full bg-white border border-border-subtle text-accent-primary-text flex items-center justify-center mx-auto">
+            <FileClock className="w-5 h-5" />
+          </div>
+          <div className="space-y-1">
+            <div className="text-sm font-bold text-text-primary">
+              Belum Ada Eksekusi Tercatat
+            </div>
+            <p className="text-xs text-text-muted max-w-md mx-auto">
+              Jalankan Audit terlebih dahulu, lalu tinjau Kartu Persetujuan HITL untuk menyetujui
+              atau menolak usulan penyelamatan margin.
+            </p>
+          </div>
+          <button
+            type="button"
+            disabled={isRunningAudit}
+            onClick={onRunAudit}
+            className="h-9 px-4 rounded-full bg-accent-primary hover:bg-accent-primary-hover disabled:opacity-75 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-all"
+          >
+            {isRunningAudit ? (
+              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+            ) : (
+              <Play className="w-3.5 h-3.5 fill-white" />
+            )}
+            <span>{isRunningAudit ? "Menjalankan Audit..." : "Jalankan Audit Sekarang"}</span>
+          </button>
         </div>
       ) : (
         <div className="space-y-2.5">
