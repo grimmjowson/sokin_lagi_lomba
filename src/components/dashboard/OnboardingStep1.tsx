@@ -8,7 +8,10 @@ import {
   Check,
   CheckCircle2,
 } from "lucide-react";
-import { formatRupiah } from "@/components/dashboard/mock-data";
+import {
+  DEMO_DASHBOARD_DATA,
+  formatRupiah,
+} from "@/components/dashboard/mock-data";
 import type { BusinessScale, StoreProfile } from "@/types/schema";
 
 interface OnboardingStep1Props {
@@ -24,7 +27,8 @@ export function OnboardingStep1({
   onBack,
   onNext,
 }: OnboardingStep1Props) {
-  const ytdRevenue = profile.ytdRevenue2026 ?? 398_959_000;
+  const ytdRevenue =
+    profile.ytdRevenue2026 ?? DEMO_DASHBOARD_DATA.summary.ytdRevenue2026;
   const pctNum = (ytdRevenue / 500_000_000) * 100;
   const pctStr = pctNum.toFixed(1).replace(".", ",");
   const rem = Math.max(0, 500_000_000 - ytdRevenue);
@@ -343,7 +347,7 @@ export function OnboardingStep1({
                       }`
                     : isOverLimit
                       ? 'Wajib perbarui Surat Pernyataan menjadi "melebihi" paling lambat akhir bulan.'
-                      : `Omzet YTD ≤ Rp500 Jt (sisa ruang ${formatRupiah(rem)}) → Hemat Rp282.295/bln via Surat Pernyataan. ${
+                      : `Omzet YTD ≤ Rp500 Jt (sisa ruang ${formatRupiah(rem)}) → Hemat ${formatRupiah(DEMO_DASHBOARD_DATA.summary.pph22MonthlySaving)}/bln via Surat Pernyataan. ${
                           isSapaEligible
                             ? "Layak Diskon 50% Lapis 1 SAPA UMKM."
                             : "SAPA UMKM butuh Mikro/Kecil + NIB + 100% PDN."
