@@ -176,6 +176,19 @@ export async function POST(
       }
     }
 
+    if (
+      existingAction?.status === "executed" ||
+      existingAction?.status === "rejected"
+    ) {
+      return NextResponse.json(
+        {
+          error: `Aksi ${actionId} sudah diproses sebelumnya (status: ${existingAction.status}).`,
+          code: "ACTION_ALREADY_DECIDED",
+        },
+        { status: 409 }
+      );
+    }
+
     const simulation = simulateRescue(skus, profile, params);
     const now = new Date();
     const nowIso = now.toISOString();
