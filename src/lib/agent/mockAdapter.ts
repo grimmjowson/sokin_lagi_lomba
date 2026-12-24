@@ -14,7 +14,7 @@ import type {
   SkuUpdateInput,
   StoreProfileRecord,
   TaxAndSapaComplianceResult,
-} from "./ports.js";
+} from "./ports";
 
 const DEFAULT_STORE_ID = "demo-cantika";
 const DEFAULT_PERIOD = "DEC-2026";
