@@ -217,7 +217,6 @@ export function DashboardShell() {
     setScreen("dashboard-idle");
     toast.success("Mode Demo 1-Klik aktif", {
       description: `Dataset sintetis ${DEMO_DASHBOARD_DATA.storeProfile.storeName} (baseline ${formatCompactJuta(DEMO_DASHBOARD_DATA.summary.baselineMonthlyProfit)}) dimuat.`,
-      position: "top-right",
     });
   };
 
@@ -241,9 +240,7 @@ export function DashboardShell() {
     setHitlParams({ ...DEMO_DASHBOARD_DATA.defaultHitlParams });
     setActiveNav("overview");
     setScreen("dashboard-idle");
-    toast.info("Data demo dikembalikan ke kondisi awal (Baseline)", {
-      position: "top-right",
-    });
+    toast.info("Data demo dikembalikan ke kondisi awal (Baseline)");
   };
 
   const handleRunAudit = async () => {
@@ -302,7 +299,6 @@ export function DashboardShell() {
           setScreen("dashboard-idle");
           toast.info("Audit agen selesai", {
             description: "Ringkasan audit tersedia pada panel Overview.",
-            position: "top-right",
           });
           return;
         }
@@ -312,7 +308,6 @@ export function DashboardShell() {
 
       toast.warning("Agen berhenti di Gerbang HITL", {
         description: "Klik 'Buka Kartu Persetujuan HITL' untuk meninjau & menyetujui bundel.",
-        position: "top-right",
       });
     } finally {
       auditInFlightRef.current = false;
@@ -381,8 +376,7 @@ export function DashboardShell() {
       setScreen("dashboard-executed");
       startHeroCountUp(preExec.baselineProfit, preExec.optimalProfit);
       toast.success(
-        `Bundel penyelamatan diterapkan • Laba naik ke ${formatCompactIdr(preExec.optimalProfit)}/bln`,
-        { position: "top-right" }
+        `Bundel penyelamatan diterapkan • Laba naik ke ${formatCompactIdr(preExec.optimalProfit)}/bln`
       );
     } finally {
       setSubmittingAction(null);
@@ -442,9 +436,7 @@ export function DashboardShell() {
       setHitlParams(defaultParams);
       setAuditLogs((prev) => [resolvedLog, ...prev]);
       setScreen("dashboard-idle");
-      toast.info("Ditolak (REJECTED) • Nol perubahan pada database SKU & Escrow", {
-        position: "top-right",
-      });
+      toast.info("Ditolak (REJECTED) • Nol perubahan pada database SKU & Escrow");
     } finally {
       setSubmittingAction(null);
     }
@@ -454,7 +446,6 @@ export function DashboardShell() {
     if (!isExecuted) {
       toast.warning("Unduhan PDF PMK 37/2025 terkunci", {
         description: "Setujui Kartu Persetujuan HITL terlebih dahulu untuk membuka PDF A4.",
-        position: "top-right",
       });
       return;
     }
@@ -466,8 +457,7 @@ export function DashboardShell() {
     toast.success(
       isBadan
         ? "Surat Pernyataan diunduh (Catatan: WP Badan tetap kena PPh 22 0,5%)"
-        : "Surat Pernyataan PMK 37/2025 (A4 • 9 Kolom) diunduh lokal",
-      { position: "top-right" }
+        : "Surat Pernyataan PMK 37/2025 (A4 • 9 Kolom) diunduh lokal"
     );
   };
 
@@ -475,7 +465,7 @@ export function DashboardShell() {
     const text = skus.map((s) => `${s.sku} - ${s.name} (${s.channel})`).join("\n");
     navigator.clipboard?.writeText(text).catch(() => {});
     setCopiedSapa(true);
-    toast.success("Daftar SKU SAPA UMKM berhasil disalin", { position: "top-right" });
+    toast.success("Daftar SKU SAPA UMKM berhasil disalin");
     setTimeout(() => setCopiedSapa(false), 2500);
   };
 
@@ -607,8 +597,7 @@ export function DashboardShell() {
                 type="button"
                 onClick={() =>
                   toast.info(
-                    `${summary.totalEscrow > 0 ? `Escrow ${formatRupiah(summary.totalEscrow)}` : "Escrow aman"} & tenggat SAPA Kamis malam`,
-                    { position: "top-right" }
+                    `${summary.totalEscrow > 0 ? `Escrow ${formatRupiah(summary.totalEscrow)}` : "Escrow aman"} & tenggat SAPA Kamis malam`
                   )
                 }
                 aria-label="Buka notifikasi audit"
@@ -705,14 +694,20 @@ export function DashboardShell() {
                 <LogOut className="w-3.5 h-3.5" />
                 <span>Kembali ke Gerbang</span>
               </button>
-              <button
-                type="button"
-                onClick={() => setShow429((v) => !v)}
-                className="w-full px-3 py-1.5 rounded-lg text-xs font-medium text-text-muted hover:text-[#991B1B] flex items-center gap-2.5 cursor-pointer transition-colors"
-              >
-                <AlertTriangle className="w-3.5 h-3.5" />
-                <span>{show429 ? "Tutup Simulasi 429" : "Uji Fallback 429"}</span>
-              </button>
+              <details className="pt-1.5 mt-1 border-t border-border-subtle/70">
+                <summary className="px-3 py-1 text-[11px] font-medium text-text-muted hover:text-text-secondary cursor-pointer select-none list-none flex items-center justify-between">
+                  <span>Opsi Pengujian / Juri</span>
+                  <span className="text-[10px]">▾</span>
+                </summary>
+                <button
+                  type="button"
+                  onClick={() => setShow429((v) => !v)}
+                  className="mt-1 w-full px-3 py-1.5 rounded-lg text-xs font-medium text-text-muted hover:text-[#991B1B] hover:bg-bg-subtle flex items-center gap-2.5 cursor-pointer transition-colors"
+                >
+                  <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                  <span>{show429 ? "Tutup Simulasi 429" : "Uji Fallback 429"}</span>
+                </button>
+              </details>
             </div>
 
             <button
@@ -1363,37 +1358,41 @@ export function DashboardShell() {
                 </div>
 
                 <div className="overflow-x-auto">
-                  <table className="w-full text-left text-xs tabular-nums border border-border-subtle rounded-[12px] overflow-hidden">
+                  <table className="w-full min-w-[820px] text-left text-xs tabular-nums border border-border-subtle rounded-[12px] overflow-hidden">
                     <thead className="bg-bg-canvas text-text-muted border-b border-border-subtle">
-                      <tr className="h-9">
-                        <th className="px-4">SKU &amp; Produk</th>
-                        <th>Kanal</th>
-                        <th>Harga</th>
-                        <th>Take-Rate</th>
-                        <th>Laba / Bln</th>
-                        <th>Selisih Escrow</th>
-                        <th>Rekomendasi Intervensi</th>
+                      <tr className="h-10">
+                        <th className="px-4 py-2.5 whitespace-nowrap">SKU &amp; Produk</th>
+                        <th className="px-4 py-2.5 whitespace-nowrap">Kanal</th>
+                        <th className="px-4 py-2.5 whitespace-nowrap text-right">Harga</th>
+                        <th className="px-4 py-2.5 whitespace-nowrap text-right">Take-Rate</th>
+                        <th className="px-4 py-2.5 whitespace-nowrap text-right">Laba / Bln</th>
+                        <th className="px-4 py-2.5 whitespace-nowrap text-right">Selisih Escrow</th>
+                        <th className="px-4 py-2.5 whitespace-nowrap">Rekomendasi Intervensi</th>
                       </tr>
                     </thead>
                     <tbody>
                       {filteredSkus.map((sku) => (
                         <tr
                           key={sku.sku}
-                          className="h-12 border-b border-border-subtle last:border-b-0 bg-white hover:bg-bg-canvas/60 transition-colors"
+                          className="border-b border-border-subtle last:border-b-0 bg-white hover:bg-bg-canvas/60 transition-colors"
                         >
-                          <td className="px-4">
-                            <div className="font-data font-semibold text-text-primary">
+                          <td className="px-4 py-3">
+                            <div className="font-data font-semibold text-text-primary whitespace-nowrap">
                               {sku.sku}
                             </div>
                             <div className="text-[11px] text-text-muted">{sku.name}</div>
                           </td>
-                          <td className="text-text-secondary">{sku.channel}</td>
-                          <td className="text-text-primary">{formatRupiah(sku.price)}</td>
-                          <td className="font-semibold">
+                          <td className="px-4 py-3 text-text-secondary whitespace-nowrap">
+                            {sku.channel}
+                          </td>
+                          <td className="px-4 py-3 text-text-primary text-right whitespace-nowrap">
+                            {formatRupiah(sku.price)}
+                          </td>
+                          <td className="px-4 py-3 font-semibold text-right whitespace-nowrap">
                             {sku.effectiveTakeRatePct.toFixed(2).replace(".", ",")}%
                           </td>
                           <td
-                            className={`font-bold ${
+                            className={`px-4 py-3 font-bold text-right whitespace-nowrap ${
                               sku.monthlyProfitBaseline < 0
                                 ? "text-status-pink-text"
                                 : sku.status === "KRITIS"
@@ -1403,7 +1402,7 @@ export function DashboardShell() {
                           >
                             {formatRupiah(sku.monthlyProfitBaseline)}
                           </td>
-                          <td>
+                          <td className="px-4 py-3 text-right whitespace-nowrap">
                             {sku.escrowDiscrepancy > 0 ? (
                               <span className="font-semibold text-status-sky-text">
                                 {formatRupiah(sku.escrowDiscrepancy)}
@@ -1412,7 +1411,7 @@ export function DashboardShell() {
                               "Rp0"
                             )}
                           </td>
-                          <td className="text-text-secondary">{sku.auditActionLabel}</td>
+                          <td className="px-4 py-3 text-text-secondary">{sku.auditActionLabel}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -1764,17 +1763,23 @@ export function DashboardShell() {
                 <LogOut className="w-3.5 h-3.5" />
                 <span>Kembali ke Gerbang</span>
               </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setShow429((v) => !v);
-                  setMobileDrawerOpen(false);
-                }}
-                className="w-full px-3 py-2 rounded-lg text-xs font-medium text-text-muted hover:text-[#991B1B] flex items-center gap-2.5 cursor-pointer"
-              >
-                <AlertTriangle className="w-3.5 h-3.5" />
-                <span>{show429 ? "Tutup Simulasi 429" : "Uji Fallback 429"}</span>
-              </button>
+              <details className="pt-1.5 mt-1 border-t border-border-subtle/70">
+                <summary className="px-3 py-1 text-[11px] font-medium text-text-muted hover:text-text-secondary cursor-pointer select-none list-none flex items-center justify-between">
+                  <span>Opsi Pengujian / Juri</span>
+                  <span className="text-[10px]">▾</span>
+                </summary>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShow429((v) => !v);
+                    setMobileDrawerOpen(false);
+                  }}
+                  className="mt-1 w-full px-3 py-2 rounded-lg text-xs font-medium text-text-muted hover:text-[#991B1B] hover:bg-bg-subtle flex items-center gap-2.5 cursor-pointer"
+                >
+                  <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                  <span>{show429 ? "Tutup Simulasi 429" : "Uji Fallback 429"}</span>
+                </button>
+              </details>
 
               <div className="pt-2 border-t border-border-subtle flex items-center gap-2.5 min-w-0">
                 <div className="w-8 h-8 rounded-full bg-bg-sidebar-active text-accent-primary-text font-bold text-xs flex items-center justify-center shrink-0">
@@ -1807,6 +1812,7 @@ export function DashboardShell() {
           onUpdateParams={setHitlParams}
           onApprove={handleApproveHitl}
           onReject={handleRejectHitl}
+          onDismiss={() => setScreen(activeAgentRun ? "dashboard-trace" : "dashboard-idle")}
         />
       )}
     </div>

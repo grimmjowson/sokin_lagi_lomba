@@ -36,9 +36,10 @@ export function EntryGate({ onEnterDemo, onStartOnboarding }: EntryGateProps) {
               <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-text-primary">
                 Audit Margin Marketplace, Escrow &amp; Pajak UMKM 2026
               </h1>
-              <p className="text-sm text-text-secondary max-w-[640px] mx-auto">
-                Rekonsiliasi potongan Shopee &amp; TikTok Shop, klaim selisih escrow, serta
-                kelayakan bebas PPh 22 (PMK 37/2025) &amp; diskon 50% SAPA UMKM.
+              <p className="text-sm text-text-secondary max-w-[660px] mx-auto leading-relaxed">
+                Cek produk mana yang diam-diam rugi di Shopee &amp; TikTok Shop, tarik dana
+                pencairan (escrow) yang kurang, dan manfaatkan bebas pajak PPh 22 (PMK 37/2025)
+                serta diskon 50% biaya admin SAPA UMKM.
               </p>
             </div>
 
@@ -56,25 +57,25 @@ export function EntryGate({ onEnterDemo, onStartOnboarding }: EntryGateProps) {
                     Mode Demo 1-Klik (Toko Cantika Lokal)
                   </h2>
                   <p className="text-sm text-text-secondary leading-relaxed">
-                    Dataset sintetis 5 SKU siap uji tanpa login: lihat rugi ACC-JPT-01, selisih
-                    escrow Rp600.000, dan simulasi gerbang HITL.
+                    Langsung coba tanpa login dengan data contoh 5 SKU: temukan produk rugi
+                    (ACC-JPT-01), dana escrow tertahan Rp600.000, dan simulasi persetujuan AI.
                   </p>
                   <ul className="pt-3 border-t border-border-subtle/80 space-y-2 text-xs text-text-secondary">
                     <li className="flex items-center gap-2">
                       <Check className="w-3.5 h-3.5 text-status-mint-text shrink-0" />
                       <span>
-                        Omzet YTD {formatCompactJuta(DEMO_DASHBOARD_DATA.summary.ytdRevenue2026)}{" "}
-                        &amp; retur PPh 22 -
+                        Omzet tahun berjalan {formatCompactJuta(DEMO_DASHBOARD_DATA.summary.ytdRevenue2026)}{" "}
+                        &amp; kredit retur PPh 22 -
                         {formatRupiah(DEMO_DASHBOARD_DATA.summary.pph22NegativeCreditTotal)}
                       </span>
                     </li>
                     <li className="flex items-center gap-2">
                       <Check className="w-3.5 h-3.5 text-status-mint-text shrink-0" />
-                      <span>Live Agent Trace 4 tool + persetujuan HITL</span>
+                      <span>Analisis AI 4 langkah — perubahan baru jalan setelah Anda setujui</span>
                     </li>
                     <li className="flex items-center gap-2">
                       <Check className="w-3.5 h-3.5 text-status-mint-text shrink-0" />
-                      <span>Ekspor PDF PMK 37/2025 9 kolom 100% di browser</span>
+                      <span>Cetak PDF Surat Pernyataan PMK 37/2025 (9 kolom) langsung di browser</span>
                     </li>
                   </ul>
                 </div>
@@ -102,21 +103,21 @@ export function EntryGate({ onEnterDemo, onStartOnboarding }: EntryGateProps) {
                     Audit Toko Saya (Pengguna Baru)
                   </h2>
                   <p className="text-sm text-text-secondary leading-relaxed">
-                    Lengkapi profil legalitas pajak UMKM dan unggah CSV pesanan/penghasilan
-                    secara lokal di memori browser.
+                    Isi profil pajak toko Anda dan unggah laporan CSV pesanan/penghasilan secara
+                    privat langsung di browser.
                   </p>
                   <ul className="pt-3 border-t border-border-subtle space-y-2 text-xs text-text-secondary">
                     <li className="flex items-center gap-2">
                       <span className="w-1.5 h-1.5 rounded-full bg-text-muted shrink-0" />
-                      <span>Pemetaan OP vs Badan (CV/PT) &amp; syarat SAPA UMKM</span>
+                      <span>Cek otomatis hak bebas PPh 22 (Orang Pribadi vs CV/PT) &amp; diskon SAPA 50%</span>
                     </li>
                     <li className="flex items-center gap-2">
                       <span className="w-1.5 h-1.5 rounded-full bg-text-muted shrink-0" />
-                      <span>Parser CSV in-memory atau input SKU manual</span>
+                      <span>Unggah file CSV laporan toko atau input produk secara manual</span>
                     </li>
                     <li className="flex items-center gap-2">
                       <span className="w-1.5 h-1.5 rounded-full bg-text-muted shrink-0" />
-                      <span>Tanpa upload Cloud Storage — data tetap di perangkat</span>
+                      <span>Tanpa upload ke Cloud Storage — data tetap aman di perangkat Anda</span>
                     </li>
                   </ul>
                 </div>

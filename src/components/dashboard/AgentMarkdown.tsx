@@ -95,6 +95,14 @@ export function AgentMarkdown({ content, className = "" }: AgentMarkdownProps) {
       continue;
     }
 
+    if (/^[-*_]{3,}$/.test(line)) {
+      flushList();
+      blocks.push(
+        <hr key={`hr-${blockKey++}`} className="border-border-subtle my-2" />
+      );
+      continue;
+    }
+
     const headingMatch = line.match(/^(#{1,3})\s+(.+)$/);
     if (headingMatch) {
       flushList();
