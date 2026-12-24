@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getAdminAuth, getAdminDb } from "@/lib/firebase/admin";
 import type {
+  AgentActionRecord,
   AuditTrailRecord,
   SkuItem,
   StoreProfile,
@@ -11,7 +12,13 @@ import {
   type AuditTrailEntry,
   type EditableHitlParams,
 } from "@/components/dashboard/mock-data";
-import { simulateRescue } from "@/lib/engine";
+import {
+  CANONICAL_SKUS,
+  CANONICAL_STORE_ID,
+  CANONICAL_STORE_PROFILE,
+  DEMO_FALLBACK_UID,
+  simulateRescue,
+} from "@/lib/engine";
 
 interface DecisionRequestBody {
   actionId?: string;
@@ -29,7 +36,7 @@ async function resolveUid(req: NextRequest): Promise<string> {
       return decoded.uid;
     }
   }
-  return "demo-public";
+  return DEMO_FALLBACK_UID;
 }
 
 function formatWibTime(date: Date): string {
@@ -53,7 +60,10 @@ export async function POST(
     const decision = body.decision;
     if (decision !== "APPROVED" && decision !== "REJECTED") {
       return NextResponse.json(
-        { error: "Parameter decision wajib 'APPROVED' atau 'REJECTED'." },
+        {
+          error: "Parameter decision wajib 'APPROVED' atau 'REJECTED'.",
+          code: "INVALID_DECISION",
+        },
         { status: 400 }
       );
     }
@@ -61,6 +71,7 @@ export async function POST(
     const uid = await resolveUid(req);
     const db = getAdminDb();
     const sessionRef = db.collection("sessions").doc(uid);
+    const actionId = body.actionId || id;
 
     const params: EditableHitlParams = {
       accBundlePrice:
@@ -77,45 +88,77 @@ export async function POST(
         DEMO_DASHBOARD_DATA.defaultHitlParams.prepareSapaChecklist,
     };
 
-    const [skusSnap, profileSnap] = await Promise.all([
+    const [skusSnap, profileSnap, existingActionSnap] = await Promise.all([
       sessionRef.collection("skus").get(),
-      sessionRef.collection("store_profile").doc("demo-cantika").get(),
+      sessionRef.collection("store_profile").doc(CANONICAL_STORE_ID).get(),
+      sessionRef.collection("agent_actions").doc(actionId).get(),
     ]);
 
     const skus: SkuItem[] = skusSnap.empty
-      ? DEMO_DASHBOARD_DATA.skus
+      ? CANONICAL_SKUS
       : skusSnap.docs.map((d) => d.data() as SkuItem);
 
-    const profile = profileSnap.exists
+    const profile: StoreProfile = profileSnap.exists
       ? (profileSnap.data() as StoreProfile)
-      : DEMO_DASHBOARD_DATA.storeProfile;
+      : CANONICAL_STORE_PROFILE;
+
+    const existingAction = existingActionSnap.exists
+      ? (existingActionSnap.data() as Partial<AgentActionRecord>)
+      : undefined;
 
     const simulation = simulateRescue(skus, profile, params);
     const now = new Date();
     const nowIso = now.toISOString();
     const logId = `LOG-${Date.now()}`;
-    const actionId = body.actionId || id;
-    const actor = `${profile.ownerName} (${uid === "demo-public" ? "Demo" : "Verified"})`;
+    const actor = `${profile.ownerName} (${uid === DEMO_FALLBACK_UID ? "Demo" : "Verified"})`;
+
+    const actionPayload: Partial<AgentActionRecord> = {
+      actionId,
+      interactionId: body.interactionId || existingAction?.interactionId || "",
+      callId: existingAction?.callId ?? "",
+      modelUsed: existingAction?.modelUsed ?? "deterministic-engine",
+      toolName: existingAction?.toolName ?? "propose_and_apply_rescue_bundle",
+      proposedChanges: existingAction?.proposedChanges ?? {},
+      userEditedParams: { ...params },
+      createdAt: existingAction?.createdAt ?? nowIso,
+      decidedAt: nowIso,
+    };
 
     const batch = db.batch();
 
     if (decision === "APPROVED") {
-      batch.set(
-        sessionRef.collection("skus").doc("ACC-JPT-01"),
-        {
-          price: params.accBundlePrice,
-          isBundled: true,
-          promoXtraPct: 0,
-          promoActive: false,
-        },
-        { merge: true }
-      );
+      const accSku = skus.find((s) => s.sku === "ACC-JPT-01");
+      const fshSku = skus.find((s) => s.sku === "FSH-BLS-02");
 
-      batch.set(
-        sessionRef.collection("skus").doc("FSH-BLS-02"),
-        { price: params.fshReprice },
-        { merge: true }
-      );
+      // G-07: Mutasi sinkron 100% dengan transformasi simulator.ts
+      if (accSku) {
+        batch.set(
+          sessionRef.collection("skus").doc("ACC-JPT-01"),
+          {
+            price: params.accBundlePrice,
+            hpp: accSku.isBundled ? accSku.hpp : accSku.hpp * 2,
+            monthlyOrders: accSku.isBundled
+              ? accSku.monthlyOrders
+              : Math.max(1, Math.round(accSku.monthlyOrders / 2)),
+            returnRate: Math.min(accSku.returnRate, 0.06),
+            promoXtraPct: 0,
+            promoActive: false,
+            isBundled: true,
+          },
+          { merge: true }
+        );
+      }
+
+      if (fshSku) {
+        batch.set(
+          sessionRef.collection("skus").doc("FSH-BLS-02"),
+          {
+            price: params.fshReprice,
+            monthlyOrders: Math.max(1, Math.round(fshSku.monthlyOrders * 0.9)),
+          },
+          { merge: true }
+        );
+      }
 
       batch.set(
         sessionRef.collection("settlement_batches").doc("BATCH-DEC-2026-TT"),
@@ -128,28 +171,29 @@ export async function POST(
         { merge: true }
       );
 
+      const profileUpdates: Partial<StoreProfile> = {};
       if (params.generatePmk37Pdf) {
         batch.set(
           sessionRef.collection("tax_compliance_ledger").doc("DEC-2026-TAX"),
           { suratPernyataanStatus: "READY_TO_DOWNLOAD" },
           { merge: true }
         );
+        profileUpdates.pph22ExemptSubmitted = true;
+      }
+      if (params.prepareSapaChecklist) {
+        profileUpdates.sapaUmkmStatus = "PENDING";
+      }
+      if (Object.keys(profileUpdates).length > 0) {
         batch.set(
-          sessionRef.collection("store_profile").doc("demo-cantika"),
-          { pph22ExemptSubmitted: true },
+          sessionRef.collection("store_profile").doc(CANONICAL_STORE_ID),
+          profileUpdates,
           { merge: true }
         );
       }
 
       batch.set(
         sessionRef.collection("agent_actions").doc(actionId),
-        {
-          actionId,
-          interactionId: body.interactionId ?? "",
-          status: "executed",
-          userEditedParams: params,
-          decidedAt: nowIso,
-        },
+        { ...actionPayload, status: "executed" },
         { merge: true }
       );
 
@@ -180,19 +224,19 @@ export async function POST(
         timestampLabel: formatWibTime(now),
       };
 
-      return NextResponse.json({ source: "api", auditEntry });
+      return NextResponse.json({
+        source: "api",
+        status: "completed",
+        auditEntry,
+        modelUsed: actionPayload.modelUsed,
+        fallbackTriggered: false,
+      });
     }
 
     // REJECTED: 0 mutasi pada data toko/SKU/escrow/pajak
     batch.set(
       sessionRef.collection("agent_actions").doc(actionId),
-      {
-        actionId,
-        interactionId: body.interactionId ?? "",
-        status: "rejected",
-        userEditedParams: params,
-        decidedAt: nowIso,
-      },
+      { ...actionPayload, status: "rejected" },
       { merge: true }
     );
 
@@ -222,10 +266,19 @@ export async function POST(
       timestampLabel: formatWibTime(now),
     };
 
-    return NextResponse.json({ source: "api", auditEntry });
+    return NextResponse.json({
+      source: "api",
+      status: "completed",
+      auditEntry,
+      modelUsed: actionPayload.modelUsed,
+      fallbackTriggered: false,
+    });
   } catch (err) {
     const message =
       err instanceof Error ? err.message : "Gagal memproses keputusan HITL.";
-    return NextResponse.json({ error: message }, { status: 500 });
+    return NextResponse.json(
+      { error: message, code: "HITL_DECISION_FAILED" },
+      { status: 500 }
+    );
   }
 }
