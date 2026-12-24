@@ -521,36 +521,41 @@ export function DashboardShell() {
     storeWords.length >= 2 ? storeWords[0][0] + storeWords[1][0] : profile.storeName.slice(0, 2)
   ).toUpperCase();
 
+  const totalReturnedOrders = Math.round(
+    summary.displayedSkus.reduce((acc, s) => acc + s.monthlyOrders * s.returnRate, 0)
+  );
+  const problemSkus = summary.displayedSkus.filter((s) => s.status !== "SEHAT");
+
   const apiTrace = activeAgentRun?.traceSteps;
   const traceDescriptions = [
     {
-      label: "READ",
-      title: "1. Muat Data Toko & Escrow (READ)",
+      label: "Baca Data",
+      title: "1. Baca Data Toko & Escrow",
       desc:
         apiTrace?.[0]?.summary ||
-        `Memuat ${profile.storeName}, ${skus.length} SKU & escrow ${formatRupiah(summary.totalEscrow)}`,
+        `Memuat ${profile.storeName}, ${skus.length} produk & selisih pencairan ${formatRupiah(summary.totalEscrow)}`,
     },
     {
-      label: "COMPUTE",
-      title: "2. Audit Margin & Selisih Escrow (COMPUTE)",
+      label: "Hitung Rugi",
+      title: "2. Cek Produk Rugi & Selisih Escrow",
       desc:
         apiTrace?.[1]?.summary ||
         (rugiSkus.length > 0 || kritisSkus.length > 0
-          ? `${rugiSkus.length} SKU rugi, ${kritisSkus.length} SKU kritis • escrow ${formatRupiah(summary.totalEscrow)}`
-          : `Seluruh ${skus.length} SKU teraudit • escrow ${formatRupiah(summary.totalEscrow)}`),
+          ? `${rugiSkus.length} produk rugi, ${kritisSkus.length} margin tipis • selisih escrow ${formatRupiah(summary.totalEscrow)}`
+          : `Seluruh ${skus.length} produk sehat • selisih escrow ${formatRupiah(summary.totalEscrow)}`),
     },
     {
-      label: "SAPA",
-      title: "3. Evaluasi PMK 37/2025 & SAPA (COMPUTE)",
+      label: "Cek Pajak",
+      title: "3. Cek Bebas PPh 22 & Diskon SAPA",
       desc:
         apiTrace?.[2]?.summary ||
         (isTaxExempt
-          ? `YTD ${formatCompactJuta(summary.ytdRevenue)} < Rp500 Jt (Hemat PPh ${formatRupiah(summary.pmkSaving)}) • ${summary.sapaEligible ? "SAPA Layak 50%" : "Non-SAPA"}`
-          : `WP ${profile.taxpayerType} (${formatCompactJuta(summary.ytdRevenue)}) kena 0,5% • ${summary.sapaEligible ? "SAPA Layak 50%" : "Non-SAPA"}`),
+          ? `Omzet ${formatCompactJuta(summary.ytdRevenue)} ≤ Rp500 Jt (Hemat PPh ${formatRupiah(summary.pmkSaving)}) • ${summary.sapaEligible ? "Layak SAPA 50%" : "Belum layak SAPA"}`
+          : `WP ${profile.taxpayerType} (${formatCompactJuta(summary.ytdRevenue)}) kena 0,5% • ${summary.sapaEligible ? "Layak SAPA 50%" : "Belum layak SAPA"}`),
     },
     {
-      label: "SIM",
-      title: "4. Simulasi Bundel Penyelamatan (COMPUTE)",
+      label: "Simulasi",
+      title: "4. Simulasi Perbaikan Laba",
       desc:
         apiTrace?.[3]?.summary ||
         `Laba naik ${formatCompactJuta(summary.baselineProfit)} → ${formatCompactJuta(summary.optimalProfit)} (+${summary.liftPctStr}%)`,
@@ -815,6 +820,16 @@ export function DashboardShell() {
                 </h1>
                 <p className="text-xs text-text-muted truncate mt-0.5">{pageSubheading}</p>
               </div>
+              {summary.isDefaultDemo && (
+                <button
+                  type="button"
+                  onClick={() => setScreen("onboarding-1")}
+                  className="h-8 px-3.5 rounded-full bg-status-sky-bg/80 hover:bg-status-sky-bg border border-accent-primary/25 text-accent-primary-text text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 cursor-pointer transition-colors"
+                >
+                  <span>Data Contoh • Pakai Data Toko Saya</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+              )}
             </div>
 
             {/* Fallback Model Info Banner (HTTP 200 Graceful Fallback) */}
@@ -863,6 +878,96 @@ export function DashboardShell() {
           {/* OVERVIEW TAB */}
           {activeNav === "overview" && (
             <div className="space-y-5 anim-view-enter">
+              {/* Guided 3-Step FTUE Bar */}
+              <section
+                aria-label="Panduan 3 langkah audit"
+                className="bg-white rounded-[16px] border border-border-subtle px-4 py-3.5 shadow-[0_4px_16px_rgba(15,23,42,0.03)]"
+              >
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                  <div
+                    className={`flex items-center gap-3 rounded-[12px] px-3 py-2 border transition-colors ${
+                      isExecuted || traceReadyForHitl
+                        ? "bg-status-mint-bg/40 border-status-mint-text/20"
+                        : "bg-bg-sidebar-active/70 border-accent-primary/30"
+                    }`}
+                  >
+                    <span
+                      className={`w-6 h-6 rounded-full text-xs font-bold flex items-center justify-center shrink-0 ${
+                        isExecuted || traceReadyForHitl
+                          ? "bg-status-mint-bg text-status-mint-text"
+                          : "bg-accent-primary text-white"
+                      }`}
+                    >
+                      {isExecuted || traceReadyForHitl ? <Check className="w-3.5 h-3.5" /> : "1"}
+                    </span>
+                    <div className="min-w-0">
+                      <div className="text-xs font-bold text-text-primary">
+                        Jalankan Audit Otomatis
+                      </div>
+                      <div className="text-[11px] text-text-secondary truncate">
+                        Cek produk rugi, selisih escrow &amp; pajak
+                      </div>
+                    </div>
+                  </div>
+
+                  <div
+                    className={`flex items-center gap-3 rounded-[12px] px-3 py-2 border transition-colors ${
+                      isExecuted
+                        ? "bg-status-mint-bg/40 border-status-mint-text/20"
+                        : traceReadyForHitl
+                          ? "bg-status-amber-bg/60 border-status-amber-text/30"
+                          : "bg-bg-canvas border-border-subtle"
+                    }`}
+                  >
+                    <span
+                      className={`w-6 h-6 rounded-full text-xs font-bold flex items-center justify-center shrink-0 ${
+                        isExecuted
+                          ? "bg-status-mint-bg text-status-mint-text"
+                          : traceReadyForHitl
+                            ? "bg-status-amber-text text-white"
+                            : "bg-bg-subtle text-text-muted"
+                      }`}
+                    >
+                      {isExecuted ? <Check className="w-3.5 h-3.5" /> : "2"}
+                    </span>
+                    <div className="min-w-0">
+                      <div className="text-xs font-bold text-text-primary">
+                        Tinjau &amp; Setujui Perbaikan
+                      </div>
+                      <div className="text-[11px] text-text-secondary truncate">
+                        Data aman — hanya berubah jika Anda setujui
+                      </div>
+                    </div>
+                  </div>
+
+                  <div
+                    className={`flex items-center gap-3 rounded-[12px] px-3 py-2 border transition-colors ${
+                      isExecuted
+                        ? "bg-bg-sidebar-active/70 border-accent-primary/30"
+                        : "bg-bg-canvas border-border-subtle"
+                    }`}
+                  >
+                    <span
+                      className={`w-6 h-6 rounded-full text-xs font-bold flex items-center justify-center shrink-0 ${
+                        isExecuted
+                          ? "bg-accent-primary text-white"
+                          : "bg-bg-subtle text-text-muted"
+                      }`}
+                    >
+                      3
+                    </span>
+                    <div className="min-w-0">
+                      <div className="text-xs font-bold text-text-primary">
+                        Unduh PDF Pajak &amp; Terapkan
+                      </div>
+                      <div className="text-[11px] text-text-secondary truncate">
+                        Ambil Surat PMK 37 &amp; daftar diskon SAPA
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </section>
+
               {/* Top Row: Hero + Tax/SAPA Schedule */}
               <section className="grid grid-cols-1 xl:grid-cols-12 gap-5">
                 <div
@@ -899,7 +1004,7 @@ export function DashboardShell() {
 
                     <div className="flex flex-col items-end gap-1.5 shrink-0">
                       <span className="text-xs font-medium text-text-secondary">
-                        Baseline → Optimal
+                        Sekarang → Estimasi Baru
                       </span>
                       <span
                         className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold tabular-nums ${
@@ -909,8 +1014,8 @@ export function DashboardShell() {
                         }`}
                       >
                         {isExecuted
-                          ? `EXECUTED • +${summary.liftPctStr}%`
-                          : `+${summary.liftPctStr}%`}
+                          ? `Diterapkan • +${summary.liftPctStr}%`
+                          : `Potensi +${summary.liftPctStr}%`}
                       </span>
                     </div>
                   </div>
@@ -944,7 +1049,7 @@ export function DashboardShell() {
                         onClick={openHitlModal}
                         className="h-10 px-5 rounded-full bg-accent-primary hover:bg-accent-primary-hover text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-2 transition-all active:scale-[0.98] cursor-pointer"
                       >
-                        <span>Buka Kartu Persetujuan HITL</span>
+                        <span>Tinjau &amp; Setujui Rekomendasi</span>
                         <ArrowRight className="w-4 h-4" />
                       </button>
                     ) : (
@@ -1012,44 +1117,32 @@ export function DashboardShell() {
                     </div>
                   </div>
 
-                  <div className="space-y-1.5">
-                    <div className="grid grid-cols-7 text-center text-[11px] font-semibold text-text-muted">
-                      <span>Sen</span>
-                      <span>Sel</span>
-                      <span>Rab</span>
-                      <span>Kam</span>
-                      <span>Jum</span>
-                      <span>Sab</span>
-                      <span>Min</span>
-                    </div>
-                    <div className="grid grid-cols-7 text-center text-xs tabular-nums items-center gap-y-1">
-                      <span className="py-1 text-text-secondary">14</span>
-                      <span className="py-1 text-text-secondary">15</span>
-                      <span className="py-1 text-text-secondary">16</span>
-                      <span
-                        className="py-1 mx-auto w-7 h-7 rounded-full border border-accent-primary text-accent-primary-text font-bold flex items-center justify-center"
-                        title="Batas ajukan SAPA Kamis malam"
+                  <div className="rounded-[12px] bg-status-sky-bg/45 border border-accent-primary/20 p-3.5 space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-bold text-text-primary">
+                        Jadwal Diskon Admin 50% (SAPA UMKM)
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setActiveNav("tax")}
+                        className="text-[11px] font-semibold text-accent-primary-text hover:underline cursor-pointer shrink-0"
                       >
-                        17
-                      </span>
-                      <span
-                        className="py-1 mx-auto w-7 h-7 rounded-full bg-status-sky-bg text-status-sky-text font-bold flex items-center justify-center"
-                        title="Tarik data SAPA tiap Jumat"
-                      >
-                        18
-                      </span>
-                      <span className="py-1 text-text-secondary">19</span>
-                      <span className="py-1 text-text-secondary">20</span>
+                        Lihat Panduan →
+                      </button>
                     </div>
-                    <div className="flex items-center justify-between text-[11px] text-text-muted pt-1">
-                      <span className="inline-flex items-center gap-1.5">
-                        <span className="w-2 h-2 rounded-full border border-accent-primary" />
-                        Batas Ajuan Kamis
-                      </span>
-                      <span className="inline-flex items-center gap-1.5">
-                        <span className="w-2 h-2 rounded-full bg-status-sky-bg border border-status-sky-text" />
-                        Tarik Data SAPA Tiap Jumat
-                      </span>
+                    <div className="grid grid-cols-2 gap-2.5 text-[11px]">
+                      <div className="bg-white rounded-[10px] border border-border-subtle px-3 py-2">
+                        <div className="text-text-muted">Batas Ajuan Mingguan</div>
+                        <div className="font-bold text-accent-primary-text mt-0.5">
+                          Setiap Kamis Malam
+                        </div>
+                      </div>
+                      <div className="bg-white rounded-[10px] border border-border-subtle px-3 py-2">
+                        <div className="text-text-muted">Penarikan Data Marketplace</div>
+                        <div className="font-bold text-text-primary mt-0.5">
+                          Otomatis Setiap Jumat
+                        </div>
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -1057,11 +1150,11 @@ export function DashboardShell() {
 
               {/* Middle 3-Card Row */}
               <section className="grid grid-cols-1 md:grid-cols-3 gap-5">
-                {/* Card 1: Live Agent Trace Stepper */}
+                {/* Card 1: Progres Audit Otomatis */}
                 <div className="bg-white rounded-[16px] border border-border-subtle p-5 shadow-[0_6px_24px_rgba(15,23,42,0.04)] flex flex-col justify-between gap-3">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-bold text-text-primary">
-                      Live Agent Trace (4 Tool)
+                      Progres Audit Otomatis
                     </span>
                     <span
                       className={`text-[11px] font-semibold px-2 py-0.5 rounded-full ${
@@ -1075,11 +1168,11 @@ export function DashboardShell() {
                       }`}
                     >
                       {isExecuted
-                        ? "EXECUTED"
+                        ? "SELESAI"
                         : traceReadyForHitl
-                          ? "MENUNGGU HITL"
+                          ? "PERLU PERSETUJUAN"
                           : isTrace
-                            ? "BERJALAN"
+                            ? "MENGHITUNG..."
                             : "SIAP"}
                     </span>
                   </div>
@@ -1136,7 +1229,7 @@ export function DashboardShell() {
                           isExecuted ? "text-status-mint-text" : "text-status-amber-text"
                         }`}
                       >
-                        HITL
+                        Setujui
                       </span>
                     </div>
                   </div>
@@ -1144,22 +1237,22 @@ export function DashboardShell() {
                   <div className="space-y-1">
                     <div className="text-[11px] font-semibold text-accent-primary-text truncate">
                       {isExecuted
-                        ? "Bundel Penyelamatan Disetujui (EXECUTED)"
+                        ? "Rekomendasi Sudah Diterapkan"
                         : traceReadyForHitl
-                          ? "5. Gerbang Persetujuan Pemilik (HITL)"
+                          ? "5. Menunggu Persetujuan Pemilik Toko"
                           : isTrace
                             ? traceDescriptions[activeTraceStepIndex].title
-                            : "Siap • 4 langkah audit + 1 gerbang persetujuan"}
+                            : "4 langkah cek otomatis + 1 persetujuan Anda"}
                     </div>
                     <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
                       <span className="text-[11px] text-text-muted leading-snug min-w-0">
                         {isExecuted
-                          ? `Tercatat: ${auditLogs[0]?.logId || "KM-2026-12-001"}`
+                          ? `Tercatat di riwayat: ${auditLogs[0]?.logId || "KM-2026-12-001"}`
                           : traceReadyForHitl
-                            ? "4 langkah selesai • Menunggu persetujuan manusia"
+                            ? "Semua hitungan siap • Tinjau sebelum diterapkan"
                             : isTrace
                               ? traceDescriptions[activeTraceStepIndex].desc
-                              : "Klik Jalankan Audit untuk verifikasi"}
+                              : "Klik tombol di atas untuk mulai audit"}
                       </span>
                       {traceReadyForHitl ? (
                         <button
@@ -1167,7 +1260,7 @@ export function DashboardShell() {
                           onClick={openHitlModal}
                           className="text-xs font-bold text-status-amber-text hover:underline shrink-0 cursor-pointer"
                         >
-                          Buka HITL →
+                          Tinjau Sekarang →
                         </button>
                       ) : isExecuted ? (
                         <button
@@ -1175,7 +1268,7 @@ export function DashboardShell() {
                           onClick={() => setActiveNav("audit")}
                           className="text-xs font-bold text-status-mint-text hover:underline shrink-0 cursor-pointer"
                         >
-                          Lihat Log →
+                          Lihat Riwayat →
                         </button>
                       ) : (
                         <button
@@ -1184,7 +1277,7 @@ export function DashboardShell() {
                           onClick={handleRunAudit}
                           className="text-xs font-bold text-accent-primary-text hover:underline disabled:opacity-60 disabled:cursor-not-allowed shrink-0 cursor-pointer"
                         >
-                          {isRunningAudit ? "Berjalan..." : "Mulai Audit →"}
+                          {isRunningAudit ? "Menghitung..." : "Mulai →"}
                         </button>
                       )}
                     </div>
@@ -1233,45 +1326,52 @@ export function DashboardShell() {
                 <div className="promo-cyan-wash rounded-[16px] border border-border-subtle p-5 shadow-[0_6px_24px_rgba(15,23,42,0.04)] flex flex-col justify-between gap-3">
                   <div>
                     <div className="text-sm font-bold text-text-primary">
-                      PDF PMK 37/2025 (9 Kolom)
+                      Surat Bebas PPh 22 (PDF A4)
                     </div>
                     <div className="text-xs text-text-secondary mt-0.5">
                       {isExecuted
-                        ? "Surat Pernyataan Omzet • 100% Lokal jsPDF"
-                        : "Terbuka setelah persetujuan Kartu HITL"}
+                        ? "Format resmi 9 kolom PMK 37/2025 • siap cetak"
+                        : traceReadyForHitl
+                          ? "Setujui rekomendasi audit untuk membuka unduhan PDF"
+                          : "Jalankan audit terlebih dulu agar angka PDF terverifikasi"}
                     </div>
                   </div>
                   <div className="flex items-center justify-between gap-2">
-                    <button
-                      type="button"
-                      disabled={!isExecuted}
-                      onClick={handleDownloadPdf}
-                      title={
-                        isExecuted
-                          ? "Unduh PDF Surat Pernyataan PMK 37/2025 (A4)"
-                          : "Terkunci: Setujui Kartu Persetujuan HITL terlebih dahulu"
-                      }
-                      className={`h-9 px-4 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 transition-all ${
-                        isExecuted
-                          ? "bg-accent-primary hover:bg-accent-primary-hover text-white active:scale-[0.98] cursor-pointer"
-                          : "bg-bg-subtle text-text-muted border border-border-subtle cursor-not-allowed"
-                      }`}
-                    >
-                      {isExecuted ? (
+                    {isExecuted ? (
+                      <button
+                        type="button"
+                        onClick={handleDownloadPdf}
+                        className="h-9 px-4 rounded-full bg-accent-primary hover:bg-accent-primary-hover text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-all active:scale-[0.98] cursor-pointer"
+                      >
                         <Download className="w-3.5 h-3.5" />
-                      ) : (
+                        <span>Unduh PDF PMK 37</span>
+                      </button>
+                    ) : traceReadyForHitl ? (
+                      <button
+                        type="button"
+                        onClick={openHitlModal}
+                        className="h-9 px-4 rounded-full bg-white hover:bg-bg-subtle text-accent-primary-text border border-accent-primary/40 text-xs font-semibold inline-flex items-center gap-1.5 transition-all cursor-pointer"
+                      >
+                        <span>Setujui untuk Buka PDF</span>
+                        <ArrowRight className="w-3.5 h-3.5" />
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={isRunningAudit}
+                        onClick={handleRunAudit}
+                        className="h-9 px-4 rounded-full bg-white hover:bg-bg-subtle disabled:opacity-60 text-accent-primary-text border border-accent-primary/40 text-xs font-semibold inline-flex items-center gap-1.5 transition-all cursor-pointer"
+                      >
                         <Lock className="w-3.5 h-3.5" />
-                      )}
-                      <span>
-                        {isExecuted ? "Unduh Surat Pernyataan" : "Terkunci • Perlu HITL"}
-                      </span>
-                    </button>
+                        <span>{isRunningAudit ? "Mengaudit..." : "Jalankan Audit Dulu"}</span>
+                      </button>
+                    )}
                     <span
                       className={`text-[11px] font-medium ${
                         isExecuted ? "text-status-mint-text font-semibold" : "text-text-muted"
                       }`}
                     >
-                      {isExecuted ? "A4 Ready" : "Terkunci"}
+                      {isExecuted ? "Siap Unduh" : "Langkah 3"}
                     </span>
                   </div>
                 </div>
@@ -1287,15 +1387,85 @@ export function DashboardShell() {
                 />
               </section>
 
-              {/* Pastel Status Header Strip SKU Cards */}
-              <SkuCardsSection
-                displayedSkus={summary.displayedSkus}
-                filteredSkus={filteredSkus}
-                tableFilter={tableFilter}
-                isExecuted={isExecuted}
-                onChangeFilter={setTableFilter}
-                onOpenHitl={openHitlModal}
-              />
+              {/* Focused Priority Products Summary (Progressive Disclosure) */}
+              <section className="bg-white rounded-[20px] border border-border-subtle p-5 shadow-[0_6px_24px_rgba(15,23,42,0.04)] space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h2 className="text-base font-bold text-text-primary">
+                      {isExecuted
+                        ? `Semua ${summary.displayedSkus.length} Produk Sudah Sehat`
+                        : problemSkus.length > 0
+                          ? `${problemSkus.length} dari ${summary.displayedSkus.length} Produk Perlu Perhatian Segera`
+                          : `Semua ${summary.displayedSkus.length} Produk Dalam Kondisi Sehat`}
+                    </h2>
+                    <p className="text-xs text-text-muted mt-0.5">
+                      {isExecuted
+                        ? "Bundel perbaikan & klaim escrow telah diterapkan. Buka tab Rincian SKU untuk detail tabel lengkap."
+                        : "Fokus dulu pada produk yang merugi atau bermargin tipis agar laba langsung naik."}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setActiveNav("sku")}
+                    className="h-9 px-4 rounded-full bg-white hover:bg-bg-subtle border border-border-strong text-xs font-semibold text-text-primary inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                  >
+                    <span>Lihat Semua {summary.displayedSkus.length} Produk &amp; Tabel</span>
+                    <ArrowRight className="w-3.5 h-3.5 text-accent-primary" />
+                  </button>
+                </div>
+
+                {!isExecuted && problemSkus.length > 0 && (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {problemSkus.map((sku) => {
+                      const isRugi = sku.status === "RUGI";
+                      return (
+                        <div
+                          key={sku.sku}
+                          onClick={traceReadyForHitl ? openHitlModal : handleRunAudit}
+                          className="rounded-[16px] border border-border-subtle bg-white overflow-hidden hover:border-border-strong hover:shadow-xs transition-all cursor-pointer"
+                        >
+                          <div
+                            className={`px-4 py-2 flex items-center justify-between gap-2 text-xs font-semibold ${
+                              isRugi
+                                ? "bg-status-pink-bg text-status-pink-text"
+                                : "bg-status-amber-bg text-status-amber-text"
+                            }`}
+                          >
+                            <span className="font-data truncate">
+                              {sku.sku} • {sku.channel}
+                            </span>
+                            <span className="shrink-0">
+                              {isRugi ? "Rugi Bersih" : "Margin Tipis"}
+                            </span>
+                          </div>
+                          <div className="p-4 space-y-1.5">
+                            <div className="flex items-baseline justify-between gap-2">
+                              <div className="font-bold text-sm text-text-primary truncate">
+                                {sku.name}
+                              </div>
+                              <div
+                                className={`font-bold text-sm tabular-nums shrink-0 ${
+                                  isRugi ? "text-status-pink-text" : "text-status-amber-text"
+                                }`}
+                              >
+                                {formatRupiah(sku.monthlyProfitBaseline)}/bln
+                              </div>
+                            </div>
+                            <p className="text-xs text-text-secondary leading-relaxed">
+                              {isRugi
+                                ? `Total potongan & retur (${sku.effectiveTakeRatePct.toFixed(1).replace(".", ",")}%) memakan margin harga jual ${formatRupiah(sku.price)}.`
+                                : `Total potongan cukup tinggi (${sku.effectiveTakeRatePct.toFixed(1).replace(".", ",")}%) sehingga sisa laba per paket tipis.`}
+                            </p>
+                            <div className="text-[11px] font-semibold text-accent-primary-text pt-0.5">
+                              Saran: {sku.auditActionLabel}
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </section>
 
               {resumeFinalText && (
                 <section className="bg-white rounded-[18px] border border-border-subtle p-5 shadow-[0_6px_24px_rgba(15,23,42,0.04)] space-y-2.5 anim-card-in">
@@ -1364,7 +1534,7 @@ export function DashboardShell() {
                         <th className="px-4 py-2.5 whitespace-nowrap">SKU &amp; Produk</th>
                         <th className="px-4 py-2.5 whitespace-nowrap">Kanal</th>
                         <th className="px-4 py-2.5 whitespace-nowrap text-right">Harga</th>
-                        <th className="px-4 py-2.5 whitespace-nowrap text-right">Take-Rate</th>
+                        <th className="px-4 py-2.5 whitespace-nowrap text-right">Total Potongan</th>
                         <th className="px-4 py-2.5 whitespace-nowrap text-right">Laba / Bln</th>
                         <th className="px-4 py-2.5 whitespace-nowrap text-right">Selisih Escrow</th>
                         <th className="px-4 py-2.5 whitespace-nowrap">Rekomendasi Intervensi</th>
@@ -1447,30 +1617,32 @@ export function DashboardShell() {
                     </h2>
                   </div>
 
-                  <button
-                    type="button"
-                    disabled={!isExecuted}
-                    onClick={handleDownloadPdf}
-                    title={
-                      isExecuted
-                        ? "Unduh PDF Surat Pernyataan PMK 37/2025 (A4)"
-                        : "PDF PMK 37/2025 terkunci hingga Kartu Persetujuan HITL disetujui"
-                    }
-                    className={`h-9 px-4 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-all ${
-                      isExecuted
-                        ? "bg-accent-primary hover:bg-accent-primary-hover text-white active:scale-[0.98] cursor-pointer"
-                        : "bg-bg-subtle text-text-muted border border-border-subtle cursor-not-allowed"
-                    }`}
-                  >
-                    {isExecuted ? (
+                  {isExecuted ? (
+                    <button
+                      type="button"
+                      onClick={handleDownloadPdf}
+                      className="h-9 px-4 rounded-full bg-accent-primary hover:bg-accent-primary-hover text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-all active:scale-[0.98] cursor-pointer"
+                    >
                       <Download className="w-3.5 h-3.5" />
-                    ) : (
+                      <span>Unduh PDF A4 (9 Kolom)</span>
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={isRunningAudit}
+                      onClick={traceReadyForHitl ? openHitlModal : handleRunAudit}
+                      className="h-9 px-4 rounded-full bg-white hover:bg-bg-subtle text-accent-primary-text border border-accent-primary/40 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-all cursor-pointer"
+                    >
                       <Lock className="w-3.5 h-3.5" />
-                    )}
-                    <span>
-                      {isExecuted ? "Unduh PDF A4 (9 Kolom)" : "PDF Terkunci • Setujui HITL"}
-                    </span>
-                  </button>
+                      <span>
+                        {traceReadyForHitl
+                          ? "Setujui Rekomendasi untuk Buka PDF"
+                          : isRunningAudit
+                            ? "Mengaudit..."
+                            : "Jalankan Audit untuk Buka PDF"}
+                      </span>
+                    </button>
+                  )}
                 </div>
 
                 {!isExecuted && (
@@ -1518,7 +1690,7 @@ export function DashboardShell() {
 
                   <div className="bg-bg-canvas rounded-[12px] p-3.5 border border-border-subtle">
                     <div className="text-[11px] text-text-muted font-semibold">
-                      Koreksi Retur (85 Paket)
+                      Koreksi Retur ({totalReturnedOrders} Paket)
                     </div>
                     <div className="text-base font-bold text-status-amber-text mt-0.5">
                       -{formatRupiah(summary.returCredit)}
@@ -1532,8 +1704,8 @@ export function DashboardShell() {
                 <div className="rounded-[14px] border border-border-subtle bg-bg-canvas p-4 space-y-2.5 text-xs">
                   <div className="flex items-center justify-between font-bold text-text-primary">
                     <span>Pratinjau Surat Pernyataan Lampiran Huruf A PMK 37/2025</span>
-                    <span className="text-[11px] font-data text-text-muted">
-                      jsPDF Pure Client-Side
+                    <span className="text-[11px] font-medium text-status-mint-text">
+                      Dibuat lokal di browser (privat)
                     </span>
                   </div>
                   <div className="bg-white rounded-[10px] border border-border-subtle p-4 grid grid-cols-1 sm:grid-cols-[1fr_140px] gap-4 items-end">
@@ -1606,20 +1778,52 @@ export function DashboardShell() {
                   </div>
                   <ul className="space-y-1.5 text-xs text-text-secondary">
                     <li className="flex items-center gap-2">
-                      <Check className="w-3.5 h-3.5 text-status-mint-text shrink-0" />
-                      <span>NIB Aktif OSS Berbasis Risiko</span>
+                      {profile.hasNib ? (
+                        <Check className="w-3.5 h-3.5 text-status-mint-text shrink-0" />
+                      ) : (
+                        <X className="w-3.5 h-3.5 text-status-pink-text shrink-0" />
+                      )}
+                      <span className={profile.hasNib ? "" : "text-status-pink-text font-medium"}>
+                        {profile.hasNib
+                          ? "NIB Aktif OSS Berbasis Risiko"
+                          : "NIB OSS belum aktif (syarat wajib SAPA)"}
+                      </span>
+                    </li>
+                    <li className="flex items-center gap-2">
+                      {profile.allProductsLocal ? (
+                        <Check className="w-3.5 h-3.5 text-status-mint-text shrink-0" />
+                      ) : (
+                        <X className="w-3.5 h-3.5 text-status-pink-text shrink-0" />
+                      )}
+                      <span
+                        className={profile.allProductsLocal ? "" : "text-status-pink-text font-medium"}
+                      >
+                        {profile.allProductsLocal
+                          ? "100% Produk Dalam Negeri (PDN)"
+                          : "Belum 100% Produk Dalam Negeri (PDN)"}
+                      </span>
+                    </li>
+                    <li className="flex items-center gap-2">
+                      {profile.businessScale !== "MENENGAH" ? (
+                        <Check className="w-3.5 h-3.5 text-status-mint-text shrink-0" />
+                      ) : (
+                        <X className="w-3.5 h-3.5 text-status-pink-text shrink-0" />
+                      )}
+                      <span
+                        className={
+                          profile.businessScale !== "MENENGAH"
+                            ? ""
+                            : "text-status-pink-text font-medium"
+                        }
+                      >
+                        {profile.businessScale !== "MENENGAH"
+                          ? `Skala Usaha ${profile.businessScale} (Mikro/Kecil terpenuhi)`
+                          : "Skala Menengah tidak masuk kuota Mikro/Kecil"}
+                      </span>
                     </li>
                     <li className="flex items-center gap-2">
                       <Check className="w-3.5 h-3.5 text-status-mint-text shrink-0" />
-                      <span>100% Produk Dalam Negeri (PDN)</span>
-                    </li>
-                    <li className="flex items-center gap-2">
-                      <Check className="w-3.5 h-3.5 text-status-mint-text shrink-0" />
-                      <span>Skala Usaha {profile.businessScale} &amp; Rekam Jejak Bersih</span>
-                    </li>
-                    <li className="flex items-center gap-2">
-                      <Check className="w-3.5 h-3.5 text-status-mint-text shrink-0" />
-                      <span>Hanya memangkas Lapis 1 (konservatif)</span>
+                      <span>Diskon 50% berlaku khusus biaya layanan dasar (Lapis 1)</span>
                     </li>
                   </ul>
                   <button
@@ -1848,7 +2052,8 @@ function SkuCardsSection({
             Rincian {displayedSkus.length} SKU &amp; Klaim Escrow
           </h2>
           <p className="text-xs text-text-muted">
-            Kartu dengan pastel status header strip (Pink = Rugi, Amber = Kritis, Mint = Sehat)
+            Merah Muda = Rugi, Kuning = Margin Tipis, Hijau = Sehat — klik kartu untuk tinjau
+            perbaikan
           </p>
         </div>
 
@@ -1955,13 +2160,13 @@ function SkuCardsSection({
 
           const stripRight =
             isRescuedSku || isPostEscrow
-              ? "EXECUTED"
+              ? "Diterapkan"
               : isEscrowHighlight
                 ? "Sehat • Klaim"
                 : sku.status === "RUGI"
                   ? "Rugi"
                   : sku.status === "KRITIS"
-                    ? "Kritis"
+                    ? "Margin Tipis"
                     : "Sehat";
 
           return (
@@ -1995,7 +2200,7 @@ function SkuCardsSection({
                     <strong className="text-text-primary">
                       {formatRupiah(sku.monthlyProfitBaseline)}
                     </strong>{" "}
-                    • TR {sku.effectiveTakeRatePct.toFixed(2).replace(".", ",")}%
+                    • Potongan {sku.effectiveTakeRatePct.toFixed(1).replace(".", ",")}%
                   </div>
                   <div className="text-[11px] text-text-muted mt-1 leading-snug truncate">
                     {sku.auditActionLabel}
