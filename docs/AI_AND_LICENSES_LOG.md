@@ -1,4 +1,4 @@
-# AI, Models & Open-Source Licenses Log — KawalMargin AI
+# AI, Models & Open-Source Licenses Log — Netto
 
 **Competition:** Tech League GDGoC IPB 2026  
 **Repository:** `sokin_lagi_lomba`  
