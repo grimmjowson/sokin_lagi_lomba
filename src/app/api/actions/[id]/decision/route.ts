@@ -1,4 +1,4 @@
-import { NextResponse, type NextRequest } from "next/server";
+﻿import { NextResponse, type NextRequest } from "next/server";
 import { getAdminAuth, getAdminDb } from "@/lib/firebase/admin";
 import type {
   AgentActionRecord,
@@ -19,6 +19,9 @@ import {
   DEMO_FALLBACK_UID,
   simulateRescue,
 } from "@/lib/engine";
+import { resumeKawalMarginAudit } from "@/lib/agent/workflow";
+
+export const maxDuration = 60;
 
 interface DecisionRequestBody {
   actionId?: string;
@@ -47,6 +50,61 @@ function formatWibTime(date: Date): string {
     timeZone: "Asia/Jakarta",
   }).format(date);
   return `${formatted} WIB`;
+}
+
+async function tryResumeAgent(input: {
+  interactionId: string;
+  callId: string;
+  modelUsed: string;
+  toolName: string;
+  approved: boolean;
+  resultData: Record<string, unknown>;
+  fallbackText: string;
+}): Promise<{
+  status: "completed" | "awaiting_approval";
+  finalText: string;
+  modelUsed: string;
+  fallbackTriggered: boolean;
+}> {
+  if (!process.env.GEMINI_API_KEY || !input.interactionId || !input.callId) {
+    return {
+      status: "completed",
+      finalText: input.fallbackText,
+      modelUsed: input.modelUsed,
+      fallbackTriggered: false,
+    };
+  }
+
+  try {
+    const resumed = await resumeKawalMarginAudit({
+      interactionId: input.interactionId,
+      callId: input.callId,
+      modelUsed: input.modelUsed,
+      toolName: input.toolName,
+      decision: {
+        approved: input.approved,
+        resultData: input.resultData,
+      },
+    });
+
+    return {
+      status: resumed.status,
+      finalText: resumed.finalText || input.fallbackText,
+      modelUsed: resumed.modelUsed || input.modelUsed,
+      fallbackTriggered: Boolean(resumed.fallbackUsed),
+    };
+  } catch (resumeErr) {
+    console.warn(
+      "[api/actions/decision] Gagal memanggil resumeKawalMarginAudit, pakai narasi deterministik:",
+      resumeErr instanceof Error ? resumeErr.message : String(resumeErr)
+    );
+    return {
+      status: "completed",
+      finalText: input.fallbackText,
+      modelUsed: input.modelUsed,
+      fallbackTriggered: true,
+    };
+  }
 }
 
 export async function POST(
@@ -102,9 +160,21 @@ export async function POST(
       ? (profileSnap.data() as StoreProfile)
       : CANONICAL_STORE_PROFILE;
 
-    const existingAction = existingActionSnap.exists
+    let existingAction = existingActionSnap.exists
       ? (existingActionSnap.data() as Partial<AgentActionRecord>)
       : undefined;
+
+    if (!existingAction && uid === DEMO_FALLBACK_UID) {
+      const legacySnap = await db
+        .collection("sessions")
+        .doc("demo-public")
+        .collection("agent_actions")
+        .doc(actionId)
+        .get();
+      if (legacySnap.exists) {
+        existingAction = legacySnap.data() as Partial<AgentActionRecord>;
+      }
+    }
 
     const simulation = simulateRescue(skus, profile, params);
     const now = new Date();
@@ -112,12 +182,18 @@ export async function POST(
     const logId = `LOG-${Date.now()}`;
     const actor = `${profile.ownerName} (${uid === DEMO_FALLBACK_UID ? "Demo" : "Verified"})`;
 
+    const interactionId = body.interactionId || existingAction?.interactionId || "";
+    const callId = existingAction?.callId ?? "";
+    const modelUsed = existingAction?.modelUsed ?? "gemini-3.5-flash-lite";
+    const toolName =
+      existingAction?.toolName ?? "propose_and_apply_rescue_bundle";
+
     const actionPayload: Partial<AgentActionRecord> = {
       actionId,
-      interactionId: body.interactionId || existingAction?.interactionId || "",
-      callId: existingAction?.callId ?? "",
-      modelUsed: existingAction?.modelUsed ?? "deterministic-engine",
-      toolName: existingAction?.toolName ?? "propose_and_apply_rescue_bundle",
+      interactionId,
+      callId,
+      modelUsed,
+      toolName,
       proposedChanges: existingAction?.proposedChanges ?? {},
       userEditedParams: { ...params },
       createdAt: existingAction?.createdAt ?? nowIso,
@@ -212,6 +288,33 @@ export async function POST(
 
       await batch.commit();
 
+      const fallbackText =
+        `Keputusan **APPROVED** berhasil diterapkan untuk **${profile.storeName}**.\n\n` +
+        `- **Bundle ACC-JPT-01:** Rp${params.accBundlePrice.toLocaleString("id-ID")} (Promo Xtra dinonaktifkan)\n` +
+        `- **Repricing FSH-BLS-02:** Rp${params.fshReprice.toLocaleString("id-ID")}\n` +
+        `- **Klaim Escrow:** Rp600.000 berstatus \`DRAFTED\`\n` +
+        `- **Proyeksi Laba Bulanan:** Rp${simulation.baselineMonthlyProfit.toLocaleString("id-ID")} -> **Rp${simulation.stage2OptimalProfit.toLocaleString("id-ID")}** (+${simulation.totalProfitLiftPct}%)`;
+
+      const resumeResult = await tryResumeAgent({
+        interactionId,
+        callId,
+        modelUsed,
+        toolName,
+        approved: true,
+        resultData: {
+          actionId,
+          decision: "APPROVED",
+          appliedParams: params,
+          baselineMonthlyProfit: simulation.baselineMonthlyProfit,
+          stage2OptimalProfit: simulation.stage2OptimalProfit,
+          totalProfitLift: simulation.totalProfitLift,
+          totalProfitLiftPct: simulation.totalProfitLiftPct,
+          escrowClaimTotal: 600000,
+          summary,
+        },
+        fallbackText,
+      });
+
       const auditEntry: AuditTrailEntry = {
         logId,
         actionId,
@@ -226,10 +329,11 @@ export async function POST(
 
       return NextResponse.json({
         source: "api",
-        status: "completed",
+        status: resumeResult.status,
         auditEntry,
-        modelUsed: actionPayload.modelUsed,
-        fallbackTriggered: false,
+        finalText: resumeResult.finalText,
+        modelUsed: resumeResult.modelUsed,
+        fallbackTriggered: resumeResult.fallbackTriggered,
       });
     }
 
@@ -241,7 +345,7 @@ export async function POST(
     );
 
     const rejectSummary =
-      "Ditolak oleh pemilik toko — tidak ada perubahan harga, promo, atau status pajak yang diterapkan.";
+      "Ditolak oleh pemilik toko - tidak ada perubahan harga, promo, atau status pajak yang diterapkan.";
 
     const rejectRecord: AuditTrailRecord = {
       logId,
@@ -256,6 +360,25 @@ export async function POST(
 
     await batch.commit();
 
+    const rejectFallbackText =
+      `Keputusan **REJECTED** tercatat untuk **${profile.storeName}**. ` +
+      "Tidak ada perubahan harga SKU, status promo, klaim escrow, maupun status pajak yang diterapkan (0 mutasi database).";
+
+    const resumeResult = await tryResumeAgent({
+      interactionId,
+      callId,
+      modelUsed,
+      toolName,
+      approved: false,
+      resultData: {
+        actionId,
+        decision: "REJECTED",
+        mutationsApplied: 0,
+        summary: rejectSummary,
+      },
+      fallbackText: rejectFallbackText,
+    });
+
     const auditEntry: AuditTrailEntry = {
       logId,
       actionId,
@@ -268,10 +391,11 @@ export async function POST(
 
     return NextResponse.json({
       source: "api",
-      status: "completed",
+      status: resumeResult.status,
       auditEntry,
-      modelUsed: actionPayload.modelUsed,
-      fallbackTriggered: false,
+      finalText: resumeResult.finalText,
+      modelUsed: resumeResult.modelUsed,
+      fallbackTriggered: resumeResult.fallbackTriggered,
     });
   } catch (err) {
     const message =
