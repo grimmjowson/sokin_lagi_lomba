@@ -27,6 +27,7 @@ import {
   X,
 } from "lucide-react";
 import { toast } from "sonner";
+import { AgentMarkdown } from "@/components/dashboard/AgentMarkdown";
 import { EntryGate } from "@/components/dashboard/EntryGate";
 import { HitlApprovalCard } from "@/components/dashboard/HitlApprovalCard";
 import {
@@ -38,6 +39,7 @@ import {
   type AuditTrailEntry,
   type DashboardSkuRow,
   type EditableHitlParams,
+  type TraceStep,
 } from "@/components/dashboard/mock-data";
 import { OnboardingStep1 } from "@/components/dashboard/OnboardingStep1";
 import { OnboardingStep2 } from "@/components/dashboard/OnboardingStep2";
@@ -45,6 +47,7 @@ import {
   resetDemoRequest,
   runAgentAuditRequest,
   submitHitlDecisionRequest,
+  type AgentRunProposal,
 } from "@/lib/api/kawalmarginClient";
 import { generatePmk37Pdf } from "@/lib/pdf/generatePmk37Pdf";
 import type { ScreenState, StoreProfile } from "@/types/schema";
@@ -71,6 +74,39 @@ const ProfitWaterfallChart = dynamic(
 
 type NavTab = "overview" | "sku" | "tax" | "audit";
 
+interface ActiveAgentRunState {
+  source: "api" | "local";
+  actionId?: string;
+  interactionId?: string;
+  callId?: string;
+  modelUsed?: string;
+  traceSteps?: TraceStep[];
+  proposal?: AgentRunProposal;
+}
+
+function mapProposalToHitlParams(
+  proposal: AgentRunProposal | undefined,
+  fallback: EditableHitlParams
+): EditableHitlParams {
+  if (!proposal) return { ...fallback };
+  const accUpdate = proposal.skuUpdates?.find((u) => u.sku === "ACC-JPT-01");
+  const fshUpdate = proposal.skuUpdates?.find((u) => u.sku === "FSH-BLS-02");
+  return {
+    accBundlePrice:
+      accUpdate && accUpdate.newPrice > 0 ? accUpdate.newPrice : fallback.accBundlePrice,
+    fshReprice:
+      fshUpdate && fshUpdate.newPrice > 0 ? fshUpdate.newPrice : fallback.fshReprice,
+    generatePmk37Pdf:
+      typeof proposal.generatePmk37Pdf === "boolean"
+        ? proposal.generatePmk37Pdf
+        : fallback.generatePmk37Pdf,
+    prepareSapaChecklist:
+      typeof proposal.prepareSapaChecklist === "boolean"
+        ? proposal.prepareSapaChecklist
+        : fallback.prepareSapaChecklist,
+  };
+}
+
 export function DashboardShell() {
   const [screen, setScreen] = useState<ScreenState>("entry");
   const [profile, setProfile] = useState<StoreProfile>(DEMO_DASHBOARD_DATA.storeProfile);
@@ -92,6 +128,9 @@ export function DashboardShell() {
     null
   );
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
+  const [activeAgentRun, setActiveAgentRun] = useState<ActiveAgentRunState | null>(null);
+  const [resumeFinalText, setResumeFinalText] = useState<string | null>(null);
+  const [fallbackModelUsed, setFallbackModelUsed] = useState<string | null>(null);
 
   const traceTimersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
   const auditInFlightRef = useRef(false);
@@ -165,6 +204,9 @@ export function DashboardShell() {
     setSubmittingAction(null);
     setShow429(false);
     setMobileDrawerOpen(false);
+    setActiveAgentRun(null);
+    setResumeFinalText(null);
+    setFallbackModelUsed(null);
     setAnimatedProfit(null);
     setHeroFlashRing(false);
     setProfile(DEMO_DASHBOARD_DATA.storeProfile);
@@ -187,6 +229,9 @@ export function DashboardShell() {
     setSubmittingAction(null);
     setShow429(false);
     setMobileDrawerOpen(false);
+    setActiveAgentRun(null);
+    setResumeFinalText(null);
+    setFallbackModelUsed(null);
     setAnimatedProfit(null);
     setHeroFlashRing(false);
     void resetDemoRequest();
@@ -201,39 +246,78 @@ export function DashboardShell() {
     });
   };
 
-  const handleRunAudit = () => {
+  const handleRunAudit = async () => {
     if (auditInFlightRef.current || submittingAction !== null) return;
     auditInFlightRef.current = true;
     setIsRunningAudit(true);
+    setResumeFinalText(null);
+    setFallbackModelUsed(null);
     clearTraceTimers();
     setActiveNav("overview");
     setScreen("dashboard-trace");
     setVisibleTraceCount(1);
 
-    void runAgentAuditRequest(profile.id)
-      .then((res) => {
-        if (res.fallbackTriggered) {
-          setShow429(true);
-        }
-      })
-      .catch(() => {
-        // Fallback ditangani secara deterministik oleh ledger lokal
-      });
-
     traceTimersRef.current = [
-      setTimeout(() => setVisibleTraceCount(2), 200),
-      setTimeout(() => setVisibleTraceCount(3), 400),
-      setTimeout(() => setVisibleTraceCount(4), 600),
-      setTimeout(() => {
-        setVisibleTraceCount(5);
-        auditInFlightRef.current = false;
-        setIsRunningAudit(false);
-        toast.warning("Agen berhenti di Gerbang HITL", {
-          description: "Klik 'Buka Kartu Persetujuan HITL' untuk meninjau & menyetujui bundel.",
-          position: "top-right",
-        });
-      }, 800),
+      setTimeout(() => setVisibleTraceCount((c) => Math.max(c, 2)), 200),
+      setTimeout(() => setVisibleTraceCount((c) => Math.max(c, 3)), 400),
+      setTimeout(() => setVisibleTraceCount((c) => Math.max(c, 4)), 600),
     ];
+
+    try {
+      const [res] = await Promise.all([
+        runAgentAuditRequest(profile.id, "DEC-2026"),
+        new Promise<void>((resolve) => {
+          const timer = setTimeout(resolve, 800);
+          traceTimersRef.current.push(timer);
+        }),
+      ]);
+
+      clearTraceTimers();
+      setVisibleTraceCount(5);
+
+      if (res.fallbackTriggered) {
+        setShow429(true);
+        setFallbackModelUsed(res.modelUsed || "gemini-3.5-flash-lite");
+      } else {
+        setShow429(false);
+      }
+
+      if (res.source === "api") {
+        setActiveAgentRun({
+          source: "api",
+          actionId: res.actionId,
+          interactionId: res.interactionId,
+          callId: res.callId,
+          modelUsed: res.modelUsed,
+          traceSteps: res.traceSteps,
+          proposal: res.proposal,
+        });
+
+        if (res.proposal) {
+          setHitlParams((prev) => mapProposalToHitlParams(res.proposal, prev));
+        }
+
+        if (res.status === "completed") {
+          setResumeFinalText(res.finalText ?? null);
+          setScreen("dashboard-idle");
+          toast.info("Audit agen selesai", {
+            description: "Ringkasan audit tersedia pada panel Overview.",
+            position: "top-right",
+          });
+          return;
+        }
+      } else {
+        setActiveAgentRun({ source: "local" });
+      }
+
+      toast.warning("Agen berhenti di Gerbang HITL", {
+        description: "Klik 'Buka Kartu Persetujuan HITL' untuk meninjau & menyetujui bundel.",
+        position: "top-right",
+      });
+    } finally {
+      auditInFlightRef.current = false;
+      setIsRunningAudit(false);
+    }
   };
 
   const handleApproveHitl = async () => {
@@ -248,7 +332,7 @@ export function DashboardShell() {
       ? `ACC-JPT-01 Bundle 2-Pack ${formatRupiah(pinnedParams.accBundlePrice)} (stop Growth Xtra) • FSH-BLS-02 Repricing ${formatRupiah(pinnedParams.fshReprice)} (vol -10%) • ${escrowNote} • Siapkan PDF PMK 37/2025`
       : `Optimasi ${skus.length} SKU (${profile.storeName}) • ${escrowNote} • Proyeksi laba ${formatCompactJuta(preExec.optimalProfit)} (+${preExec.liftPctStr}%)`;
 
-    const actionId = `KM-2026-12-00${auditLogs.length + 1}`;
+    const actionId = activeAgentRun?.actionId || `KM-2026-12-00${auditLogs.length + 1}`;
     const fallbackLog: AuditTrailEntry = {
       logId: actionId,
       actionId,
@@ -267,7 +351,17 @@ export function DashboardShell() {
         actionId,
         decision: "APPROVED",
         userEditedParams: pinnedParams,
+        interactionId: activeAgentRun?.interactionId,
       });
+
+      if (res.fallbackTriggered) {
+        setShow429(true);
+        setFallbackModelUsed(res.modelUsed || "gemini-3.5-flash-lite");
+      }
+
+      if (res.source === "api" && res.finalText) {
+        setResumeFinalText(res.finalText);
+      }
 
       const resolvedLog: AuditTrailEntry =
         res.source === "api" && res.auditEntry
@@ -275,9 +369,14 @@ export function DashboardShell() {
               ...res.auditEntry,
               beforeTotal: res.auditEntry.beforeTotal ?? fallbackLog.beforeTotal,
               afterTotal: res.auditEntry.afterTotal ?? fallbackLog.afterTotal,
+              agentNarrative: res.finalText ?? res.auditEntry.agentNarrative,
             }
-          : fallbackLog;
+          : {
+              ...fallbackLog,
+              agentNarrative: res.finalText,
+            };
 
+      setActiveAgentRun(null);
       setAuditLogs((prev) => [resolvedLog, ...prev]);
       setScreen("dashboard-executed");
       startHeroCountUp(preExec.baselineProfit, preExec.optimalProfit);
@@ -295,7 +394,7 @@ export function DashboardShell() {
     const pinnedParams: EditableHitlParams = { ...hitlParams };
     const defaultParams: EditableHitlParams = { ...DEMO_DASHBOARD_DATA.defaultHitlParams };
     const defaultSummary = computeDynamicSummary(skus, profile, defaultParams, false);
-    const actionId = `KM-2026-12-00${auditLogs.length + 1}`;
+    const actionId = activeAgentRun?.actionId || `KM-2026-12-00${auditLogs.length + 1}`;
     const fallbackRejectedLog: AuditTrailEntry = {
       logId: actionId,
       actionId,
@@ -314,7 +413,17 @@ export function DashboardShell() {
         actionId,
         decision: "REJECTED",
         userEditedParams: pinnedParams,
+        interactionId: activeAgentRun?.interactionId,
       });
+
+      if (res.fallbackTriggered) {
+        setShow429(true);
+        setFallbackModelUsed(res.modelUsed || "gemini-3.5-flash-lite");
+      }
+
+      if (res.source === "api" && res.finalText) {
+        setResumeFinalText(res.finalText);
+      }
 
       const resolvedLog: AuditTrailEntry =
         res.source === "api" && res.auditEntry
@@ -322,9 +431,14 @@ export function DashboardShell() {
               ...res.auditEntry,
               beforeTotal: res.auditEntry.beforeTotal ?? fallbackRejectedLog.beforeTotal,
               afterTotal: res.auditEntry.afterTotal ?? fallbackRejectedLog.afterTotal,
+              agentNarrative: res.finalText ?? res.auditEntry.agentNarrative,
             }
-          : fallbackRejectedLog;
+          : {
+              ...fallbackRejectedLog,
+              agentNarrative: res.finalText,
+            };
 
+      setActiveAgentRun(null);
       setHitlParams(defaultParams);
       setAuditLogs((prev) => [resolvedLog, ...prev]);
       setScreen("dashboard-idle");
@@ -417,31 +531,39 @@ export function DashboardShell() {
     storeWords.length >= 2 ? storeWords[0][0] + storeWords[1][0] : profile.storeName.slice(0, 2)
   ).toUpperCase();
 
+  const apiTrace = activeAgentRun?.traceSteps;
   const traceDescriptions = [
     {
       label: "READ",
       title: "1. Muat Data Toko & Escrow (READ)",
-      desc: `Memuat ${profile.storeName}, ${skus.length} SKU & escrow ${formatRupiah(summary.totalEscrow)}`,
+      desc:
+        apiTrace?.[0]?.summary ||
+        `Memuat ${profile.storeName}, ${skus.length} SKU & escrow ${formatRupiah(summary.totalEscrow)}`,
     },
     {
       label: "COMPUTE",
       title: "2. Audit Margin & Selisih Escrow (COMPUTE)",
       desc:
-        rugiSkus.length > 0 || kritisSkus.length > 0
+        apiTrace?.[1]?.summary ||
+        (rugiSkus.length > 0 || kritisSkus.length > 0
           ? `${rugiSkus.length} SKU rugi, ${kritisSkus.length} SKU kritis • escrow ${formatRupiah(summary.totalEscrow)}`
-          : `Seluruh ${skus.length} SKU teraudit • escrow ${formatRupiah(summary.totalEscrow)}`,
+          : `Seluruh ${skus.length} SKU teraudit • escrow ${formatRupiah(summary.totalEscrow)}`),
     },
     {
       label: "SAPA",
       title: "3. Evaluasi PMK 37/2025 & SAPA (COMPUTE)",
-      desc: isTaxExempt
-        ? `YTD ${formatCompactJuta(summary.ytdRevenue)} < Rp500 Jt (Hemat PPh ${formatRupiah(summary.pmkSaving)}) • ${summary.sapaEligible ? "SAPA Layak 50%" : "Non-SAPA"}`
-        : `WP ${profile.taxpayerType} (${formatCompactJuta(summary.ytdRevenue)}) kena 0,5% • ${summary.sapaEligible ? "SAPA Layak 50%" : "Non-SAPA"}`,
+      desc:
+        apiTrace?.[2]?.summary ||
+        (isTaxExempt
+          ? `YTD ${formatCompactJuta(summary.ytdRevenue)} < Rp500 Jt (Hemat PPh ${formatRupiah(summary.pmkSaving)}) • ${summary.sapaEligible ? "SAPA Layak 50%" : "Non-SAPA"}`
+          : `WP ${profile.taxpayerType} (${formatCompactJuta(summary.ytdRevenue)}) kena 0,5% • ${summary.sapaEligible ? "SAPA Layak 50%" : "Non-SAPA"}`),
     },
     {
       label: "SIM",
       title: "4. Simulasi Bundel Penyelamatan (COMPUTE)",
-      desc: `Laba naik ${formatCompactJuta(summary.baselineProfit)} → ${formatCompactJuta(summary.optimalProfit)} (+${summary.liftPctStr}%)`,
+      desc:
+        apiTrace?.[3]?.summary ||
+        `Laba naik ${formatCompactJuta(summary.baselineProfit)} → ${formatCompactJuta(summary.optimalProfit)} (+${summary.liftPctStr}%)`,
     },
   ];
 
@@ -700,20 +822,23 @@ export function DashboardShell() {
               </div>
             </div>
 
-            {/* HTTP 429 Fallback Banner */}
+            {/* Fallback Model Info Banner (HTTP 200 Graceful Fallback) */}
             {show429 && (
               <div
-                role="alert"
-                className="rounded-[14px] bg-[#FEF2F2] border border-[#FCA5A5] px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs text-[#991B1B] anim-card-in"
+                role="status"
+                className="rounded-[14px] bg-[#FFFBEB] border border-[#FDE68A] px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs text-[#92400E] anim-card-in"
               >
                 <div className="flex items-start sm:items-center gap-2.5 min-w-0">
-                  <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 sm:mt-0" />
+                  <span className="px-2 py-0.5 rounded-full bg-[#FEF3C7] border border-[#FCD34D] text-[10.5px] font-bold shrink-0">
+                    Fallback Model Aktif
+                  </span>
                   <span className="leading-relaxed">
-                    <strong>HTTP 429 (RESOURCE_EXHAUSTED):</strong> Kuota{" "}
-                    <code className="font-data">gemini-4-hydrogen</code> penuh — dialihkan otomatis
-                    ke fallback{" "}
-                    <code className="font-data font-semibold">gemini-3.5-flash-lite</code> &amp;
-                    ledger lokal aman.
+                    Model utama <code className="font-data">gemini-4-hydrogen</code> sedang
+                    padat (429/503) — otomatis dialihkan ke{" "}
+                    <code className="font-data font-semibold">
+                      {fallbackModelUsed || "gemini-3.5-flash-lite"}
+                    </code>{" "}
+                    sehingga audit tetap berjalan normal.
                   </span>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
@@ -724,7 +849,7 @@ export function DashboardShell() {
                       setShow429(false);
                       handleRunAudit();
                     }}
-                    className="h-7 px-3 rounded-full bg-[#991B1B] hover:bg-[#7F1D1D] disabled:opacity-60 disabled:cursor-not-allowed text-white text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                    className="h-7 px-3 rounded-full bg-[#B45309] hover:bg-[#92400E] disabled:opacity-60 disabled:cursor-not-allowed text-white text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                   >
                     {isRunningAudit && <Loader2 className="w-3 h-3 animate-spin" />}
                     <span>{isRunningAudit ? "Menjalankan..." : "Coba Lagi Aman"}</span>
@@ -1031,10 +1156,10 @@ export function DashboardShell() {
                             ? traceDescriptions[activeTraceStepIndex].title
                             : "Siap • 4 langkah audit + 1 gerbang persetujuan"}
                     </div>
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-[11px] text-text-muted truncate">
+                    <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+                      <span className="text-[11px] text-text-muted leading-snug min-w-0">
                         {isExecuted
-                          ? `Eksekusi tercatat • ID: ${auditLogs[0]?.logId || "KM-2026-12-001"}`
+                          ? `Tercatat: ${auditLogs[0]?.logId || "KM-2026-12-001"}`
                           : traceReadyForHitl
                             ? "4 langkah selesai • Menunggu persetujuan manusia"
                             : isTrace
@@ -1101,7 +1226,7 @@ export function DashboardShell() {
                       </div>
                     </div>
                   </div>
-                  <div className="text-[11px] text-text-muted truncate">
+                  <div className="text-[11px] text-text-muted leading-snug">
                     {summary.sapaEligible ? "Syarat terpenuhi" : "Cek syarat"}:{" "}
                     {profile.hasNib ? "NIB" : "Tanpa NIB"} •{" "}
                     {profile.allProductsLocal ? "100% PDN" : "Non-PDN"} • {profile.businessScale}{" "}
@@ -1176,6 +1301,29 @@ export function DashboardShell() {
                 onChangeFilter={setTableFilter}
                 onOpenHitl={openHitlModal}
               />
+
+              {resumeFinalText && (
+                <section className="bg-white rounded-[18px] border border-border-subtle p-5 shadow-[0_6px_24px_rgba(15,23,42,0.04)] space-y-2.5 anim-card-in">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <span className="w-2 h-2 rounded-full bg-accent-primary" />
+                      <h2 className="text-xs font-bold text-text-primary">
+                        Ringkasan Keputusan Agen AI (Resume HITL)
+                      </h2>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setResumeFinalText(null)}
+                      className="text-[11px] font-medium text-text-muted hover:text-text-primary cursor-pointer"
+                    >
+                      Sembunyikan
+                    </button>
+                  </div>
+                  <div className="rounded-[12px] bg-bg-canvas border border-border-subtle px-4 py-3">
+                    <AgentMarkdown content={resumeFinalText} />
+                  </div>
+                </section>
+              )}
 
               {auditLogs.length > 0 && (
                 <AuditTrailSection
@@ -1654,6 +1802,8 @@ export function DashboardShell() {
           params={hitlParams}
           isEditedManually={isEditedManually}
           submittingAction={submittingAction}
+          proposal={activeAgentRun?.proposal ?? null}
+          modelUsed={activeAgentRun?.modelUsed ?? null}
           onUpdateParams={setHitlParams}
           onApprove={handleApproveHitl}
           onReject={handleRejectHitl}
@@ -1960,7 +2110,7 @@ function AuditTrailSection({
                     : "bg-[#FEF2F2] border-[#FECACA]"
                 }`}
               >
-                <div className="min-w-0 space-y-0.5">
+                <div className="min-w-0 space-y-1 flex-1">
                   <div className="font-bold text-text-primary">
                     Bundel Penyelamatan Margin (HITL){" "}
                     <span className="text-[11px] font-normal text-text-muted">
@@ -1969,6 +2119,11 @@ function AuditTrailSection({
                     </span>
                   </div>
                   <div className="text-text-secondary">{log.summary}</div>
+                  {log.agentNarrative && (
+                    <div className="mt-2 rounded-[10px] bg-white/80 border border-border-subtle px-3 py-2">
+                      <AgentMarkdown content={log.agentNarrative} />
+                    </div>
+                  )}
                 </div>
 
                 <div className="flex items-center gap-3 shrink-0 tabular-nums">

@@ -45,6 +45,7 @@ export interface AuditTrailEntry {
   beforeTotal?: string;
   afterTotal?: string;
   timestampLabel: string;
+  agentNarrative?: string;
 }
 
 export interface DashboardMockPayload {

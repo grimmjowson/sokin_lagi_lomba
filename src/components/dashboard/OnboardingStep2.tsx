@@ -1,9 +1,10 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, Check, Plus, UploadCloud, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Download, Plus, UploadCloud, X } from "lucide-react";
 import { toast } from "sonner";
 import {
+  DEMO_DASHBOARD_DATA,
   formatRupiah,
   parseCsvToSkus,
   type DashboardSkuRow,
@@ -39,6 +40,62 @@ export function OnboardingStep2({
 
   const totalOrders = skus.reduce((acc, s) => acc + s.monthlyOrders, 0);
   const totalEscrow = skus.reduce((acc, s) => acc + s.escrowDiscrepancy, 0);
+
+  const handleDownloadTemplateCsv = () => {
+    const headers = [
+      "sku_code",
+      "product_name",
+      "channel",
+      "selling_price_idr",
+      "cogs_idr",
+      "packaging_idr",
+      "monthly_orders",
+      "cod_return_rate_pct",
+      "layer1_base_commission_pct",
+      "layer2_3_promo_ads_aff_pct",
+      "order_processing_fee_idr",
+      "escrow_discrepancy_idr",
+      "monthly_net_profit_idr",
+      "effective_take_rate_pct",
+      "audit_status",
+    ];
+    const escapeCsv = (val: string | number) => {
+      const str = String(val);
+      return str.includes(",") || str.includes('"') ? `"${str.replace(/"/g, '""')}"` : str;
+    };
+    const rows = DEMO_DASHBOARD_DATA.skus.map((s) =>
+      [
+        s.sku,
+        s.name,
+        s.channel,
+        s.price,
+        s.hpp,
+        s.packaging,
+        s.monthlyOrders,
+        Number((s.returnRate * 100).toFixed(2)),
+        s.platformCommPct,
+        Number((s.dynamicCommPct + s.promoXtraPct + s.affiliatePct).toFixed(2)),
+        s.orderProcFee,
+        s.escrowDiscrepancy,
+        s.monthlyProfitBaseline,
+        s.effectiveTakeRatePct,
+        s.status,
+      ]
+        .map(escapeCsv)
+        .join(",")
+    );
+    const csvContent = "\uFEFF" + [headers.join(","), ...rows].join("\n");
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "Template_SKU_KawalMargin_2026.csv";
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+    toast.success("Template CSV (5 SKU Demo) diunduh lokal", { position: "top-right" });
+  };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -173,7 +230,15 @@ export function OnboardingStep2({
               </div>
             </div>
 
-            <div className="shrink-0">
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={handleDownloadTemplateCsv}
+                className="h-9 px-3.5 rounded-full bg-white hover:bg-bg-subtle border border-border-strong text-text-primary text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+              >
+                <Download className="w-3.5 h-3.5" />
+                <span>Unduh Template CSV</span>
+              </button>
               <input
                 ref={fileInputRef}
                 type="file"

@@ -1,13 +1,15 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Check, Loader2, Minus, X } from "lucide-react";
+import { Check, Loader2, Minus, Sparkles, X } from "lucide-react";
+import { AgentMarkdown } from "@/components/dashboard/AgentMarkdown";
 import {
   formatCompactJuta,
   formatRupiah,
   type ComputedAuditSummary,
   type EditableHitlParams,
 } from "@/components/dashboard/mock-data";
+import type { AgentRunProposal } from "@/lib/api/kawalmarginClient";
 import type { StoreProfile } from "@/types/schema";
 
 interface HitlApprovalCardProps {
@@ -16,6 +18,8 @@ interface HitlApprovalCardProps {
   params: EditableHitlParams;
   isEditedManually: boolean;
   submittingAction?: "approving" | "rejecting" | null;
+  proposal?: AgentRunProposal | null;
+  modelUsed?: string | null;
   onUpdateParams: (next: EditableHitlParams) => void;
   onApprove: () => void | Promise<void>;
   onReject: () => void | Promise<void>;
@@ -27,6 +31,8 @@ export function HitlApprovalCard({
   params,
   isEditedManually,
   submittingAction = null,
+  proposal = null,
+  modelUsed = null,
   onUpdateParams,
   onApprove,
   onReject,
@@ -55,6 +61,8 @@ export function HitlApprovalCard({
   const sapaAfter = summary.sapaEligible
     ? `+${formatRupiah(summary.sapaSaving)} / bln`
     : "Belum memenuhi syarat SAPA";
+  const accProposal = proposal?.skuUpdates?.find((u) => u.sku === "ACC-JPT-01");
+  const fshProposal = proposal?.skuUpdates?.find((u) => u.sku === "FSH-BLS-02");
 
   return (
     <div
@@ -129,6 +137,23 @@ export function HitlApprovalCard({
             </span>
           </div>
 
+          {proposal?.executiveSummary && (
+            <div className="rounded-xl bg-[#F0F9FF] border border-[#BAE6FD] px-4 py-3 space-y-1.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#0369A1]">
+                  <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                  <span>Ringkasan Proposal Agen AI</span>
+                </span>
+                {modelUsed && (
+                  <span className="font-data text-[10px] font-semibold px-2 py-0.5 rounded-full bg-white text-[#0369A1] border border-[#BAE6FD]">
+                    {modelUsed}
+                  </span>
+                )}
+              </div>
+              <AgentMarkdown content={proposal.executiveSummary} />
+            </div>
+          )}
+
           {/* Spacious 4-Row Diff Table */}
           <div className="rounded-xl border border-[#E2E8F0] overflow-hidden">
             <table className="w-full text-left text-xs tabular-nums">
@@ -149,7 +174,8 @@ export function HitlApprovalCard({
                           Mutiara
                         </div>
                         <div className="text-[11px] text-[#526075] mt-0.5">
-                          Bundle 2-Pack {formatRupiah(params.accBundlePrice)}, stop Growth Xtra
+                          {accProposal?.rationale ||
+                            `Bundle 2-Pack ${formatRupiah(params.accBundlePrice)}, stop Growth Xtra`}
                         </div>
                       </td>
                       <td className="px-4 py-3 text-right font-semibold text-[#DC2626] whitespace-nowrap">
@@ -165,7 +191,8 @@ export function HitlApprovalCard({
                           <span className="font-data font-semibold">FSH-BLS-02</span> • Blouse Linen Casual
                         </div>
                         <div className="text-[11px] text-[#526075] mt-0.5">
-                          Repricing {formatRupiah(params.fshReprice)} (asumsi volume -10%)
+                          {fshProposal?.rationale ||
+                            `Repricing ${formatRupiah(params.fshReprice)} (asumsi volume -10%)`}
                         </div>
                       </td>
                       <td className="px-4 py-3 text-right font-medium text-[#475569] whitespace-nowrap">
