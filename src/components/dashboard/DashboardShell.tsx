@@ -216,7 +216,7 @@ export function DashboardShell() {
     setActiveNav("overview");
     setScreen("dashboard-idle");
     toast.success("Mode Demo 1-Klik aktif", {
-      description: "Dataset sintetis Toko Cantika Lokal (baseline Rp9,03 Jt) dimuat.",
+      description: `Dataset sintetis ${DEMO_DASHBOARD_DATA.storeProfile.storeName} (baseline ${formatCompactJuta(DEMO_DASHBOARD_DATA.summary.baselineMonthlyProfit)}) dimuat.`,
       position: "top-right",
     });
   };
@@ -1012,7 +1012,7 @@ export function DashboardShell() {
                       <div className="text-[11px] text-text-muted mt-1">
                         {isExecuted
                           ? `Escrow diklaim • Retur PPh -${formatCompactIdr(summary.returCredit)}`
-                          : `Escrow ${formatRupiah(summary.totalEscrow)} • ${isTaxExempt ? "Retur PPh -28,4rb" : "PPh 0,5%"}`}
+                          : `Escrow ${formatRupiah(summary.totalEscrow)} • ${isTaxExempt ? `Retur PPh -${formatCompactIdr(summary.returCredit)}` : "PPh 0,5%"}`}
                       </div>
                     </div>
                   </div>

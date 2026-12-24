@@ -1,3 +1,9 @@
+import {
+  checkTaxAndSapa,
+  computeStoreAudit,
+  simulateRescue,
+} from "@/lib/engine";
+import type { SettlementBatch } from "@/lib/firebase/types";
 import type { MarketplaceChannel, SkuItem, StoreProfile } from "@/types/schema";
 
 export interface DashboardSkuRow extends SkuItem {
@@ -72,199 +78,255 @@ export interface DashboardMockPayload {
   defaultHitlParams: EditableHitlParams;
 }
 
+const CANONICAL_STORE_PROFILE: StoreProfile = {
+  id: "demo-cantika",
+  storeName: "Toko Cantika Lokal",
+  ownerName: "Cantika Putri Maharani",
+  nikNpwp16: "3374010000000001",
+  address: "Jl. Pandanaran No. 128, Kel. Pekunden, Kec. Semarang Tengah",
+  city: "Kota Semarang",
+  taxpayerType: "OP",
+  hasNib: true,
+  businessScale: "MIKRO",
+  allProductsLocal: true,
+  hasExcludedCategory: false,
+  sapaUmkmStatus: "NOT_REGISTERED",
+  pph22ExemptSubmitted: false,
+  ytdRevenueJanNov: 342_500_000,
+};
+
+const CANONICAL_RAW_SKUS: SkuItem[] = [
+  {
+    sku: "ACC-JPT-01",
+    name: "Jepit Rambut Mutiara Korean Style",
+    category: "Aksesoris Rambut",
+    origin: "local",
+    channel: "TikTok Shop",
+    price: 25_000,
+    hpp: 14_000,
+    packaging: 2_000,
+    monthlyOrders: 280,
+    returnRate: 0.15,
+    platformCommPct: 9.25,
+    dynamicCommPct: 5.0,
+    promoXtraPct: 4.0,
+    affiliatePct: 5.0,
+    pph22Pct: 0.5,
+    orderProcFee: 1_250,
+    logisticsFee: 800,
+    returnShipPenalty: 10_000,
+    damagedReturnRatio: 0.09,
+    isBundled: false,
+    promoActive: true,
+  },
+  {
+    sku: "FSH-BLS-02",
+    name: "Blouse Katun Lengan Puff",
+    category: "Fashion Wanita",
+    origin: "local",
+    channel: "TikTok Shop",
+    price: 99_000,
+    hpp: 61_000,
+    packaging: 3_000,
+    monthlyOrders: 136,
+    returnRate: 0.1765,
+    platformCommPct: 9.25,
+    dynamicCommPct: 5.0,
+    promoXtraPct: 4.0,
+    affiliatePct: 5.0,
+    pph22Pct: 0.5,
+    orderProcFee: 1_250,
+    logisticsFee: 2_400,
+    returnShipPenalty: 10_000,
+    damagedReturnRatio: 0.2,
+    isBundled: false,
+    promoActive: true,
+  },
+  {
+    sku: "ACC-TTB-04",
+    name: "Tote Bag Kanvas Lokal",
+    category: "Tas & Aksesoris",
+    origin: "local",
+    channel: "Shopee",
+    price: 65_000,
+    hpp: 39_000,
+    packaging: 2_850,
+    monthlyOrders: 123,
+    returnRate: 0.0407,
+    platformCommPct: 8.0,
+    dynamicCommPct: 0,
+    promoXtraPct: 4.5,
+    affiliatePct: 3.0,
+    pph22Pct: 0.5,
+    orderProcFee: 1_250,
+    logisticsFee: 0,
+    returnShipPenalty: 5_000,
+    damagedReturnRatio: 0.1,
+    isBundled: false,
+    promoActive: true,
+  },
+  {
+    sku: "FSH-BTK-03",
+    name: "Tunik Batik Print Pekalongan",
+    category: "Fashion Wanita",
+    origin: "local",
+    channel: "Shopee",
+    price: 125_000,
+    hpp: 65_000,
+    packaging: 3_000,
+    monthlyOrders: 100,
+    returnRate: 0.08,
+    platformCommPct: 8.25,
+    dynamicCommPct: 0,
+    promoXtraPct: 4.5,
+    affiliatePct: 3.0,
+    pph22Pct: 0.5,
+    orderProcFee: 1_250,
+    logisticsFee: 0,
+    returnShipPenalty: 5_000,
+    damagedReturnRatio: 0.15,
+    isBundled: false,
+    promoActive: true,
+  },
+  {
+    sku: "FSH-RYN-05",
+    name: "Blouse Rayon Viscose Premium",
+    category: "Fashion Wanita",
+    origin: "local",
+    channel: "Shopee",
+    price: 155_000,
+    hpp: 86_000,
+    packaging: 2_800,
+    monthlyOrders: 100,
+    returnRate: 0.06,
+    platformCommPct: 8.25,
+    dynamicCommPct: 0,
+    promoXtraPct: 4.5,
+    affiliatePct: 3.0,
+    pph22Pct: 0.5,
+    orderProcFee: 1_250,
+    logisticsFee: 0,
+    returnShipPenalty: 5_000,
+    damagedReturnRatio: 0.1,
+    isBundled: false,
+    promoActive: true,
+  },
+];
+
+const CANONICAL_SETTLEMENT_BATCHES: Pick<SettlementBatch, "skuBreakdowns">[] = [
+  {
+    skuBreakdowns: [
+      {
+        sku: "ACC-JPT-01",
+        expectedPayout: 4_343_500,
+        actualPayout: 4_208_500,
+        discrepancyAmount: 135_000,
+        discrepancyReason:
+          "Penalti ongkir retur ganda pada pesanan COD & selisih pembulatan komisi dinamis",
+      },
+      {
+        sku: "FSH-BLS-02",
+        expectedPayout: 9_529_900,
+        actualPayout: 9_379_900,
+        discrepancyAmount: 150_000,
+        discrepancyReason:
+          "Selisih potongan biaya layanan logistik & subsidi voucher platform belum kembali",
+      },
+    ],
+  },
+  {
+    skuBreakdowns: [
+      {
+        sku: "ACC-TTB-04",
+        expectedPayout: 6_537_050,
+        actualPayout: 6_472_050,
+        discrepancyAmount: 65_000,
+        discrepancyReason: "Kelebihan potong biaya Promo Xtra pada pesanan di luar kampanye",
+      },
+      {
+        sku: "FSH-BTK-03",
+        expectedPayout: 10_303_750,
+        actualPayout: 10_178_750,
+        discrepancyAmount: 125_000,
+        discrepancyReason: "Selisih berat volumetrik ekspedisi & klaim retur tertunda",
+      },
+      {
+        sku: "FSH-RYN-05",
+        expectedPayout: 12_826_250,
+        actualPayout: 12_701_250,
+        discrepancyAmount: 125_000,
+        discrepancyReason:
+          "Pengembalian biaya layanan pesanan batal otomatis belum masuk saldo escrow",
+      },
+    ],
+  },
+];
+
+const DEFAULT_HITL_PARAMS: EditableHitlParams = {
+  accBundlePrice: 49_000,
+  fshReprice: 115_000,
+  generatePmk37Pdf: true,
+  prepareSapaChecklist: true,
+};
+
+const BASELINE_AUDIT = computeStoreAudit(CANONICAL_RAW_SKUS, CANONICAL_SETTLEMENT_BATCHES);
+const BASELINE_COMPLIANCE = checkTaxAndSapa(CANONICAL_STORE_PROFILE, BASELINE_AUDIT);
+const BASELINE_SIMULATION = simulateRescue(
+  CANONICAL_RAW_SKUS,
+  CANONICAL_STORE_PROFILE,
+  DEFAULT_HITL_PARAMS
+);
+
+function buildAuditActionLabel(sku: SkuItem, auditRow: (typeof BASELINE_AUDIT.skuResults)[number]): string {
+  if (sku.sku === "ACC-JPT-01") {
+    return `Bundle 2-Pack Rp49.000 (stop Promo Xtra) • Klaim Escrow ${formatRupiah(auditRow.escrowDiscrepancy)}`;
+  }
+  if (sku.sku === "FSH-BLS-02") {
+    return `Repricing Rp115.000 (vol -10%) • Klaim Escrow ${formatRupiah(auditRow.escrowDiscrepancy)}`;
+  }
+  return auditRow.recommendedAction;
+}
+
+const CANONICAL_DASHBOARD_SKUS: DashboardSkuRow[] = CANONICAL_RAW_SKUS.map((sku, idx) => {
+  const auditRow = BASELINE_AUDIT.skuResults[idx]!;
+  const projRow = BASELINE_SIMULATION.projectedSkus[idx]!;
+  return {
+    ...sku,
+    monthlyProfitBaseline: auditRow.monthlyNetProfit,
+    monthlyProfitProjected: projRow.monthlyNetProfit,
+    effectiveTakeRatePct: auditRow.effectiveTakeRatePct,
+    marginPct: auditRow.marginPct,
+    escrowDiscrepancy: auditRow.escrowDiscrepancy,
+    status: auditRow.status,
+    auditActionLabel: buildAuditActionLabel(sku, auditRow),
+  };
+});
+
 export const DEMO_DASHBOARD_DATA: DashboardMockPayload = {
   storeProfile: {
-    id: "demo-cantika",
-    storeName: "Toko Cantika Lokal",
-    ownerName: "Cantika Putri",
-    nikNpwp16: "3271045208910003",
-    address:
-      "Jl. Pajajaran Indah No. 48, Kel. Baranangsiang, Kec. Bogor Timur, Kota Bogor 16143",
-    city: "Kota Bogor, Jawa Barat",
-    taxpayerType: "OP",
-    hasNib: true,
-    businessScale: "MIKRO",
-    allProductsLocal: true,
-    hasExcludedCategory: false,
-    sapaUmkmStatus: "ELIGIBLE_NOT_REGISTERED",
-    pph22ExemptSubmitted: false,
-    ytdRevenueJanNov: 342_500_000,
-    ytdRevenue2026: 398_959_000,
+    ...CANONICAL_STORE_PROFILE,
+    ytdRevenue2026: BASELINE_COMPLIANCE.pmk37.ytdTotalRevenue,
   },
   summary: {
-    ytdRevenue2026: 398_959_000,
-    pmk37Threshold: 500_000_000,
-    remainingThreshold500M: 101_041_000,
-    baselineMonthlyProfit: 9_030_777,
-    projectedOptimalProfit: 14_298_542,
-    totalProfitLift: 5_267_765,
-    totalProfitLiftPct: 58.3,
-    escrowDiscrepancyTotal: 600_000,
-    pph22NegativeCreditTotal: 28_405,
-    pph22MonthlySaving: 282_295,
-    sapaBaselineSaving: 2_426_878,
-    sapaPostInterventionSaving: 2_446_257,
-    heldFundsTotal: 628_405,
-    returnOrdersCount: 85,
+    ytdRevenue2026: BASELINE_COMPLIANCE.pmk37.ytdTotalRevenue,
+    pmk37Threshold: BASELINE_COMPLIANCE.pmk37.threshold500M,
+    remainingThreshold500M: BASELINE_COMPLIANCE.pmk37.remainingThreshold500M,
+    baselineMonthlyProfit: BASELINE_AUDIT.baselineMonthlyProfit,
+    projectedOptimalProfit: BASELINE_SIMULATION.stage2OptimalProfit,
+    totalProfitLift: BASELINE_SIMULATION.totalProfitLift,
+    totalProfitLiftPct: BASELINE_SIMULATION.totalProfitLiftPct,
+    escrowDiscrepancyTotal: BASELINE_AUDIT.totalEscrowDiscrepancy,
+    pph22NegativeCreditTotal: Math.abs(BASELINE_COMPLIANCE.pmk37.negativeCreditNoteTotal),
+    pph22MonthlySaving: BASELINE_COMPLIANCE.pmk37.pph22MonthlySaving,
+    sapaBaselineSaving: BASELINE_COMPLIANCE.sapaUmkm.estimatedMonthlySaving,
+    sapaPostInterventionSaving: BASELINE_SIMULATION.sapaPostRescueGain,
+    heldFundsTotal:
+      BASELINE_AUDIT.totalEscrowDiscrepancy +
+      Math.abs(BASELINE_COMPLIANCE.pmk37.negativeCreditNoteTotal),
+    returnOrdersCount: BASELINE_AUDIT.totalReturnedOrders,
   },
-  skus: [
-    {
-      sku: "ACC-JPT-01",
-      name: "Jepit Rambut Mutiara",
-      category: "Aksesoris",
-      origin: "local",
-      channel: "TikTok Shop",
-      price: 25_000,
-      hpp: 11_000,
-      packaging: 1_500,
-      monthlyOrders: 280,
-      returnRate: 0.14,
-      platformCommPct: 8.5,
-      dynamicCommPct: 6.0,
-      orderProcFee: 1_250,
-      logisticsFee: 1_200,
-      promoXtraPct: 4.5,
-      affiliatePct: 5.0,
-      pph22Pct: 0.5,
-      returnShipPenalty: 10_000,
-      damagedReturnRatio: 0.25,
-      isBundled: false,
-      promoActive: true,
-      monthlyProfitBaseline: -189_438,
-      monthlyProfitProjected: 605_235,
-      effectiveTakeRatePct: 37.95,
-      marginPct: -2.71,
-      escrowDiscrepancy: 285_000,
-      status: "RUGI",
-      auditActionLabel: "Bundle 2-Pack Rp49.000 (stop Growth Xtra) • Klaim Escrow Rp285rb",
-    },
-    {
-      sku: "FSH-BLS-02",
-      name: "Blouse Linen Casual",
-      category: "Fashion Wanita",
-      origin: "local",
-      channel: "TikTok Shop",
-      price: 99_000,
-      hpp: 58_000,
-      packaging: 2_500,
-      monthlyOrders: 136,
-      returnRate: 0.08,
-      platformCommPct: 8.5,
-      dynamicCommPct: 5.5,
-      orderProcFee: 1_250,
-      logisticsFee: 1_500,
-      promoXtraPct: 4.5,
-      affiliatePct: 5.0,
-      pph22Pct: 0.5,
-      returnShipPenalty: 10_000,
-      damagedReturnRatio: 0.15,
-      isBundled: false,
-      promoActive: true,
-      monthlyProfitBaseline: 531_340,
-      monthlyProfitProjected: 2_373_825,
-      effectiveTakeRatePct: 29.23,
-      marginPct: 3.95,
-      escrowDiscrepancy: 0,
-      status: "KRITIS",
-      auditActionLabel: "Repricing Rp115.000 (asumsi volume -10%)",
-    },
-    {
-      sku: "ACC-TTB-04",
-      name: "Tote Bag Kanvas Lokal",
-      category: "Tas & Aksesoris",
-      origin: "local",
-      channel: "Shopee",
-      price: 75_000,
-      hpp: 41_000,
-      packaging: 2_000,
-      monthlyOrders: 112,
-      returnRate: 0.04,
-      platformCommPct: 7.5,
-      dynamicCommPct: 4.0,
-      orderProcFee: 1_250,
-      logisticsFee: 1_200,
-      promoXtraPct: 3.0,
-      affiliatePct: 3.0,
-      pph22Pct: 0.5,
-      returnShipPenalty: 8_500,
-      damagedReturnRatio: 0.1,
-      isBundled: false,
-      promoActive: false,
-      monthlyProfitBaseline: 1_368_875,
-      monthlyProfitProjected: 2_095_120,
-      effectiveTakeRatePct: 23.03,
-      marginPct: 16.3,
-      escrowDiscrepancy: 0,
-      status: "SEHAT",
-      auditActionLabel: "Layak Diskon 50% Biaya Layanan SAPA UMKM Lapis 1",
-    },
-    {
-      sku: "FSH-BTK-03",
-      name: "Outer Batik Cap Lokal",
-      category: "Fashion Wanita",
-      origin: "local",
-      channel: "Shopee",
-      price: 149_000,
-      hpp: 79_000,
-      packaging: 3_000,
-      monthlyOrders: 94,
-      returnRate: 0.03,
-      platformCommPct: 7.5,
-      dynamicCommPct: 3.5,
-      orderProcFee: 1_250,
-      logisticsFee: 1_500,
-      promoXtraPct: 2.5,
-      affiliatePct: 2.0,
-      pph22Pct: 0.5,
-      returnShipPenalty: 9_000,
-      damagedReturnRatio: 0.05,
-      isBundled: false,
-      promoActive: false,
-      monthlyProfitBaseline: 3_430_000,
-      monthlyProfitProjected: 4_392_100,
-      effectiveTakeRatePct: 18.08,
-      marginPct: 24.49,
-      escrowDiscrepancy: 315_000,
-      status: "SEHAT",
-      auditActionLabel: "Klaim Selisih Escrow Rp315.000 + Diskon SAPA UMKM",
-    },
-    {
-      sku: "FSH-RYN-05",
-      name: "Gamis Rayon Premium",
-      category: "Busana Muslim",
-      origin: "local",
-      channel: "Shopee",
-      price: 165_000,
-      hpp: 92_000,
-      packaging: 3_500,
-      monthlyOrders: 88,
-      returnRate: 0.02,
-      platformCommPct: 7.5,
-      dynamicCommPct: 2.5,
-      orderProcFee: 1_250,
-      logisticsFee: 1_500,
-      promoXtraPct: 0,
-      affiliatePct: 1.5,
-      pph22Pct: 0.5,
-      returnShipPenalty: 9_000,
-      damagedReturnRatio: 0.05,
-      isBundled: false,
-      promoActive: false,
-      monthlyProfitBaseline: 3_890_000,
-      monthlyProfitProjected: 4_832_262,
-      effectiveTakeRatePct: 13.84,
-      marginPct: 26.79,
-      escrowDiscrepancy: 0,
-      status: "SEHAT",
-      auditActionLabel: "Bebas PPh 22 (PMK 37/2025) + Diskon SAPA UMKM",
-    },
-  ],
-  waterfallSteps: [
-    { name: "Baseline Des", value: 9.03, isBaseline: true },
-    { name: "+ Bundle & Tax", value: 2.82 },
-    { name: "+ SAPA 50%", value: 2.45 },
-    { name: "Laba Optimal", value: 14.3, isTotal: true },
-  ],
+  skus: CANONICAL_DASHBOARD_SKUS,
+  waterfallSteps: BASELINE_SIMULATION.waterfallSteps,
   initialTraceSteps: [
     {
       id: "step-1",
@@ -282,7 +344,7 @@ export const DEMO_DASHBOARD_DATA: DashboardMockPayload = {
       access: "COMPUTE",
       status: "done",
       durationMs: 42,
-      summary: "Terdeteksi 1 SKU rugi [ACC-JPT-01], 1 SKU kritis [FSH-BLS-02], dan selisih escrow Rp600.000.",
+      summary: `Terdeteksi 1 SKU rugi [ACC-JPT-01], 1 SKU kritis [FSH-BLS-02], dan selisih escrow ${formatRupiah(BASELINE_AUDIT.totalEscrowDiscrepancy)}.`,
     },
     {
       id: "step-3",
@@ -291,8 +353,7 @@ export const DEMO_DASHBOARD_DATA: DashboardMockPayload = {
       access: "COMPUTE",
       status: "done",
       durationMs: 39,
-      summary:
-        "Omzet YTD Rp398,96 Jt < Rp500 Jt (Hemat PPh 22 Rp282.295/bln), Retur -Rp28.405, Lolos 4 syarat SAPA UMKM.",
+      summary: `Omzet YTD ${formatCompactJuta(BASELINE_COMPLIANCE.pmk37.ytdTotalRevenue)} < Rp500 Jt (Hemat PPh 22 ${formatRupiah(BASELINE_COMPLIANCE.pmk37.pph22MonthlySaving)}/bln), Retur -${formatRupiah(Math.abs(BASELINE_COMPLIANCE.pmk37.negativeCreditNoteTotal))}, Lolos 4 syarat SAPA UMKM.`,
     },
     {
       id: "step-4",
@@ -301,7 +362,7 @@ export const DEMO_DASHBOARD_DATA: DashboardMockPayload = {
       access: "COMPUTE",
       status: "done",
       durationMs: 56,
-      summary: "Simulasi selesai: Laba naik dari Rp9,03 Jt → Rp14,30 Jt/bln (+58,3%).",
+      summary: `Simulasi selesai: Laba naik dari ${formatCompactJuta(BASELINE_AUDIT.baselineMonthlyProfit)} → ${formatCompactJuta(BASELINE_SIMULATION.stage2OptimalProfit)}/bln (+${BASELINE_SIMULATION.totalProfitLiftPct.toFixed(1).replace(".", ",")}%).`,
     },
     {
       id: "step-5",
@@ -312,39 +373,22 @@ export const DEMO_DASHBOARD_DATA: DashboardMockPayload = {
       summary: "Berhenti otomatis — menunggu verifikasi angka dan otorisasi manusia.",
     },
   ],
-  defaultHitlParams: {
-    accBundlePrice: 49_000,
-    fshReprice: 115_000,
-    generatePmk37Pdf: true,
-    prepareSapaChecklist: true,
-  },
+  defaultHitlParams: DEFAULT_HITL_PARAMS,
 };
 
 export function computeAdjustedProjection(params: EditableHitlParams) {
-  const defaultAcc = 49_000;
-  const defaultFsh = 115_000;
-
-  const accOrders = 140;
-  const accDelta = Math.round((params.accBundlePrice - defaultAcc) * accOrders * 0.72);
-  const accProjected = 605_235 + accDelta;
-
-  const fshOrders = 122;
-  const fshDelta = Math.round((params.fshReprice - defaultFsh) * fshOrders * 0.72);
-  const fshProjected = 2_373_825 + fshDelta;
-
-  const taxAdjustment = params.generatePmk37Pdf ? 0 : -282_295;
-  const sapaAdjustment = params.prepareSapaChecklist ? 0 : -2_446_257;
-
-  const totalOptimal =
-    14_298_542 + accDelta + fshDelta + taxAdjustment + sapaAdjustment;
-  const totalLift = totalOptimal - 9_030_777;
+  const sim = simulateRescue(CANONICAL_RAW_SKUS, CANONICAL_STORE_PROFILE, params);
+  const accProjected =
+    sim.projectedSkus.find((s) => s.sku === "ACC-JPT-01")?.monthlyNetProfit ?? 0;
+  const fshProjected =
+    sim.projectedSkus.find((s) => s.sku === "FSH-BLS-02")?.monthlyNetProfit ?? 0;
 
   return {
     accProjected,
     fshProjected,
-    totalOptimal,
-    totalLift,
-    totalLiftPct: (totalLift / 9_030_777) * 100,
+    totalOptimal: sim.stage2OptimalProfit,
+    totalLift: sim.totalProfitLift,
+    totalLiftPct: sim.totalProfitLiftPct,
   };
 }
 
@@ -400,27 +444,46 @@ export function computeDynamicSummary(
 
   let pmkSaving = 0;
   let sapaSaving = 0;
-  let accProfitEst = 605_235;
-  let fshProfitEst = 2_373_825;
+  let accProfitEst = 0;
+  let fshProfitEst = 0;
   let rescueGain = 0;
+  let returCredit = 0;
+  let bundleAndTaxGain = 0;
+  let optimalProfit = baselineProfit;
+  let lift = 0;
+  let liftPctStr = "0,0";
+  let waterfallSteps: WaterfallStepInput[];
+  let projectedMap: Map<string, ReturnType<typeof simulateRescue>["projectedSkus"][number]> | null =
+    null;
 
   if (isDefaultDemo) {
-    const adj = computeAdjustedProjection({
+    const engineAudit = computeStoreAudit(skus, CANONICAL_SETTLEMENT_BATCHES);
+    const engineCompliance = checkTaxAndSapa(profile, engineAudit);
+    const engineSim = simulateRescue(skus, profile, {
       ...params,
       generatePmk37Pdf: isTaxExempt && params.generatePmk37Pdf,
       prepareSapaChecklist: sapaEligible && params.prepareSapaChecklist,
     });
-    accProfitEst = adj.accProjected;
-    fshProfitEst = adj.fshProjected;
-    pmkSaving = isTaxExempt ? 282_295 : 0;
-    sapaSaving = sapaEligible ? 2_446_257 : 0;
-    const rawDelta =
-      adj.totalOptimal -
-      9_030_777 -
-      (isTaxExempt ? 282_295 : 0) -
-      (sapaEligible ? 2_446_257 : 0);
-    // Keep exact baseline math (2.539.213 + pmk 282.295 = 2.821.508)
-    rescueGain = Math.max(0, rawDelta);
+
+    accProfitEst =
+      engineSim.projectedSkus.find((s) => s.sku === "ACC-JPT-01")?.monthlyNetProfit ?? 0;
+    fshProfitEst =
+      engineSim.projectedSkus.find((s) => s.sku === "FSH-BLS-02")?.monthlyNetProfit ?? 0;
+    pmkSaving =
+      isTaxExempt && params.generatePmk37Pdf
+        ? engineCompliance.pmk37.pph22MonthlySaving
+        : 0;
+    sapaSaving = engineSim.sapaPostRescueGain;
+    rescueGain = Math.max(0, engineSim.stage1Gain - pmkSaving);
+    bundleAndTaxGain = engineSim.stage1Gain;
+    optimalProfit = engineSim.stage2OptimalProfit;
+    lift = engineSim.totalProfitLift;
+    liftPctStr = engineSim.totalProfitLiftPct.toFixed(1).replace(".", ",");
+    returCredit = isTaxExempt
+      ? Math.abs(engineCompliance.pmk37.negativeCreditNoteTotal)
+      : 0;
+    waterfallSteps = engineSim.waterfallSteps;
+    projectedMap = new Map(engineSim.projectedSkus.map((p) => [p.sku, p]));
   } else {
     const monthlyGross = skus.reduce((acc, s) => acc + s.price * s.monthlyOrders, 0);
     pmkSaving = isTaxExempt ? Math.round(monthlyGross * 0.005) : 0;
@@ -440,40 +503,65 @@ export function computeDynamicSummary(
         return acc;
       }, 0)
     );
+    bundleAndTaxGain = rescueGain + pmkSaving;
+    optimalProfit = baselineProfit + bundleAndTaxGain + sapaSaving;
+    lift = optimalProfit - baselineProfit;
+    const denom = Math.abs(baselineProfit) > 0 ? Math.abs(baselineProfit) : 1;
+    liftPctStr = ((lift / denom) * 100).toFixed(1).replace(".", ",");
+    returCredit = isTaxExempt ? Math.round(pmkSaving * 0.1) : 0;
+    waterfallSteps = [
+      {
+        name: "Baseline Des",
+        value: Number((baselineProfit / 1_000_000).toFixed(2)),
+        isBaseline: true,
+      },
+      {
+        name: "+ Bundle & Tax",
+        value: Number((bundleAndTaxGain / 1_000_000).toFixed(2)),
+      },
+      {
+        name: "+ SAPA 50%",
+        value: Number((sapaSaving / 1_000_000).toFixed(2)),
+      },
+      {
+        name: "Laba Optimal",
+        value: Number((optimalProfit / 1_000_000).toFixed(2)),
+        isTotal: true,
+      },
+    ];
   }
 
-  const bundleAndTaxGain = rescueGain + pmkSaving;
-  const optimalProfit = baselineProfit + bundleAndTaxGain + sapaSaving;
-  const lift = optimalProfit - baselineProfit;
-  const denom = Math.abs(baselineProfit) > 0 ? Math.abs(baselineProfit) : 1;
-  const liftPctStr = ((lift / denom) * 100).toFixed(1).replace(".", ",");
-  const returCredit = isTaxExempt
-    ? isDefaultDemo
-      ? 28_405
-      : Math.round(pmkSaving * 0.1)
-    : 0;
   const heldTotal = totalEscrow + returCredit;
 
   const displayedSkus: DashboardSkuRow[] = isExecuted
     ? skus.map((s) => {
-        if (isDefaultDemo && s.sku === "ACC-JPT-01") {
+        const proj = projectedMap?.get(s.sku);
+        if (isDefaultDemo && proj) {
+          const escrowNote =
+            s.escrowDiscrepancy > 0
+              ? ` • Escrow ${formatCompactIdr(s.escrowDiscrepancy)} diklaim`
+              : "";
+          const actionText =
+            s.sku === "ACC-JPT-01"
+              ? `Bundle 2-Pack ${formatRupiah(params.accBundlePrice)} aktif${escrowNote}`
+              : s.sku === "FSH-BLS-02"
+                ? `Repricing ${formatRupiah(params.fshReprice)} aktif${escrowNote}`
+                : s.escrowDiscrepancy > 0
+                  ? `Klaim Escrow ${formatRupiah(s.escrowDiscrepancy)} diproses • Sehat`
+                  : s.auditActionLabel;
           return {
             ...s,
-            price: params.accBundlePrice,
-            monthlyProfitBaseline: accProfitEst,
-            effectiveTakeRatePct: 24.1,
+            price:
+              s.sku === "ACC-JPT-01"
+                ? params.accBundlePrice
+                : s.sku === "FSH-BLS-02"
+                  ? params.fshReprice
+                  : s.price,
+            monthlyProfitBaseline: proj.monthlyNetProfit,
+            effectiveTakeRatePct: proj.effectiveTakeRatePct,
+            marginPct: proj.marginPct,
             status: "SEHAT",
-            auditActionLabel: `Bundle 2-Pack ${formatRupiah(params.accBundlePrice)} aktif • Escrow Rp285rb diklaim`,
-          };
-        }
-        if (isDefaultDemo && s.sku === "FSH-BLS-02") {
-          return {
-            ...s,
-            price: params.fshReprice,
-            monthlyProfitBaseline: fshProfitEst,
-            effectiveTakeRatePct: 19.8,
-            status: "SEHAT",
-            auditActionLabel: `Repricing ${formatRupiah(params.fshReprice)} aktif • Margin sehat`,
+            auditActionLabel: actionText,
           };
         }
         const boosted =
@@ -495,27 +583,6 @@ export function computeDynamicSummary(
         };
       })
     : skus;
-
-  const waterfallSteps: WaterfallStepInput[] = [
-    {
-      name: "Baseline Des",
-      value: Number((baselineProfit / 1_000_000).toFixed(2)),
-      isBaseline: true,
-    },
-    {
-      name: "+ Bundle & Tax",
-      value: Number((bundleAndTaxGain / 1_000_000).toFixed(2)),
-    },
-    {
-      name: "+ SAPA 50%",
-      value: Number((sapaSaving / 1_000_000).toFixed(2)),
-    },
-    {
-      name: "Laba Optimal",
-      value: Number((optimalProfit / 1_000_000).toFixed(2)),
-      isTotal: true,
-    },
-  ];
 
   return {
     isDefaultDemo,

@@ -3,6 +3,7 @@ import type {
   EditableHitlParams,
   TraceStep,
 } from "@/components/dashboard/mock-data";
+import { ensureAnonymousSession, getCurrentIdToken } from "@/lib/firebase/client";
 
 export interface AgentRunProposalSkuUpdate {
   sku: string;
@@ -62,6 +63,33 @@ interface RawHitlDecisionResponse extends Partial<HitlDecisionApiResult> {
 }
 
 /**
+ * Build request headers with Firebase Anonymous Auth Bearer token when configured.
+ * Falls back cleanly without throwing if Firebase client env vars are absent.
+ */
+async function buildAuthHeaders(withJsonContentType = true): Promise<Record<string, string>> {
+  const headers: Record<string, string> = {};
+  if (withJsonContentType) {
+    headers["Content-Type"] = "application/json";
+  }
+  if (typeof window === "undefined") {
+    return headers;
+  }
+  try {
+    let token = await getCurrentIdToken();
+    if (!token) {
+      const session = await ensureAnonymousSession();
+      token = session.idToken;
+    }
+    if (token) {
+      headers.Authorization = `Bearer ${token}`;
+    }
+  } catch {
+    // Graceful fallback when NEXT_PUBLIC_FIREBASE_* or Anonymous Auth is unavailable
+  }
+  return headers;
+}
+
+/**
  * Call backend Agent endpoint (`POST /api/agent/run`).
  * Returns `source: "local"` gracefully if backend/agent API routes are not yet mounted or fail.
  */
@@ -70,9 +98,10 @@ export async function runAgentAuditRequest(
   period = "DEC-2026"
 ): Promise<AgentRunApiResult> {
   try {
+    const headers = await buildAuthHeaders(true);
     const res = await fetch("/api/agent/run", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers,
       body: JSON.stringify({ storeId, period }),
     });
     if (!res.ok) {
@@ -115,11 +144,12 @@ export async function submitHitlDecisionRequest(
   payload: HitlDecisionApiPayload
 ): Promise<HitlDecisionApiResult> {
   try {
+    const headers = await buildAuthHeaders(true);
     const res = await fetch(
       `/api/actions/${encodeURIComponent(payload.actionId)}/decision`,
       {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers,
         body: JSON.stringify(payload),
       }
     );
@@ -155,7 +185,8 @@ export async function submitHitlDecisionRequest(
  */
 export async function resetDemoRequest(): Promise<void> {
   try {
-    await fetch("/api/demo/reset", { method: "POST" });
+    const headers = await buildAuthHeaders(false);
+    await fetch("/api/demo/reset", { method: "POST", headers });
   } catch {
     // Local deterministic demo state resets immediately even without API route
   }

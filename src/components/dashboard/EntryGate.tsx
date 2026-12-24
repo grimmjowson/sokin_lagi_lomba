@@ -1,6 +1,11 @@
 "use client";
 
 import { ArrowRight, Check, ShieldCheck } from "lucide-react";
+import {
+  DEMO_DASHBOARD_DATA,
+  formatCompactJuta,
+  formatRupiah,
+} from "@/components/dashboard/mock-data";
 
 interface EntryGateProps {
   onEnterDemo: () => void;
@@ -57,7 +62,11 @@ export function EntryGate({ onEnterDemo, onStartOnboarding }: EntryGateProps) {
                   <ul className="pt-3 border-t border-border-subtle/80 space-y-2 text-xs text-text-secondary">
                     <li className="flex items-center gap-2">
                       <Check className="w-3.5 h-3.5 text-status-mint-text shrink-0" />
-                      <span>Omzet YTD Rp398,96 Jt &amp; retur PPh 22 -Rp28.405</span>
+                      <span>
+                        Omzet YTD {formatCompactJuta(DEMO_DASHBOARD_DATA.summary.ytdRevenue2026)}{" "}
+                        &amp; retur PPh 22 -
+                        {formatRupiah(DEMO_DASHBOARD_DATA.summary.pph22NegativeCreditTotal)}
+                      </span>
                     </li>
                     <li className="flex items-center gap-2">
                       <Check className="w-3.5 h-3.5 text-status-mint-text shrink-0" />

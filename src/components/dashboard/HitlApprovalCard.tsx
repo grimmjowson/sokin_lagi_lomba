@@ -49,6 +49,8 @@ export function HitlApprovalCard({
   }, [onReject, isSubmitting]);
 
   const riskySkus = summary.displayedSkus.filter((s) => s.status !== "SEHAT");
+  const accSku = summary.displayedSkus.find((s) => s.sku === "ACC-JPT-01");
+  const fshSku = summary.displayedSkus.find((s) => s.sku === "FSH-BLS-02");
   const riskBeforeSum = riskySkus.reduce((acc, s) => acc + s.monthlyProfitBaseline, 0);
   const ytdLabel = formatCompactJuta(summary.ytdRevenue);
   const pmkBefore = summary.isBadan ? "WP Badan 0,5%" : "Terpotong 0,5%";
@@ -170,16 +172,16 @@ export function HitlApprovalCard({
                     <tr>
                       <td className="px-4 py-3">
                         <div className="font-semibold text-[#0F172A]">
-                          <span className="font-data font-semibold">ACC-JPT-01</span> • Jepit Rambut
-                          Mutiara
+                          <span className="font-data font-semibold">ACC-JPT-01</span> •{" "}
+                          {accSku?.name ?? "Jepit Rambut Mutiara Korean Style"}
                         </div>
                         <div className="text-[11px] text-[#526075] mt-0.5">
                           {accProposal?.rationale ||
-                            `Bundle 2-Pack ${formatRupiah(params.accBundlePrice)}, stop Growth Xtra`}
+                            `Bundle 2-Pack ${formatRupiah(params.accBundlePrice)}, stop Promo Xtra`}
                         </div>
                       </td>
                       <td className="px-4 py-3 text-right font-semibold text-[#DC2626] whitespace-nowrap">
-                        -Rp189.438
+                        {formatRupiah(accSku?.monthlyProfitBaseline ?? -315_945)}
                       </td>
                       <td className="px-4 py-3 text-right font-bold text-[#15803D] whitespace-nowrap">
                         {formatRupiah(summary.accProfitEst, true)} / bln
@@ -188,7 +190,8 @@ export function HitlApprovalCard({
                     <tr>
                       <td className="px-4 py-3">
                         <div className="font-semibold text-[#0F172A]">
-                          <span className="font-data font-semibold">FSH-BLS-02</span> • Blouse Linen Casual
+                          <span className="font-data font-semibold">FSH-BLS-02</span> •{" "}
+                          {fshSku?.name ?? "Blouse Katun Lengan Puff"}
                         </div>
                         <div className="text-[11px] text-[#526075] mt-0.5">
                           {fshProposal?.rationale ||
@@ -196,7 +199,7 @@ export function HitlApprovalCard({
                         </div>
                       </td>
                       <td className="px-4 py-3 text-right font-medium text-[#475569] whitespace-nowrap">
-                        Rp531.340
+                        {formatRupiah(fshSku?.monthlyProfitBaseline ?? 272_868)}
                       </td>
                       <td className="px-4 py-3 text-right font-bold text-[#15803D] whitespace-nowrap">
                         {formatRupiah(summary.fshProfitEst)} / bln
