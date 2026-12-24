@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Check, Minus, X } from "lucide-react";
+import { Check, Loader2, Minus, X } from "lucide-react";
 import {
   formatCompactJuta,
   formatRupiah,
@@ -15,9 +15,10 @@ interface HitlApprovalCardProps {
   profile: StoreProfile;
   params: EditableHitlParams;
   isEditedManually: boolean;
+  submittingAction?: "approving" | "rejecting" | null;
   onUpdateParams: (next: EditableHitlParams) => void;
-  onApprove: () => void;
-  onReject: () => void;
+  onApprove: () => void | Promise<void>;
+  onReject: () => void | Promise<void>;
 }
 
 export function HitlApprovalCard({
@@ -25,19 +26,21 @@ export function HitlApprovalCard({
   profile,
   params,
   isEditedManually,
+  submittingAction = null,
   onUpdateParams,
   onApprove,
   onReject,
 }: HitlApprovalCardProps) {
   const [editing, setEditing] = useState(false);
+  const isSubmitting = submittingAction !== null;
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onReject();
+      if (e.key === "Escape" && !isSubmitting) onReject();
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [onReject]);
+  }, [onReject, isSubmitting]);
 
   const riskySkus = summary.displayedSkus.filter((s) => s.status !== "SEHAT");
   const riskBeforeSum = riskySkus.reduce((acc, s) => acc + s.monthlyProfitBaseline, 0);
@@ -59,31 +62,32 @@ export function HitlApprovalCard({
       aria-modal="true"
       aria-labelledby="hitl-modal-title"
       onClick={(e) => {
-        if (e.target === e.currentTarget) onReject();
+        if (e.target === e.currentTarget && !isSubmitting) onReject();
       }}
-      className="fixed inset-0 z-50 bg-[#0F172A]/40 backdrop-blur-[2px] flex items-center justify-center p-4 overflow-y-auto anim-card-in"
+      className="fixed inset-0 z-50 bg-[#0F172A]/40 backdrop-blur-[2px] flex items-center justify-center p-3 sm:p-4 overflow-y-auto anim-card-in"
     >
-      <div className="w-full max-w-[720px] max-h-[calc(100vh-2rem)] bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_24px_56px_rgba(15,23,42,0.18)] overflow-hidden flex flex-col my-auto">
+      <div className="w-full max-w-[720px] max-h-[calc(100vh-1.5rem)] sm:max-h-[calc(100vh-2rem)] bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_24px_56px_rgba(15,23,42,0.18)] overflow-hidden flex flex-col my-auto">
         {/* Clean White Header */}
-        <div className="bg-white border-b border-[#E2E8F0] px-6 py-3.5 shrink-0 flex items-center justify-between gap-4">
+        <div className="bg-white border-b border-[#E2E8F0] px-4 sm:px-6 py-3.5 shrink-0 flex items-center justify-between gap-4">
           <h2
             id="hitl-modal-title"
-            className="text-[17px] font-bold tracking-tight text-[#0F172A]"
+            className="text-[16px] sm:text-[17px] font-bold tracking-tight text-[#0F172A]"
           >
             Persetujuan Bundel Penyelamatan Margin
           </h2>
           <button
             type="button"
             onClick={onReject}
+            disabled={isSubmitting}
             aria-label="Tutup modal"
-            className="w-8 h-8 rounded-lg text-[#526075] hover:text-[#0F172A] hover:bg-[#F1F5F9] flex items-center justify-center cursor-pointer transition-colors"
+            className="w-8 h-8 rounded-lg text-[#526075] hover:text-[#0F172A] hover:bg-[#F1F5F9] disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center cursor-pointer transition-colors"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Scrollable Body */}
-        <div className="p-5 sm:p-6 space-y-4 overflow-y-auto flex-1">
+        <div className="p-4 sm:p-6 space-y-4 overflow-y-auto flex-1">
           {/* Hero Impact Strip */}
           <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-5 py-4 flex flex-wrap items-center justify-between gap-4">
             <div>
@@ -256,6 +260,7 @@ export function HitlApprovalCard({
                     <span className="text-xs font-semibold text-[#526075]">Rp</span>
                     <input
                       type="number"
+                      disabled={isSubmitting}
                       value={params.accBundlePrice}
                       onChange={(e) =>
                         onUpdateParams({
@@ -263,7 +268,7 @@ export function HitlApprovalCard({
                           accBundlePrice: Number(e.target.value) || 0,
                         })
                       }
-                      className="w-full text-sm font-semibold text-[#0F172A] tabular-nums focus:outline-none"
+                      className="w-full text-sm font-semibold text-[#0F172A] tabular-nums focus:outline-none disabled:opacity-60"
                     />
                   </div>
                 </label>
@@ -276,6 +281,7 @@ export function HitlApprovalCard({
                     <span className="text-xs font-semibold text-[#526075]">Rp</span>
                     <input
                       type="number"
+                      disabled={isSubmitting}
                       value={params.fshReprice}
                       onChange={(e) =>
                         onUpdateParams({
@@ -283,7 +289,7 @@ export function HitlApprovalCard({
                           fshReprice: Number(e.target.value) || 0,
                         })
                       }
-                      className="w-full text-sm font-semibold text-[#0F172A] tabular-nums focus:outline-none"
+                      className="w-full text-sm font-semibold text-[#0F172A] tabular-nums focus:outline-none disabled:opacity-60"
                     />
                   </div>
                 </label>
@@ -293,29 +299,44 @@ export function HitlApprovalCard({
         </div>
 
         {/* Calm Assertive Footer */}
-        <div className="bg-[#F8FAFC] border-t border-[#E2E8F0] px-6 py-3.5 shrink-0 flex flex-wrap items-center justify-between gap-3">
+        <div className="bg-[#F8FAFC] border-t border-[#E2E8F0] px-4 sm:px-6 py-3.5 shrink-0 flex flex-wrap items-center justify-between gap-2.5">
           <button
             type="button"
             onClick={onReject}
-            className="h-9 px-3 rounded-lg text-xs font-semibold text-[#526075] hover:text-[#DC2626] hover:bg-[#FEF2F2] transition-colors cursor-pointer"
+            disabled={isSubmitting}
+            className="h-9 px-3 rounded-lg text-xs font-semibold text-[#526075] hover:text-[#DC2626] hover:bg-[#FEF2F2] disabled:opacity-50 disabled:cursor-not-allowed transition-colors inline-flex items-center gap-1.5 cursor-pointer"
           >
-            Tolak (Nol Perubahan)
+            {submittingAction === "rejecting" && (
+              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+            )}
+            <span>
+              {submittingAction === "rejecting" ? "Membatalkan..." : "Tolak (Nol Perubahan)"}
+            </span>
           </button>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2 sm:gap-2.5">
             <button
               type="button"
+              disabled={isSubmitting}
               onClick={() => setEditing((v) => !v)}
-              className="h-9 px-4 rounded-lg bg-white hover:bg-[#F1F5F9] border border-[#CBD5E1] text-xs font-semibold text-[#334155] transition-colors cursor-pointer"
+              className="h-9 px-3.5 sm:px-4 rounded-lg bg-white hover:bg-[#F1F5F9] border border-[#CBD5E1] text-xs font-semibold text-[#334155] disabled:opacity-50 disabled:cursor-not-allowed transition-colors cursor-pointer"
             >
               {editing ? "Tutup Edit" : "Edit Parameter"}
             </button>
             <button
               type="button"
+              disabled={isSubmitting}
               onClick={onApprove}
-              className="h-9 px-5 rounded-lg bg-[#0F172A] hover:bg-[#1E293B] text-white text-xs font-semibold transition-colors cursor-pointer"
+              className="h-9 px-4 sm:px-5 rounded-lg bg-[#0F172A] hover:bg-[#1E293B] text-white text-xs font-semibold disabled:opacity-70 disabled:cursor-not-allowed transition-colors inline-flex items-center gap-1.5 cursor-pointer"
             >
-              Setujui &amp; Eksekusi
+              {submittingAction === "approving" && (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              )}
+              <span>
+                {submittingAction === "approving"
+                  ? "Menyimpan..."
+                  : "Setujui & Eksekusi"}
+              </span>
             </button>
           </div>
         </div>

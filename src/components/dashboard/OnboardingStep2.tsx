@@ -49,17 +49,19 @@ export function OnboardingStep2({
       const parsed = parseCsvToSkus(text);
       if (parsed.length === 0) {
         setUploadStatus(`File "${file.name}" tidak memiliki baris CSV SKU yang valid.`);
-        toast.error(`File "${file.name}" tidak memiliki baris CSV SKU yang valid.`);
+        toast.error(`File "${file.name}" tidak memiliki baris CSV SKU yang valid.`, {
+          position: "top-right",
+        });
         return;
       }
       onUpdateSkus(parsed);
       const msg = `"${file.name}" (${parsed.length} SKU) diparse lokal di memori • Tabel & Dashboard disinkronkan.`;
       setUploadStatus(msg);
-      toast.success(msg);
+      toast.success(msg, { position: "top-right" });
     };
     reader.onerror = () => {
       setUploadStatus(`Gagal membaca file "${file.name}".`);
-      toast.error(`Gagal membaca file "${file.name}".`);
+      toast.error(`Gagal membaca file "${file.name}".`, { position: "top-right" });
     };
     reader.readAsText(file, "utf-8");
   };
@@ -105,7 +107,7 @@ export function OnboardingStep2({
     };
     onUpdateSkus([...skus, added]);
     setShowAddForm(false);
-    toast.success(`SKU ${added.sku} ditambahkan ke daftar audit.`);
+    toast.success(`SKU ${added.sku} ditambahkan ke daftar audit.`, { position: "top-right" });
     setNewSku({
       sku: "",
       name: "",
