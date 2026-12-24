@@ -1,0 +1,236 @@
+{
+  "store_profile": {
+    "demo-cantika": {
+      "storeName": "Toko Cantika Lokal",
+      "ownerName": "Cantika Putri Maharani",
+      "nikNpwp16": "3374010000000001",
+      "address": "Jl. Pandanaran No. 128, Kel. Pekunden, Kec. Semarang Tengah",
+      "city": "Kota Semarang",
+      "taxpayerType": "OP",
+      "hasNib": true,
+      "businessScale": "MIKRO",
+      "allProductsLocal": true,
+      "hasExcludedCategory": false,
+      "sapaUmkmStatus": "NOT_REGISTERED",
+      "pph22ExemptSubmitted": false,
+      "ytdRevenueJanNov": 342500000
+    }
+  },
+  "skus": {
+    "ACC-JPT-01": {
+      "sku": "ACC-JPT-01",
+      "name": "Jepit Rambut Mutiara Korean Style",
+      "category": "Aksesoris Rambut",
+      "origin": "local",
+      "channel": "TikTok Shop",
+      "price": 25000,
+      "hpp": 14000,
+      "packaging": 2000,
+      "monthlyOrders": 280,
+      "returnRate": 0.15,
+      "platformCommPct": 0.0925,
+      "dynamicCommPct": 0.05,
+      "promoXtraPct": 0.04,
+      "affiliatePct": 0.05,
+      "pph22Pct": 0.005,
+      "orderProcFee": 1250,
+      "logisticsFee": 800,
+      "returnShipPenalty": 10000,
+      "damagedReturnRatio": 0.09,
+      "isBundled": false,
+      "promoActive": true
+    },
+    "FSH-BLS-02": {
+      "sku": "FSH-BLS-02",
+      "name": "Blouse Katun Lengan Puff",
+      "category": "Fashion Wanita",
+      "origin": "local",
+      "channel": "TikTok Shop",
+      "price": 99000,
+      "hpp": 61000,
+      "packaging": 3000,
+      "monthlyOrders": 136,
+      "returnRate": 0.1765,
+      "platformCommPct": 0.0925,
+      "dynamicCommPct": 0.05,
+      "promoXtraPct": 0.04,
+      "affiliatePct": 0.05,
+      "pph22Pct": 0.005,
+      "orderProcFee": 1250,
+      "logisticsFee": 2400,
+      "returnShipPenalty": 10000,
+      "damagedReturnRatio": 0.2,
+      "isBundled": false,
+      "promoActive": true
+    },
+    "ACC-TTB-04": {
+      "sku": "ACC-TTB-04",
+      "name": "Tote Bag Kanvas Lokal",
+      "category": "Tas & Aksesoris",
+      "origin": "local",
+      "channel": "Shopee",
+      "price": 65000,
+      "hpp": 39000,
+      "packaging": 2850,
+      "monthlyOrders": 123,
+      "returnRate": 0.0407,
+      "platformCommPct": 0.08,
+      "dynamicCommPct": 0,
+      "promoXtraPct": 0.045,
+      "affiliatePct": 0.03,
+      "pph22Pct": 0.005,
+      "orderProcFee": 1250,
+      "logisticsFee": 0,
+      "returnShipPenalty": 5000,
+      "damagedReturnRatio": 0.1,
+      "isBundled": false,
+      "promoActive": true
+    },
+    "FSH-BTK-03": {
+      "sku": "FSH-BTK-03",
+      "name": "Tunik Batik Print Pekalongan",
+      "category": "Fashion Wanita",
+      "origin": "local",
+      "channel": "Shopee",
+      "price": 125000,
+      "hpp": 65000,
+      "packaging": 3000,
+      "monthlyOrders": 100,
+      "returnRate": 0.08,
+      "platformCommPct": 0.0825,
+      "dynamicCommPct": 0,
+      "promoXtraPct": 0.045,
+      "affiliatePct": 0.03,
+      "pph22Pct": 0.005,
+      "orderProcFee": 1250,
+      "logisticsFee": 0,
+      "returnShipPenalty": 5000,
+      "damagedReturnRatio": 0.15,
+      "isBundled": false,
+      "promoActive": true
+    },
+    "FSH-RYN-05": {
+      "sku": "FSH-RYN-05",
+      "name": "Blouse Rayon Viscose Premium",
+      "category": "Fashion Wanita",
+      "origin": "local",
+      "channel": "Shopee",
+      "price": 155000,
+      "hpp": 86000,
+      "packaging": 2800,
+      "monthlyOrders": 100,
+      "returnRate": 0.06,
+      "platformCommPct": 0.0825,
+      "dynamicCommPct": 0,
+      "promoXtraPct": 0.045,
+      "affiliatePct": 0.03,
+      "pph22Pct": 0.005,
+      "orderProcFee": 1250,
+      "logisticsFee": 0,
+      "returnShipPenalty": 5000,
+      "damagedReturnRatio": 0.1,
+      "isBundled": false,
+      "promoActive": true
+    }
+  },
+  "settlement_batches": {
+    "BATCH-DEC-2026-TT": {
+      "batchId": "BATCH-DEC-2026-TT",
+      "period": "2026-12",
+      "channel": "TikTok Shop",
+      "skuBreakdowns": [
+        {
+          "sku": "ACC-JPT-01",
+          "expectedPayout": 4343500,
+          "actualPayout": 4208500,
+          "discrepancyAmount": 135000,
+          "discrepancyReason": "Penalti ongkir retur ganda pada pesanan COD & selisih pembulatan komisi dinamis"
+        },
+        {
+          "sku": "FSH-BLS-02",
+          "expectedPayout": 9529900,
+          "actualPayout": 9379900,
+          "discrepancyAmount": 150000,
+          "discrepancyReason": "Selisih potongan biaya layanan logistik & subsidi voucher platform belum kembali"
+        }
+      ],
+      "totalDiscrepancy": 285000,
+      "claimStatus": "OPEN"
+    },
+    "BATCH-DEC-2026-SP": {
+      "batchId": "BATCH-DEC-2026-SP",
+      "period": "2026-12",
+      "channel": "Shopee",
+      "skuBreakdowns": [
+        {
+          "sku": "ACC-TTB-04",
+          "expectedPayout": 6537050,
+          "actualPayout": 6472050,
+          "discrepancyAmount": 65000,
+          "discrepancyReason": "Kelebihan potong biaya Promo Xtra pada pesanan di luar kampanye"
+        },
+        {
+          "sku": "FSH-BTK-03",
+          "expectedPayout": 10303750,
+          "actualPayout": 10178750,
+          "discrepancyAmount": 125000,
+          "discrepancyReason": "Selisih berat volumetrik ekspedisi & klaim retur tertunda"
+        },
+        {
+          "sku": "FSH-RYN-05",
+          "expectedPayout": 12826250,
+          "actualPayout": 12701250,
+          "discrepancyAmount": 125000,
+          "discrepancyReason": "Pengembalian biaya layanan pesanan batal otomatis belum masuk saldo escrow"
+        }
+      ],
+      "totalDiscrepancy": 315000,
+      "claimStatus": "OPEN"
+    }
+  },
+  "tax_compliance_ledger": {
+    "DEC-2026-TAX": {
+      "period": "2026-12",
+      "gmvSuccessMonthly": 56459000,
+      "ytdTotalRevenue": 398959000,
+      "remainingThreshold500M": 101041000,
+      "pph22DeductedMonthly": 282295,
+      "negativeCreditNoteTotal": -28405,
+      "returnCreditItems": [
+        {
+          "sku": "ACC-JPT-01",
+          "returnedOrders": 42,
+          "creditAmount": -5250
+        },
+        {
+          "sku": "FSH-BLS-02",
+          "returnedOrders": 24,
+          "creditAmount": -11880
+        },
+        {
+          "sku": "ACC-TTB-04",
+          "returnedOrders": 5,
+          "creditAmount": -1625
+        },
+        {
+          "sku": "FSH-BTK-03",
+          "returnedOrders": 8,
+          "creditAmount": -5000
+        },
+        {
+          "sku": "FSH-RYN-05",
+          "returnedOrders": 6,
+          "creditAmount": -4650
+        }
+      ],
+      "suratPernyataanStatus": "NOT_SUBMITTED",
+      "sapaEligibility": {
+        "eligible": true,
+        "estimatedMonthlySaving": 2421260,
+        "nextFridayCutoff": "2026-12-25"
+      }
+    }
+  },
+  "agent_actions": {},
+  "audit_trails": {}
+}
