@@ -11,6 +11,11 @@ export interface AgentTool<
   mode: ToolMode;
   declaration: Interactions.Function;
   handler?(args: TArgs): Promise<TResult> | TResult;
+  /** Hook opsional untuk menormalisasi argumen mentah LLM (mis. typo nama key) sebelum diproses. */
+  normalizeArgs?(
+    rawArgs: Record<string, unknown>,
+    gatheredResults: GatheredToolResult[],
+  ): Record<string, unknown>;
 }
 
 /** Catatan langkah eksekusi agen untuk visibilitas trace dan audit. */
@@ -45,6 +50,8 @@ export interface RunAgentInput {
   phase2SystemInstruction?: string;
   maxPhase1Turns?: number;
   apiKey?: string;
+  /** Simulasi error 429 RESOURCE_EXHAUSTED pada model utama Fase 2 untuk uji jalur fallback tanpa menghabiskan kuota. */
+  simulateRateLimit?: boolean;
 }
 
 /** Hasil saat agen berhenti pada gerbang HITL menunggu keputusan manusia. */
@@ -53,6 +60,7 @@ export interface AgentAwaitingApprovalResult {
   interactionId: string;
   callId: string;
   modelUsed: string;
+  fallbackUsed?: boolean;
   toolName: string;
   proposedArgs: Record<string, unknown>;
   traceSteps: TraceStep[];
@@ -64,6 +72,7 @@ export interface AgentCompletedResult {
   status: "completed";
   interactionId: string;
   modelUsed: string;
+  fallbackUsed?: boolean;
   finalText: string;
   traceSteps: TraceStep[];
   gatheredResults: GatheredToolResult[];
@@ -89,6 +98,8 @@ export interface ResumeAgentInput {
   phase2SystemInstruction?: string;
   traceSteps?: TraceStep[];
   apiKey?: string;
+  /** Simulasi error 429 RESOURCE_EXHAUSTED pada tahap resume untuk uji fallback deterministik. */
+  simulateRateLimit?: boolean;
 }
 
 /** Kontrak hasil eksekusi resumeAgent. */
@@ -96,6 +107,7 @@ export interface ResumeAgentResult {
   status: "completed" | "awaiting_approval";
   interactionId: string;
   modelUsed: string;
+  fallbackUsed?: boolean;
   finalText: string;
   traceSteps: TraceStep[];
   callId?: string;
