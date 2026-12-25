@@ -22,41 +22,41 @@ interface WaterfallStage {
 const DEFAULT_WATERFALL_STAGES: WaterfallStage[] = [
   {
     id: "baseline",
-    label: "Baseline Des",
+    label: "Laba Awal",
     displayValue: "Rp8,01 Jt",
     amount: 8.01,
     tooltipMain: "Rp8,01 Jt laba awal",
-    tooltipMetric: "5 SKU aktif",
-    tooltipDelta: "1 SKU rugi",
+    tooltipMetric: "5 produk aktif",
+    tooltipDelta: "1 produk rugi",
     deltaPositive: false,
   },
   {
     id: "bundle-tax",
-    label: "+ Bundle & Tax",
+    label: "+ Harga & Pajak",
     displayValue: "Rp10,62 Jt",
     amount: 10.62,
-    tooltipMain: "Rp10,62 Jt progresif",
-    tooltipMetric: "Lift: +Rp2,61 Jt",
+    tooltipMain: "Rp10,62 Jt",
+    tooltipMetric: "Naik: +Rp2,61 Jt",
     tooltipDelta: "+32,5%",
     deltaPositive: true,
   },
   {
     id: "sapa",
-    label: "+ SAPA 50%",
+    label: "+ Diskon Admin",
     displayValue: "Rp12,83 Jt",
     amount: 12.83,
-    tooltipMain: "Rp12,83 Jt sesudah SAPA",
-    tooltipMetric: "Hemat Lapis 1: +Rp2,21 Jt",
+    tooltipMain: "Rp12,83 Jt",
+    tooltipMetric: "Hemat admin: +Rp2,21 Jt",
     tooltipDelta: "+20,9%",
     deltaPositive: true,
   },
   {
     id: "optimal",
-    label: "Laba Optimal",
+    label: "Target Laba",
     displayValue: "Rp12,83 Jt",
     amount: 12.83,
-    tooltipMain: "Rp12,83 Jt optimal",
-    tooltipMetric: "Lift: +Rp4,82 Jt",
+    tooltipMain: "Rp12,83 Jt target",
+    tooltipMetric: "Naik: +Rp4,82 Jt",
     tooltipDelta: "+60,2%",
     deltaPositive: true,
   },
@@ -78,17 +78,17 @@ export function ProfitWaterfallChart({
     ? [
         {
           id: "baseline",
-          label: "Baseline Des",
+          label: "Laba Awal",
           displayValue: formatCompactJuta(summary.baselineProfit),
           amount: Math.max(0, summary.baselineProfit / 1_000_000),
           tooltipMain: `${formatCompactJuta(summary.baselineProfit)} laba awal`,
-          tooltipMetric: `${summary.displayedSkus.length} SKU aktif`,
-          tooltipDelta: `${summary.displayedSkus.filter((s) => s.status === "RUGI").length} SKU rugi`,
+          tooltipMetric: `${summary.displayedSkus.length} produk aktif`,
+          tooltipDelta: `${summary.displayedSkus.filter((s) => s.status === "RUGI").length} produk rugi`,
           deltaPositive: false,
         },
         {
           id: "bundle-tax",
-          label: "+ Bundle & Tax",
+          label: "+ Harga & Pajak",
           displayValue: formatCompactJuta(
             summary.baselineProfit + summary.bundleAndTaxGain
           ),
@@ -98,8 +98,8 @@ export function ProfitWaterfallChart({
           ),
           tooltipMain: `${formatCompactJuta(
             summary.baselineProfit + summary.bundleAndTaxGain
-          )} progresif`,
-          tooltipMetric: `Lift: +${formatCompactJuta(summary.bundleAndTaxGain)}`,
+          )}`,
+          tooltipMetric: `Naik: +${formatCompactJuta(summary.bundleAndTaxGain)}`,
           tooltipDelta: `+${
             summary.baselineProfit > 0
               ? ((summary.bundleAndTaxGain / summary.baselineProfit) * 100)
@@ -111,23 +111,23 @@ export function ProfitWaterfallChart({
         },
         {
           id: "sapa",
-          label: "+ SAPA 50%",
+          label: "+ Diskon Admin",
           displayValue: formatCompactJuta(summary.optimalProfit),
           amount: Math.max(0, summary.optimalProfit / 1_000_000),
-          tooltipMain: `${formatCompactJuta(summary.optimalProfit)} sesudah SAPA`,
+          tooltipMain: `${formatCompactJuta(summary.optimalProfit)}`,
           tooltipMetric: summary.sapaEligible
-            ? `Hemat Lapis 1: +${formatCompactJuta(summary.sapaSaving)}`
-            : "Non-SAPA (+Rp0)",
+            ? `Hemat admin: +${formatCompactJuta(summary.sapaSaving)}`
+            : "Tanpa diskon (+Rp0)",
           tooltipDelta: `+${summary.liftPctStr}% total`,
           deltaPositive: true,
         },
         {
           id: "optimal",
-          label: "Laba Optimal",
+          label: "Target Laba",
           displayValue: formatCompactJuta(summary.optimalProfit),
           amount: Math.max(0, summary.optimalProfit / 1_000_000),
-          tooltipMain: `${formatCompactJuta(summary.optimalProfit)} optimal`,
-          tooltipMetric: `Lift: +${formatCompactJuta(summary.lift)}`,
+          tooltipMain: `${formatCompactJuta(summary.optimalProfit)} target`,
+          tooltipMetric: `Naik: +${formatCompactJuta(summary.lift)}`,
           tooltipDelta: `+${summary.liftPctStr}%`,
           deltaPositive: true,
         },
