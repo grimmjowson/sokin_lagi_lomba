@@ -231,8 +231,8 @@ export function DashboardShell() {
     setHitlParams({ ...DEMO_DASHBOARD_DATA.defaultHitlParams });
     setActiveNav("overview");
     setScreen("dashboard-idle");
-    toast.success("Mode Demo 1-Klik aktif", {
-      description: `Dataset sintetis ${DEMO_DASHBOARD_DATA.storeProfile.storeName} (baseline ${formatCompactJuta(DEMO_DASHBOARD_DATA.summary.baselineMonthlyProfit)}) dimuat.`,
+    toast.success("Mode Demo aktif", {
+      description: `Data contoh ${DEMO_DASHBOARD_DATA.storeProfile.storeName} siap dijelajahi.`,
     });
   };
 
@@ -256,7 +256,7 @@ export function DashboardShell() {
     setHitlParams({ ...DEMO_DASHBOARD_DATA.defaultHitlParams });
     setActiveNav("overview");
     setScreen("dashboard-idle");
-    toast.info("Data demo dikembalikan ke kondisi awal (Baseline)");
+    toast.info("Data demo direset ke kondisi awal");
   };
 
   const handleRunAudit = async () => {
@@ -313,8 +313,8 @@ export function DashboardShell() {
         if (res.status === "completed") {
           setResumeFinalText(res.finalText ?? null);
           setScreen("dashboard-idle");
-          toast.info("Audit agen selesai", {
-            description: "Ringkasan audit tersedia pada panel Overview.",
+          toast.info("Audit selesai", {
+            description: "Ringkasan hasil audit sudah tampil di halaman Ringkasan.",
           });
           return;
         }
@@ -322,8 +322,12 @@ export function DashboardShell() {
         setActiveAgentRun({ source: "local" });
       }
 
-      toast.warning("Agen berhenti di Gerbang HITL", {
-        description: "Klik 'Buka Kartu Persetujuan HITL' untuk meninjau & menyetujui bundel.",
+      toast.warning("Audit selesai, siap ditinjau", {
+        description: "Cek saran perbaikan harga & klaim escrow sebelum diterapkan.",
+        action: {
+          label: "Tinjau",
+          onClick: () => openHitlModal(),
+        },
       });
     } finally {
       auditInFlightRef.current = false;
@@ -391,9 +395,9 @@ export function DashboardShell() {
       setAuditLogs((prev) => [resolvedLog, ...prev]);
       setScreen("dashboard-executed");
       startHeroCountUp(preExec.baselineProfit, preExec.optimalProfit);
-      toast.success(
-        `Bundel penyelamatan diterapkan • Laba naik ke ${formatCompactIdr(preExec.optimalProfit)}/bln`
-      );
+      toast.success("Perubahan diterapkan", {
+        description: `Estimasi laba bersih naik ke ${formatCompactIdr(preExec.optimalProfit)}/bln.`,
+      });
     } finally {
       setSubmittingAction(null);
     }
@@ -452,7 +456,9 @@ export function DashboardShell() {
       setHitlParams(defaultParams);
       setAuditLogs((prev) => [resolvedLog, ...prev]);
       setScreen("dashboard-idle");
-      toast.info("Ditolak (REJECTED) • Nol perubahan pada database SKU & Escrow");
+      toast.info("Saran ditolak", {
+        description: "Tidak ada perubahan pada data produk toko Anda.",
+      });
     } finally {
       setSubmittingAction(null);
     }
@@ -460,8 +466,8 @@ export function DashboardShell() {
 
   const handleDownloadPdf = async () => {
     if (!isExecuted) {
-      toast.warning("Unduhan PDF PMK 37/2025 terkunci", {
-        description: "Setujui Kartu Persetujuan HITL terlebih dahulu untuk membuka PDF A4.",
+      toast.warning("Surat PDF belum terbuka", {
+        description: "Setujui hasil audit terlebih dahulu untuk mengunduh surat.",
       });
       return;
     }
@@ -472,8 +478,13 @@ export function DashboardShell() {
     });
     toast.success(
       isBadan
-        ? "Surat Pernyataan diunduh (Catatan: WP Badan tetap kena PPh 22 0,5%)"
-        : "Surat Pernyataan PMK 37/2025 (A4 • 9 Kolom) diunduh lokal"
+        ? "Surat Pernyataan berhasil diunduh"
+        : "Surat Bebas Pajak (PDF) berhasil diunduh",
+      {
+        description: isBadan
+          ? "Catatan: Usaha CV/PT tetap dikenakan potongan pajak 0,5%."
+          : "Siap diunggah ke Shopee, Tokopedia, atau TikTok Shop.",
+      }
     );
   };
 
@@ -481,7 +492,7 @@ export function DashboardShell() {
     const text = skus.map((s) => `${s.sku} - ${s.name} (${s.channel})`).join("\n");
     navigator.clipboard?.writeText(text).catch(() => {});
     setCopiedSapa(true);
-    toast.success("Daftar SKU SAPA UMKM berhasil disalin");
+    toast.success("Daftar produk diskon admin 50% disalin");
     setTimeout(() => setCopiedSapa(false), 2500);
   };
 
