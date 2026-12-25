@@ -211,7 +211,7 @@ export function EntryGate({ onEnterDemo, onStartOnboarding }: EntryGateProps) {
               {/* Floating Cluster 1 — Top-Left Sticky Audit Memo + Check Squircle (lg+) */}
               <div
                 aria-hidden="true"
-                className="hidden lg:block absolute top-10 left-7 xl:left-12 w-[205px] pointer-events-none select-none"
+                className="hidden lg:block absolute top-10 left-7 xl:left-12 w-[205px] pointer-events-none select-none anim-float-slow"
               >
                 <div className="relative">
                   <div className="absolute -bottom-7 -left-2 w-[148px] h-[126px] rounded-[16px] bg-white/[0.06] border border-white/10 rotate-[8deg]" />
@@ -233,7 +233,7 @@ export function EntryGate({ onEnterDemo, onStartOnboarding }: EntryGateProps) {
               {/* Floating Cluster 2 — Top-Right Tax Reminder Card + Clock Squircle (lg+) */}
               <div
                 aria-hidden="true"
-                className="hidden lg:block absolute top-10 right-7 xl:right-12 w-[230px] pointer-events-none select-none"
+                className="hidden lg:block absolute top-10 right-7 xl:right-12 w-[230px] pointer-events-none select-none anim-float-slow-alt"
               >
                 <div className="relative">
                   <div className="rounded-[16px] bg-[#FFFFFF] border border-[#E5E7E3] p-3.5 shadow-[0_20px_40px_rgba(0,0,0,0.34)] rotate-[5deg] space-y-2 text-[#111814]">
@@ -260,7 +260,7 @@ export function EntryGate({ onEnterDemo, onStartOnboarding }: EntryGateProps) {
               {/* Floating Cluster 3 — Bottom-Left Audit Produk Card (lg+) */}
               <div
                 aria-hidden="true"
-                className="hidden lg:block absolute bottom-6 left-7 xl:left-14 w-[240px] pointer-events-none select-none"
+                className="hidden lg:block absolute bottom-6 left-7 xl:left-14 w-[240px] pointer-events-none select-none anim-float-slow-alt"
               >
                 <div className="rounded-[16px] bg-[#FFFFFF] border border-[#E5E7E3] p-3.5 shadow-[0_20px_40px_rgba(0,0,0,0.34)] -rotate-[3deg] space-y-2.5 tabular-nums text-[#111814]">
                   <div className="text-xs font-semibold">Audit Produk</div>
@@ -300,7 +300,7 @@ export function EntryGate({ onEnterDemo, onStartOnboarding }: EntryGateProps) {
               {/* Floating Cluster 4 — Bottom-Right Marketplace Squircle Tiles (lg+) */}
               <div
                 aria-hidden="true"
-                className="hidden lg:block absolute bottom-6 right-7 xl:right-14 w-[240px] pointer-events-none select-none"
+                className="hidden lg:block absolute bottom-6 right-7 xl:right-14 w-[240px] pointer-events-none select-none anim-float-slow"
               >
                 <div className="rounded-[16px] bg-[#FFFFFF] border border-[#E5E7E3] p-3.5 shadow-[0_20px_40px_rgba(0,0,0,0.34)] rotate-[3deg] space-y-2.5 text-[#111814]">
                   <div className="text-xs font-semibold">Marketplace Didukung</div>
@@ -610,7 +610,10 @@ export function EntryGate({ onEnterDemo, onStartOnboarding }: EntryGateProps) {
             </div>
 
             {/* Interactive Feature Stage Card */}
-            <div className="rounded-[20px] bg-bg-surface border border-border-subtle p-6 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center shadow-[0_12px_36px_-18px_rgba(17,24,20,0.08)]">
+            <div
+              key={activeTab}
+              className="rounded-[20px] bg-bg-surface border border-border-subtle p-6 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center shadow-[0_12px_36px_-18px_rgba(17,24,20,0.08)] anim-panel-switch"
+            >
               <div className="lg:col-span-6 space-y-4">
                 <div className="text-xs font-semibold text-accent-primary-text">
                   {currentTab.eyebrow}
@@ -771,7 +774,7 @@ export function EntryGate({ onEnterDemo, onStartOnboarding }: EntryGateProps) {
                 return (
                   <div
                     key={step.num}
-                    className="rounded-[18px] bg-bg-surface border border-border-subtle p-6 space-y-3 shadow-[0_8px_24px_-16px_rgba(17,24,20,0.08)]"
+                    className="rounded-[18px] bg-bg-surface border border-border-subtle p-6 space-y-3 shadow-[0_8px_24px_-16px_rgba(17,24,20,0.08)] transition-all duration-200 hover:-translate-y-0.5 hover:border-border-strong hover:shadow-[0_14px_30px_-14px_rgba(17,24,20,0.12)]"
                   >
                     <div className="flex items-center justify-between">
                       <span className="w-10 h-10 rounded-[11px] bg-bg-canvas border border-border-subtle text-text-primary flex items-center justify-center">

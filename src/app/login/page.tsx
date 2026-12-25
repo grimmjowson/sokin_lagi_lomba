@@ -356,7 +356,7 @@ export default function LoginPage() {
               </>
             )}
 
-            <form onSubmit={handleSubmit} className="space-y-3.5">
+            <form key={mode} onSubmit={handleSubmit} className="space-y-3.5 anim-panel-switch">
               {mode === "register" && (
                 <div className="space-y-1.5">
                   <label htmlFor="auth-store" className="text-xs font-medium text-text-primary">

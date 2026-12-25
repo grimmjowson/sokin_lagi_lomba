@@ -187,6 +187,12 @@ export function DashboardShell() {
 
   useEffect(() => {
     if (typeof window !== "undefined") {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  }, [screen, activeNav]);
+
+  useEffect(() => {
+    if (typeof window !== "undefined") {
       const params = new URLSearchParams(window.location.search);
       if (params.get("demo") === "1") {
         setScreen("dashboard-idle");
@@ -1869,7 +1875,7 @@ export function DashboardShell() {
                           {overviewMenuOpen && (
                             <div
                               role="menu"
-                              className="absolute right-0 mt-1.5 w-52 rounded-[10px] border border-border-subtle bg-bg-surface shadow-[0_12px_30px_-8px_rgba(0,0,0,0.22)] py-1 z-30 text-xs"
+                              className="absolute right-0 mt-1.5 w-52 rounded-[10px] border border-border-subtle bg-bg-surface shadow-[0_12px_30px_-8px_rgba(0,0,0,0.22)] py-1 z-30 text-xs anim-dropdown-in"
                             >
                               <button
                                 type="button"
@@ -2824,7 +2830,7 @@ export function DashboardShell() {
       {/* In-Place Add Product Modal (No Page Navigation) */}
       {showAddProductModal && (
         <div
-          className="fixed inset-0 z-50 bg-black/55 backdrop-blur-[2px] flex items-center justify-center p-4 anim-card-in"
+          className="fixed inset-0 z-50 bg-black/55 backdrop-blur-[2px] flex items-center justify-center p-4 anim-backdrop-in"
           onClick={() => setShowAddProductModal(false)}
         >
           <div
@@ -2832,7 +2838,7 @@ export function DashboardShell() {
             aria-modal="true"
             aria-label="Tambah Produk Baru"
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-[540px] bg-bg-surface border border-border-subtle rounded-[16px] shadow-[0_24px_60px_-12px_rgba(0,0,0,0.35)] overflow-hidden"
+            className="w-full max-w-[540px] bg-bg-surface border border-border-subtle rounded-[16px] shadow-[0_24px_60px_-12px_rgba(0,0,0,0.35)] overflow-hidden anim-modal-in"
           >
             <div className="px-5 py-4 border-b border-border-subtle flex items-center justify-between gap-3">
               <div>
@@ -3085,7 +3091,7 @@ export function DashboardShell() {
 
         return (
           <div
-            className="fixed inset-0 z-50 bg-black/55 backdrop-blur-[2px] flex items-center justify-center p-4 anim-card-in"
+            className="fixed inset-0 z-50 bg-black/55 backdrop-blur-[2px] flex items-center justify-center p-4 anim-backdrop-in"
             onClick={() => setDetailSkuCode(null)}
           >
             <div
@@ -3093,7 +3099,7 @@ export function DashboardShell() {
               aria-modal="true"
               aria-label={`Rincian Produk ${sku.name}`}
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-[540px] bg-bg-surface border border-border-subtle rounded-[16px] shadow-[0_24px_60px_-12px_rgba(0,0,0,0.35)] overflow-hidden"
+              className="w-full max-w-[540px] bg-bg-surface border border-border-subtle rounded-[16px] shadow-[0_24px_60px_-12px_rgba(0,0,0,0.35)] overflow-hidden anim-modal-in"
             >
               {/* Header */}
               <div className="px-5 py-4 border-b border-border-subtle flex items-start justify-between gap-3">

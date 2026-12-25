@@ -76,9 +76,9 @@ export function HitlApprovalCard({
       onClick={(e) => {
         if (e.target === e.currentTarget && !isSubmitting) onDismiss();
       }}
-      className="fixed inset-0 z-50 bg-[#0F172A]/40 backdrop-blur-[2px] flex items-center justify-center p-3 sm:p-4 overflow-y-auto anim-card-in"
+      className="fixed inset-0 z-50 bg-[#0F172A]/45 backdrop-blur-[2px] flex items-center justify-center p-3 sm:p-4 overflow-y-auto anim-backdrop-in"
     >
-      <div className="w-full max-w-[720px] max-h-[calc(100vh-1.5rem)] sm:max-h-[calc(100vh-2rem)] bg-bg-surface rounded-[10px] border border-border-strong shadow-[0_24px_60px_rgba(0,0,0,0.45)] overflow-hidden flex flex-col my-auto">
+      <div className="w-full max-w-[720px] max-h-[calc(100vh-1.5rem)] sm:max-h-[calc(100vh-2rem)] bg-bg-surface rounded-[14px] border border-border-strong shadow-[0_24px_60px_rgba(0,0,0,0.45)] overflow-hidden flex flex-col my-auto anim-modal-in">
         {/* Clean Header */}
         <div className="bg-bg-surface border-b border-border-subtle px-4 sm:px-6 py-3.5 shrink-0 flex items-center justify-between gap-4">
           <h2
