@@ -1,7 +1,9 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import React, { useEffect, useRef, useState } from "react";
+import { onAuthStateChanged } from "firebase/auth";
 import {
   AlertCircle,
   AlertTriangle,
@@ -61,6 +63,7 @@ import {
   submitHitlDecisionRequest,
   type AgentRunProposal,
 } from "@/lib/api/kawalmarginClient";
+import { getClientAuth, logoutSession } from "@/lib/firebase/client";
 import { generatePmk37Pdf } from "@/lib/pdf/generatePmk37Pdf";
 import type { MarketplaceChannel, ScreenState, StoreProfile } from "@/types/schema";
 
@@ -165,6 +168,7 @@ export function DashboardShell() {
   const [activeAgentRun, setActiveAgentRun] = useState<ActiveAgentRunState | null>(null);
   const [resumeFinalText, setResumeFinalText] = useState<string | null>(null);
   const [fallbackModelUsed, setFallbackModelUsed] = useState<string | null>(null);
+  const [signedInEmail, setSignedInEmail] = useState<string | null>(null);
 
   const traceTimersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
   const auditInFlightRef = useRef(false);
@@ -182,7 +186,27 @@ export function DashboardShell() {
   };
 
   useEffect(() => {
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("demo") === "1") {
+        setScreen("dashboard-idle");
+      }
+    }
+    let unsub: (() => void) | undefined;
+    try {
+      const auth = getClientAuth();
+      unsub = onAuthStateChanged(auth, (user) => {
+        if (user && !user.isAnonymous && user.email) {
+          setSignedInEmail(user.email);
+        } else {
+          setSignedInEmail(null);
+        }
+      });
+    } catch {
+      // Firebase env vars not configured yet — stay in local demo mode cleanly
+    }
     return () => {
+      unsub?.();
       clearTraceTimers();
       cancelAnimationFrame(countUpRafRef.current);
       if (flashTimerRef.current) clearTimeout(flashTimerRef.current);
@@ -898,6 +922,33 @@ export function DashboardShell() {
             </div>
 
             <div className="space-y-0.5 pt-2 border-t border-border-subtle">
+              {signedInEmail ? (
+                <button
+                  type="button"
+                  onClick={async () => {
+                    try {
+                      await logoutSession();
+                      setSignedInEmail(null);
+                      toast.info("Anda telah keluar dari akun");
+                    } catch {
+                      toast.error("Gagal keluar dari sesi");
+                    }
+                  }}
+                  title={signedInEmail}
+                  className="w-full h-8 px-2.5 rounded-[8px] text-xs font-medium text-text-secondary hover:text-status-pink-text hover:bg-bg-surface/70 flex items-center justify-between gap-2 cursor-pointer transition-colors"
+                >
+                  <span className="truncate">{signedInEmail}</span>
+                  <span className="text-[11px] font-semibold shrink-0">Keluar</span>
+                </button>
+              ) : (
+                <Link
+                  href="/login"
+                  className="w-full h-8 px-2.5 rounded-[8px] text-xs font-medium text-accent-primary-text hover:bg-bg-surface/70 flex items-center gap-2 transition-colors"
+                >
+                  <Lock className="w-3.5 h-3.5" />
+                  <span>Masuk / Daftar Akun</span>
+                </Link>
+              )}
               <button
                 type="button"
                 onClick={handleResetDemo}
