@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import {
   ArrowRight,
@@ -181,10 +182,16 @@ export function EntryGate({ onEnterDemo, onStartOnboarding }: EntryGateProps) {
 
                 <div className="flex items-center gap-2 shrink-0">
                   <ThemeToggle variant="icon" />
+                  <Link
+                    href="/login"
+                    className="h-9 px-3.5 rounded-[10px] hover:bg-[#F2F3F0] text-xs font-semibold text-[#111814] inline-flex items-center transition-colors"
+                  >
+                    Masuk
+                  </Link>
                   <button
                     type="button"
                     onClick={onStartOnboarding}
-                    className="hidden sm:inline-flex h-9 px-3.5 rounded-[10px] bg-[#FFFFFF] hover:bg-[#F2F3F0] border border-[#D1D5D0] text-xs font-semibold text-[#111814] items-center transition-colors cursor-pointer"
+                    className="hidden md:inline-flex h-9 px-3.5 rounded-[10px] bg-[#FFFFFF] hover:bg-[#F2F3F0] border border-[#D1D5D0] text-xs font-semibold text-[#111814] items-center transition-colors cursor-pointer"
                   >
                     Audit Toko Saya
                   </button>
