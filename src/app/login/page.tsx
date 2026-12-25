@@ -188,10 +188,10 @@ export default function LoginPage() {
         <div className="w-full max-w-[940px] grid grid-cols-1 lg:grid-cols-12 rounded-[20px] border border-border-subtle bg-bg-surface shadow-[0_24px_60px_-24px_rgba(17,24,20,0.14)] overflow-hidden">
           {/* Left Column: Deep Forest Emerald Brand Panel (lg+) */}
           <div
-            className="hidden lg:flex lg:col-span-5 hero-dark-emerald p-8 flex-col justify-between gap-8 border-r border-[#1E3F2E]"
+            className="hidden lg:flex lg:col-span-5 bg-[#08150F] text-[#F4F5F2] p-8 flex-col justify-between gap-8 border-r border-[#1E3F2E]"
             style={{
               backgroundImage:
-                "radial-gradient(ellipse 80% 50% at 30% 0%, rgba(21, 128, 61, 0.32) 0%, rgba(12, 46, 31, 0) 70%), radial-gradient(rgba(255,255,255,0.06) 1px, transparent 1px)",
+                "radial-gradient(ellipse 80% 55% at 30% 0%, rgba(21, 128, 61, 0.36) 0%, rgba(14, 83, 56, 0.14) 52%, rgba(8, 21, 15, 0) 78%), radial-gradient(rgba(255,255,255,0.07) 1px, transparent 1px)",
               backgroundSize: "100% 100%, 18px 18px",
             }}
           >
