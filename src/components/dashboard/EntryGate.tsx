@@ -12,7 +12,6 @@ import {
   Lock,
   ShieldCheck,
   SlidersHorizontal,
-  Sparkles,
   TrendingUp,
   Wallet,
 } from "lucide-react";
@@ -213,7 +212,7 @@ export function EntryGate({ onEnterDemo, onStartOnboarding }: EntryGateProps) {
           <div className="px-5 sm:px-8 pt-10 sm:pt-14 pb-10 text-center max-w-[780px] mx-auto space-y-5">
             <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/15 text-[11.5px] font-semibold text-[#7DD3FC]">
               <Lock className="w-3.5 h-3.5 shrink-0" />
-              <span>100% Lokal di Browser • Tanpa Login • Khusus Seller Shopee &amp; TikTok Shop</span>
+              <span>100% lokal di browser, tanpa login — untuk Shopee, Tokopedia &amp; TikTok Shop</span>
             </div>
 
             <h1 className="font-display text-4xl sm:text-5xl lg:text-[60px] font-semibold tracking-[-0.035em] text-white leading-[1.04]">
@@ -221,8 +220,9 @@ export function EntryGate({ onEnterDemo, onStartOnboarding }: EntryGateProps) {
             </h1>
 
             <p className="text-sm sm:text-base text-[#94A3B8] max-w-[600px] mx-auto leading-relaxed">
-              Jualan ramai tapi uang nggak kumpul? Netto bantu temukan produk yang diam-diam rugi,
-              lacak selisih escrow, dan hemat pajak 0,5% serta diskon admin 50%.
+              Jualan ramai tapi uang nggak kumpul? Netto bantu temukan produk yang diam-diam rugi di
+              Shopee, Tokopedia &amp; TikTok Shop, lacak selisih escrow, dan hemat pajak 0,5% serta
+              diskon admin 50%.
             </p>
 
             <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
@@ -383,15 +383,12 @@ export function EntryGate({ onEnterDemo, onStartOnboarding }: EntryGateProps) {
            ================================================================ */}
         <section id="fitur" className="px-5 sm:px-8 lg:px-14 py-14 sm:py-16">
           <div className="text-center max-w-[660px] mx-auto space-y-3">
-            <div className="text-[11px] font-bold uppercase tracking-[0.14em] text-accent-primary-text">
-              UNTUK SELLER SHOPEE • UNTUK SELLER TIKTOK SHOP
-            </div>
             <h2 className="font-display text-3xl sm:text-[38px] font-semibold tracking-[-0.03em] text-text-primary leading-[1.1]">
               Lebih dari sekadar kalkulator margin
             </h2>
             <p className="text-sm text-text-secondary">
-              Pilih fitur di bawah untuk melihat bagaimana Netto menjaga setiap rupiah hasil jualan
-              Anda.
+              Dirancang khusus untuk seller Shopee, Tokopedia &amp; TikTok Shop — pilih fitur di
+              bawah untuk melihat cara kerja Netto.
             </p>
           </div>
 
@@ -411,10 +408,10 @@ export function EntryGate({ onEnterDemo, onStartOnboarding }: EntryGateProps) {
                     role="tab"
                     aria-selected={isActive}
                     onClick={() => setActiveTab(tab.id)}
-                    className={`h-9 px-4 sm:px-5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
+                    className={`h-9 px-4 sm:px-5 rounded-full text-xs font-bold transition-all cursor-pointer ${
                       isActive
-                        ? "bg-white text-[#0F172A] shadow-xs"
-                        : "text-[#94A3B8] hover:text-white"
+                        ? "bg-[#FFFFFF] dark:bg-[#38BDF8] text-[#06131F] shadow-xs"
+                        : "text-[#CBD5E1] hover:text-white"
                     }`}
                   >
                     {tab.label}
@@ -624,10 +621,6 @@ export function EntryGate({ onEnterDemo, onStartOnboarding }: EntryGateProps) {
         >
           {/* Top Half: Final CTA */}
           <div className="px-5 sm:px-8 pt-14 pb-12 text-center max-w-[680px] mx-auto space-y-5">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-[11px] font-semibold text-[#34D399]">
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>Wajib Persetujuan Pemilik • 100% Lokal</span>
-            </span>
             <h2 className="font-display text-3xl sm:text-[42px] font-semibold tracking-[-0.035em] text-white leading-[1.06]">
               Berhenti nebak untung-rugi. Cek kondisi toko Anda sekarang.
             </h2>
