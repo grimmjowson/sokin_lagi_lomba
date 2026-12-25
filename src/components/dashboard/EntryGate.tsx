@@ -160,29 +160,29 @@ export function EntryGate({ onEnterDemo, onStartOnboarding }: EntryGateProps) {
               "radial-gradient(ellipse 72% 55% at 50% 0%, rgba(14, 165, 217, 0.28) 0%, rgba(12, 58, 86, 0.22) 45%, rgba(8, 20, 32, 0) 78%)",
           }}
         >
-          {/* Floating Pill Navbar */}
+          {/* Floating Crisp White Bar Navbar (Drime Pattern) */}
           <div className="px-4 sm:px-8 pt-5 sm:pt-6">
-            <header className="max-w-[980px] mx-auto h-14 px-3 sm:px-4 rounded-full bg-white/95 dark:bg-[#111927]/95 backdrop-blur-md border border-border-subtle shadow-[0_10px_30px_rgba(0,0,0,0.22)] flex items-center justify-between gap-3">
-              <a href="#top" className="flex items-center gap-2 pl-1.5 shrink-0">
-                <div className="w-7 h-7 rounded-[9px] bg-accent-primary text-white flex items-center justify-center shrink-0">
+            <header className="max-w-[1120px] mx-auto h-14 sm:h-[60px] px-4 sm:px-5 rounded-[16px] bg-[#FFFFFF] border border-[#E2E8F0]/80 shadow-[0_12px_32px_rgba(0,0,0,0.22)] flex items-center justify-between gap-4">
+              <a href="#top" className="flex items-center gap-2 shrink-0">
+                <div className="w-7 h-7 rounded-[8px] bg-[#081420] text-[#38BDF8] flex items-center justify-center shrink-0">
                   <ShieldCheck className="w-4 h-4" />
                 </div>
-                <span className="font-display font-semibold text-[17px] tracking-[-0.03em] text-text-primary">
-                  Netto<span className="text-accent-primary">.</span>
+                <span className="font-display font-semibold text-[19px] tracking-[-0.03em] text-[#0F172A]">
+                  Netto<span className="text-[#0077B6]">.</span>
                 </span>
               </a>
 
               <nav
                 aria-label="Navigasi landing page"
-                className="hidden md:flex items-center gap-6 text-xs font-semibold text-text-secondary"
+                className="hidden md:flex items-center gap-7 text-[13px] font-medium text-[#334155]"
               >
-                <a href="#fitur" className="hover:text-text-primary transition-colors">
+                <a href="#fitur" className="hover:text-[#0F172A] transition-colors">
                   Fitur Utama
                 </a>
-                <a href="#keunggulan" className="hover:text-text-primary transition-colors">
+                <a href="#keunggulan" className="hover:text-[#0F172A] transition-colors">
                   Keunggulan
                 </a>
-                <a href="#faq" className="hover:text-text-primary transition-colors">
+                <a href="#faq" className="hover:text-[#0F172A] transition-colors">
                   FAQ
                 </a>
               </nav>
@@ -192,17 +192,16 @@ export function EntryGate({ onEnterDemo, onStartOnboarding }: EntryGateProps) {
                 <button
                   type="button"
                   onClick={onStartOnboarding}
-                  className="hidden sm:inline-flex h-8 px-3.5 rounded-full border border-border-strong text-xs font-semibold text-text-primary hover:bg-bg-subtle items-center transition-colors cursor-pointer"
+                  className="hidden sm:inline-flex h-9 px-4 rounded-[10px] bg-[#FFFFFF] hover:bg-[#F8FAFC] border border-[#CBD5E1] text-[13px] font-semibold text-[#0F172A] items-center transition-colors cursor-pointer"
                 >
                   Audit Toko Saya
                 </button>
                 <button
                   type="button"
                   onClick={onEnterDemo}
-                  className="h-8 px-4 rounded-full bg-accent-primary hover:bg-accent-primary-hover text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-all active:scale-[0.98] cursor-pointer"
+                  className="h-9 px-4 sm:px-5 rounded-[10px] bg-[#0077B6] hover:bg-[#0369A1] text-white text-[13px] font-semibold inline-flex items-center gap-1.5 transition-all active:scale-[0.98] cursor-pointer"
                 >
-                  <span>Coba Demo</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
+                  <span>Coba Demo Gratis</span>
                 </button>
               </div>
             </header>
