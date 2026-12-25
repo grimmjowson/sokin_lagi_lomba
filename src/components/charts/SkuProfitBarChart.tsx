@@ -35,7 +35,7 @@ export function SkuProfitBarChart({ skus, isSimulated }: SkuProfitBarChartProps)
   )[0];
 
   return (
-    <div className="bg-bg-surface rounded-[18px] border border-border-subtle p-5 shadow-[0_6px_24px_rgba(15,23,42,0.04)] flex flex-col justify-between">
+    <div className="bg-bg-surface rounded-[8px] border border-border-subtle p-5 flex flex-col justify-between">
       <div>
         <div className="flex flex-wrap items-start justify-between gap-2 mb-4">
           <div>

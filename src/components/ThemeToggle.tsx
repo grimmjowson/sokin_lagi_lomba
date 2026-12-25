@@ -27,10 +27,10 @@ export function ThemeToggle({ variant = "icon" }: ThemeToggleProps) {
         onClick={() => setTheme(nextTheme)}
         aria-label={label}
         title={label}
-        className="h-8 px-3 rounded-full bg-bg-subtle hover:bg-bg-sidebar-active border border-border-subtle text-xs font-semibold text-text-secondary hover:text-text-primary inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
+        className="h-8 px-2.5 rounded-[6px] bg-bg-subtle hover:bg-bg-surface border border-border-subtle text-xs font-medium text-text-secondary hover:text-text-primary inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
       >
         {isDark ? (
-          <Sun className="w-3.5 h-3.5 text-[#38BDF8]" />
+          <Sun className="w-3.5 h-3.5 text-text-primary" />
         ) : (
           <Moon className="w-3.5 h-3.5 text-text-secondary" />
         )}
@@ -45,12 +45,12 @@ export function ThemeToggle({ variant = "icon" }: ThemeToggleProps) {
       onClick={() => setTheme(nextTheme)}
       aria-label={label}
       title={label}
-      className="w-8 h-8 rounded-full bg-bg-subtle hover:bg-bg-sidebar-active border border-border-subtle/80 text-text-secondary hover:text-text-primary flex items-center justify-center cursor-pointer transition-colors shrink-0"
+      className="w-8 h-8 rounded-[6px] bg-bg-subtle hover:bg-bg-surface border border-border-subtle text-text-secondary hover:text-text-primary flex items-center justify-center cursor-pointer transition-colors shrink-0"
     >
       {isDark ? (
-        <Sun className="w-4 h-4 text-[#38BDF8]" />
+        <Sun className="w-3.5 h-3.5 text-text-primary" />
       ) : (
-        <Moon className="w-4 h-4" />
+        <Moon className="w-3.5 h-3.5" />
       )}
     </button>
   );

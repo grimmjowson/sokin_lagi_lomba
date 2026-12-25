@@ -78,7 +78,7 @@ export function HitlApprovalCard({
       }}
       className="fixed inset-0 z-50 bg-[#0F172A]/40 backdrop-blur-[2px] flex items-center justify-center p-3 sm:p-4 overflow-y-auto anim-card-in"
     >
-      <div className="w-full max-w-[720px] max-h-[calc(100vh-1.5rem)] sm:max-h-[calc(100vh-2rem)] bg-bg-surface rounded-2xl border border-border-subtle shadow-[0_24px_56px_rgba(0,0,0,0.28)] overflow-hidden flex flex-col my-auto">
+      <div className="w-full max-w-[720px] max-h-[calc(100vh-1.5rem)] sm:max-h-[calc(100vh-2rem)] bg-bg-surface rounded-[10px] border border-border-strong shadow-[0_24px_60px_rgba(0,0,0,0.45)] overflow-hidden flex flex-col my-auto">
         {/* Clean Header */}
         <div className="bg-bg-surface border-b border-border-subtle px-4 sm:px-6 py-3.5 shrink-0 flex items-center justify-between gap-4">
           <h2
@@ -358,9 +358,9 @@ export function HitlApprovalCard({
             </button>
             <button
               type="button"
-              disabled={isSubmitting}
               onClick={onApprove}
-              className="h-9 px-4 sm:px-5 rounded-lg bg-[#0F172A] hover:bg-[#1E293B] dark:bg-accent-primary dark:hover:bg-accent-primary-hover text-white text-xs font-semibold disabled:opacity-70 disabled:cursor-not-allowed transition-colors inline-flex items-center gap-1.5 cursor-pointer"
+              disabled={isSubmitting}
+              className="h-9 px-4 sm:px-5 rounded-[6px] bg-accent-primary hover:bg-accent-primary-hover text-white text-xs font-medium disabled:opacity-70 disabled:cursor-not-allowed transition-colors inline-flex items-center gap-1.5 cursor-pointer"
             >
               {submittingAction === "approving" && (
                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
