@@ -761,12 +761,12 @@ export function DashboardShell() {
                 type="button"
                 disabled={isRunningAudit}
                 onClick={handleRunAudit}
-                className="w-full h-9 rounded-[9px] bg-[#FFFFFF] hover:bg-[#F2F3F0] disabled:opacity-70 disabled:cursor-not-allowed text-[#111814] font-semibold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                className="w-full h-9 rounded-[9px] bg-[#FFFFFF] hover:bg-[#F2F3F0] dark:bg-[#B8F952] dark:hover:bg-[#C9FF70] disabled:opacity-70 disabled:cursor-not-allowed text-[#111814] dark:text-[#0A0B0A] font-semibold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
               >
                 {isRunningAudit ? (
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
                 ) : (
-                  <Play className="w-3.5 h-3.5 fill-[#0E5338] text-[#0E5338]" />
+                  <Play className="w-3.5 h-3.5 fill-[#0E5338] text-[#0E5338] dark:fill-[#0A0B0A] dark:text-[#0A0B0A]" />
                 )}
                 <span>{isRunningAudit ? "Mengaudit..." : "Jalankan Audit"}</span>
               </button>
@@ -1632,7 +1632,7 @@ export function DashboardShell() {
                             onClick={() => setOverviewFilter(tab.key)}
                             className={`h-8 px-3 rounded-full text-xs inline-flex items-center gap-2 whitespace-nowrap transition-colors cursor-pointer ${
                               active
-                                ? "bg-[#111814] text-[#FFFFFF] dark:bg-[#F4F5F2] dark:text-[#111814] font-semibold"
+                                ? "bg-[#111814] text-[#FFFFFF] dark:bg-[#B8F952] dark:text-[#0A0B0A] font-semibold"
                                 : "bg-bg-subtle/75 hover:bg-bg-subtle text-text-secondary font-medium"
                             }`}
                           >
@@ -1640,7 +1640,7 @@ export function DashboardShell() {
                             <span
                               className={`font-data text-[10.5px] px-1.5 py-0.5 rounded-full leading-none tabular-nums ${
                                 active
-                                  ? "bg-[#15803D]/35 text-[#4ADE80] dark:bg-[#0E5338]/15 dark:text-[#0E5338]"
+                                  ? "bg-[#15803D]/35 text-[#4ADE80] dark:bg-[#0A0B0A]/15 dark:text-[#0A0B0A]"
                                   : "bg-white border border-border-subtle text-text-muted"
                               }`}
                             >
@@ -1735,7 +1735,7 @@ export function DashboardShell() {
                                   key={sku.sku}
                                   className={`transition-colors ${
                                     selected
-                                      ? "bg-[#E8F7EE]/55 dark:bg-[#15803D]/14"
+                                      ? "bg-[#E8F7EE]/55 dark:bg-[#B8F952]/10"
                                       : "bg-white hover:bg-bg-canvas/55"
                                   }`}
                                 >

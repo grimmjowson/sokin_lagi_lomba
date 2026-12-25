@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTheme } from "next-themes";
 import { MoreHorizontal } from "lucide-react";
 import {
   formatCompactJuta,
@@ -72,6 +73,8 @@ export function ProfitWaterfallChart({
   isExecuted = false,
   summary,
 }: ProfitWaterfallChartProps) {
+  const { resolvedTheme } = useTheme();
+  const isDark = resolvedTheme === "dark";
   const [activeIdx, setActiveIdx] = useState<number>(3);
 
   const stages: WaterfallStage[] = summary
@@ -192,21 +195,21 @@ export function ProfitWaterfallChart({
         >
           <defs>
             <linearGradient id="wf-col-glow" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#0E5338" stopOpacity="0.10" />
-              <stop offset="70%" stopColor="#0E5338" stopOpacity="0.03" />
-              <stop offset="100%" stopColor="#0E5338" stopOpacity="0" />
+              <stop offset="0%" stopColor={isDark ? "#B8F952" : "#0E5338"} stopOpacity={isDark ? "0.14" : "0.10"} />
+              <stop offset="70%" stopColor={isDark ? "#B8F952" : "#0E5338"} stopOpacity="0.03" />
+              <stop offset="100%" stopColor={isDark ? "#B8F952" : "#0E5338"} stopOpacity="0" />
             </linearGradient>
 
             <linearGradient id="wf-col-glow-executed" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#15803D" stopOpacity="0.14" />
-              <stop offset="70%" stopColor="#15803D" stopOpacity="0.04" />
-              <stop offset="100%" stopColor="#15803D" stopOpacity="0" />
+              <stop offset="0%" stopColor={isDark ? "#B8F952" : "#15803D"} stopOpacity="0.16" />
+              <stop offset="70%" stopColor={isDark ? "#B8F952" : "#15803D"} stopOpacity="0.04" />
+              <stop offset="100%" stopColor={isDark ? "#B8F952" : "#15803D"} stopOpacity="0" />
             </linearGradient>
 
             <linearGradient id="wf-hatched-base" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#68B98E" />
-              <stop offset="65%" stopColor="#86C7A3" />
-              <stop offset="100%" stopColor="#C6E7D4" />
+              <stop offset="0%" stopColor={isDark ? "#4D7C0F" : "#68B98E"} />
+              <stop offset="65%" stopColor={isDark ? "#365314" : "#86C7A3"} />
+              <stop offset="100%" stopColor={isDark ? "#1A2E05" : "#C6E7D4"} />
             </linearGradient>
 
             <pattern
@@ -221,25 +224,25 @@ export function ProfitWaterfallChart({
                 y1="0"
                 x2="0"
                 y2="7"
-                stroke="#FFFFFF"
-                strokeOpacity="0.34"
+                stroke={isDark ? "#B8F952" : "#FFFFFF"}
+                strokeOpacity={isDark ? "0.18" : "0.34"}
                 strokeWidth="2.2"
               />
             </pattern>
 
             <linearGradient id="wf-solid-active" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#15803D" />
-              <stop offset="100%" stopColor="#0E5338" />
+              <stop offset="0%" stopColor={isDark ? "#D9FF66" : "#15803D"} />
+              <stop offset="100%" stopColor={isDark ? "#84CC16" : "#0E5338"} />
             </linearGradient>
 
             <linearGradient id="wf-solid-executed" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#16A34A" />
-              <stop offset="100%" stopColor="#0E5338" />
+              <stop offset="0%" stopColor={isDark ? "#D9FF66" : "#16A34A"} />
+              <stop offset="100%" stopColor={isDark ? "#84CC16" : "#0E5338"} />
             </linearGradient>
 
             <linearGradient id="wf-bridge-wash" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#68B98E" stopOpacity="0.24" />
-              <stop offset="100%" stopColor="#E8F7EE" stopOpacity="0.04" />
+              <stop offset="0%" stopColor={isDark ? "#B8F952" : "#68B98E"} stopOpacity={isDark ? "0.18" : "0.24"} />
+              <stop offset="100%" stopColor={isDark ? "#111211" : "#E8F7EE"} stopOpacity="0.03" />
             </linearGradient>
 
             <filter id="wf-pill-shadow" x="-12%" y="-25%" width="124%" height="165%">
