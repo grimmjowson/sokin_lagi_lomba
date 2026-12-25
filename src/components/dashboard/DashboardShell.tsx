@@ -132,7 +132,10 @@ export function DashboardShell() {
     "all" | "RUGI" | "KRITIS" | "SEHAT" | "escrow"
   >("all");
   const [overviewSearch, setOverviewSearch] = useState("");
+  const [overviewSortBy, setOverviewSortBy] = useState<"profit" | "sku">("profit");
   const [overviewSortDir, setOverviewSortDir] = useState<"asc" | "desc">("asc");
+  const [overviewPage, setOverviewPage] = useState(1);
+  const [overviewMenuOpen, setOverviewMenuOpen] = useState(false);
   const [selectedOverviewSkus, setSelectedOverviewSkus] = useState<string[]>([]);
   const [detailSkuCode, setDetailSkuCode] = useState<string | null>(null);
   const [show429, setShow429] = useState(false);
@@ -632,11 +635,19 @@ export function DashboardShell() {
                 <button
                   type="button"
                   onClick={() =>
-                    toast.info(
-                      `${summary.totalEscrow > 0 ? `Escrow ${formatRupiah(summary.totalEscrow)}` : "Escrow aman"} & tenggat SAPA Kamis malam`
-                    )
+                    toast.info("Pengingat Toko", {
+                      description: `${
+                        summary.totalEscrow > 0 && !isExecuted
+                          ? `Escrow ${formatRupiah(summary.totalEscrow)} bisa diklaim`
+                          : "Seluruh escrow aman"
+                      } · Batas ajuan diskon admin 50% tiap Kamis malam.`,
+                      action: {
+                        label: "Cek Pajak & Admin",
+                        onClick: () => setActiveNav("tax"),
+                      },
+                    })
                   }
-                  aria-label="Buka notifikasi audit"
+                  aria-label="Buka notifikasi toko"
                   title="Notifikasi"
                   className="w-8 h-8 rounded-[8px] bg-bg-surface border border-border-subtle text-text-secondary hover:text-text-primary flex items-center justify-center cursor-pointer transition-colors"
                 >
@@ -645,8 +656,13 @@ export function DashboardShell() {
               </div>
             </div>
 
-            {/* Workspace Switcher Card (Finora Style) */}
-            <div className="rounded-[10px] bg-bg-surface border border-border-subtle px-3 py-2 flex items-center gap-2.5 shadow-[0_1px_2px_rgba(17,24,20,0.03)]">
+            {/* Workspace Switcher Card (Clickable to Edit Store Profile) */}
+            <button
+              type="button"
+              onClick={() => setScreen("onboarding-1")}
+              title="Ubah profil & data toko"
+              className="w-full text-left rounded-[10px] bg-bg-surface hover:bg-bg-subtle/60 border border-border-subtle hover:border-border-strong px-3 py-2 flex items-center gap-2.5 shadow-[0_1px_2px_rgba(17,24,20,0.03)] transition-colors cursor-pointer"
+            >
               <div className="w-7 h-7 rounded-[8px] bg-status-sky-bg text-accent-primary-text font-data font-bold text-[11px] flex items-center justify-center shrink-0">
                 {storeInitials}
               </div>
@@ -655,10 +671,10 @@ export function DashboardShell() {
                   {profile.storeName}
                 </div>
                 <div className="text-[11px] text-text-muted truncate">
-                  {summary.isDefaultDemo ? "Mode Demo" : "Toko Saya"} • {shortCity}
+                  {summary.isDefaultDemo ? "Mode Demo" : "Toko Saya"} · {shortCity}
                 </div>
               </div>
-            </div>
+            </button>
 
             <div className="space-y-1 pt-1">
               <div className="px-2.5 pb-1 text-[11px] font-medium text-text-muted">
@@ -1529,20 +1545,71 @@ export function DashboardShell() {
                   })
                   .slice()
                   .sort((a, b) => {
+                    if (overviewSortBy === "sku") {
+                      return overviewSortDir === "asc"
+                        ? a.sku.localeCompare(b.sku)
+                        : b.sku.localeCompare(a.sku);
+                    }
                     const profA = isExecuted ? a.monthlyProfitProjected : a.monthlyProfitBaseline;
                     const profB = isExecuted ? b.monthlyProfitProjected : b.monthlyProfitBaseline;
                     return overviewSortDir === "asc" ? profA - profB : profB - profA;
                   });
 
+                const PAGE_SIZE = 5;
+                const totalPages = Math.max(1, Math.ceil(overviewRows.length / PAGE_SIZE));
+                const safePage = Math.min(overviewPage, totalPages);
+                const pageStartIdx = (safePage - 1) * PAGE_SIZE;
+                const pagedOverviewRows = overviewRows.slice(
+                  pageStartIdx,
+                  pageStartIdx + PAGE_SIZE
+                );
+
+                const handleExportOverviewCsv = () => {
+                  const headers = [
+                    "sku_code",
+                    "product_name",
+                    "channel",
+                    "price_idr",
+                    "take_rate_pct",
+                    "monthly_profit_idr",
+                    "escrow_idr",
+                    "status",
+                  ];
+                  const csvRows = overviewRows.map((s) =>
+                    [
+                      s.sku,
+                      `"${s.name.replace(/"/g, '""')}"`,
+                      s.channel,
+                      s.price,
+                      s.effectiveTakeRatePct,
+                      isExecuted ? s.monthlyProfitProjected : s.monthlyProfitBaseline,
+                      isExecuted ? 0 : s.escrowDiscrepancy,
+                      isExecuted ? "SEHAT" : s.status,
+                    ].join(",")
+                  );
+                  const blob = new Blob(["\uFEFF" + [headers.join(","), ...csvRows].join("\n")], {
+                    type: "text/csv;charset=utf-8;",
+                  });
+                  const url = URL.createObjectURL(blob);
+                  const a = document.createElement("a");
+                  a.href = url;
+                  a.download = `Daftar_Produk_${profile.storeName.replace(/\s+/g, "_")}.csv`;
+                  document.body.appendChild(a);
+                  a.click();
+                  document.body.removeChild(a);
+                  URL.revokeObjectURL(url);
+                  toast.success("Daftar produk diekspor ke CSV");
+                };
+
                 const allVisibleSelected =
-                  overviewRows.length > 0 &&
-                  overviewRows.every((r) => selectedOverviewSkus.includes(r.sku));
+                  pagedOverviewRows.length > 0 &&
+                  pagedOverviewRows.every((r) => selectedOverviewSkus.includes(r.sku));
 
                 const toggleSelectAllOverview = () => {
                   if (allVisibleSelected) {
                     setSelectedOverviewSkus([]);
                   } else {
-                    setSelectedOverviewSkus(overviewRows.map((r) => r.sku));
+                    setSelectedOverviewSkus(pagedOverviewRows.map((r) => r.sku));
                   }
                 };
 
@@ -1590,7 +1657,10 @@ export function DashboardShell() {
                           <input
                             type="text"
                             value={overviewSearch}
-                            onChange={(e) => setOverviewSearch(e.target.value)}
+                            onChange={(e) => {
+                              setOverviewSearch(e.target.value);
+                              setOverviewPage(1);
+                            }}
                             placeholder="Cari produk atau SKU..."
                             aria-label="Cari produk atau SKU"
                             className="w-full h-9 rounded-[9px] border border-border-subtle bg-white pl-8 pr-7 text-xs text-text-primary placeholder:text-text-muted focus:border-accent-primary focus:outline-none transition-colors"
@@ -1614,15 +1684,65 @@ export function DashboardShell() {
                           <span>Tambah Produk</span>
                           <Plus className="w-3.5 h-3.5" />
                         </button>
-                        <button
-                          type="button"
-                          onClick={() => setActiveNav("sku")}
-                          title="Buka tab Produk lengkap"
-                          aria-label="Buka tab Produk lengkap"
-                          className="w-9 h-9 rounded-[9px] border border-border-subtle bg-white hover:bg-bg-subtle text-text-secondary flex items-center justify-center transition-colors cursor-pointer shrink-0"
-                        >
-                          <MoreVertical className="w-4 h-4" />
-                        </button>
+                        <div className="relative shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => setOverviewMenuOpen((v) => !v)}
+                            aria-expanded={overviewMenuOpen}
+                            aria-haspopup="menu"
+                            title="Opsi tabel produk"
+                            aria-label="Opsi tabel produk"
+                            className="w-9 h-9 rounded-[9px] border border-border-subtle bg-white hover:bg-bg-subtle text-text-secondary flex items-center justify-center transition-colors cursor-pointer"
+                          >
+                            <MoreVertical className="w-4 h-4" />
+                          </button>
+                          {overviewMenuOpen && (
+                            <div
+                              role="menu"
+                              className="absolute right-0 mt-1.5 w-52 rounded-[10px] border border-border-subtle bg-bg-surface shadow-[0_12px_30px_-8px_rgba(0,0,0,0.22)] py-1 z-30 text-xs"
+                            >
+                              <button
+                                type="button"
+                                role="menuitem"
+                                onClick={() => {
+                                  setOverviewMenuOpen(false);
+                                  setActiveNav("sku");
+                                }}
+                                className="w-full text-left px-3 py-2 text-text-primary hover:bg-bg-subtle transition-colors cursor-pointer"
+                              >
+                                Buka Tab Produk Lengkap
+                              </button>
+                              <button
+                                type="button"
+                                role="menuitem"
+                                onClick={() => {
+                                  setOverviewMenuOpen(false);
+                                  handleExportOverviewCsv();
+                                }}
+                                className="w-full text-left px-3 py-2 text-text-primary hover:bg-bg-subtle transition-colors cursor-pointer"
+                              >
+                                Ekspor Tabel ke CSV
+                              </button>
+                              <button
+                                type="button"
+                                role="menuitem"
+                                onClick={() => {
+                                  setOverviewMenuOpen(false);
+                                  setOverviewFilter("all");
+                                  setOverviewSearch("");
+                                  setOverviewSortBy("profit");
+                                  setOverviewSortDir("asc");
+                                  setOverviewPage(1);
+                                  setSelectedOverviewSkus([]);
+                                  toast.info("Filter & urutan tabel direset");
+                                }}
+                                className="w-full text-left px-3 py-2 text-text-secondary hover:bg-bg-subtle transition-colors cursor-pointer"
+                              >
+                                Reset Filter &amp; Urutan
+                              </button>
+                            </div>
+                          )}
+                        </div>
                       </div>
                     </div>
 
@@ -1634,7 +1754,10 @@ export function DashboardShell() {
                           <button
                             key={tab.key}
                             type="button"
-                            onClick={() => setOverviewFilter(tab.key)}
+                            onClick={() => {
+                              setOverviewFilter(tab.key);
+                              setOverviewPage(1);
+                            }}
                             className={`h-8 px-3 rounded-full text-xs inline-flex items-center gap-2 whitespace-nowrap transition-colors cursor-pointer ${
                               active
                                 ? "bg-[#111814] text-[#FFFFFF] dark:bg-[#F5F6F5] dark:text-[#0A0B0A] font-semibold"
@@ -1676,10 +1799,25 @@ export function DashboardShell() {
                               </button>
                             </th>
                             <th className="px-3 py-2.5 font-medium whitespace-nowrap">
-                              <span className="inline-flex items-center gap-1">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  if (overviewSortBy === "sku") {
+                                    setOverviewSortDir((d) => (d === "asc" ? "desc" : "asc"));
+                                  } else {
+                                    setOverviewSortBy("sku");
+                                    setOverviewSortDir("asc");
+                                  }
+                                }}
+                                className={`inline-flex items-center gap-1 cursor-pointer transition-colors ${
+                                  overviewSortBy === "sku"
+                                    ? "font-semibold text-text-primary"
+                                    : "text-text-muted hover:text-text-primary"
+                                }`}
+                              >
                                 <span>Kode SKU</span>
-                                <ArrowUpDown className="w-3 h-3 opacity-50" />
-                              </span>
+                                <ArrowUpDown className="w-3 h-3" />
+                              </button>
                             </th>
                             <th className="px-3 py-2.5 font-medium whitespace-nowrap">Produk</th>
                             <th className="px-3 py-2.5 font-medium whitespace-nowrap">
@@ -1689,15 +1827,26 @@ export function DashboardShell() {
                             <th className="px-3 py-2.5 font-medium whitespace-nowrap">
                               <button
                                 type="button"
-                                onClick={() =>
-                                  setOverviewSortDir((d) => (d === "asc" ? "desc" : "asc"))
-                                }
-                                className="inline-flex items-center gap-1 font-semibold text-text-primary hover:text-accent-primary-text cursor-pointer"
+                                onClick={() => {
+                                  if (overviewSortBy === "profit") {
+                                    setOverviewSortDir((d) => (d === "asc" ? "desc" : "asc"));
+                                  } else {
+                                    setOverviewSortBy("profit");
+                                    setOverviewSortDir("asc");
+                                  }
+                                }}
+                                className={`inline-flex items-center gap-1 cursor-pointer transition-colors ${
+                                  overviewSortBy === "profit"
+                                    ? "font-semibold text-text-primary"
+                                    : "text-text-muted hover:text-text-primary"
+                                }`}
                               >
                                 <span>Laba / Bln</span>
                                 <ChevronDown
                                   className={`w-3.5 h-3.5 transition-transform ${
-                                    overviewSortDir === "desc" ? "rotate-180" : ""
+                                    overviewSortBy === "profit" && overviewSortDir === "desc"
+                                      ? "rotate-180"
+                                      : ""
                                   }`}
                                 />
                               </button>
@@ -1709,7 +1858,7 @@ export function DashboardShell() {
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-border-subtle">
-                          {overviewRows.length === 0 ? (
+                          {pagedOverviewRows.length === 0 ? (
                             <tr>
                               <td
                                 colSpan={8}
@@ -1719,7 +1868,7 @@ export function DashboardShell() {
                               </td>
                             </tr>
                           ) : (
-                            overviewRows.map((sku) => {
+                            pagedOverviewRows.map((sku) => {
                               const selected = selectedOverviewSkus.includes(sku.sku);
                               const profitVal = isExecuted
                                 ? sku.monthlyProfitProjected
@@ -1909,12 +2058,17 @@ export function DashboardShell() {
                       <span className="tabular-nums">
                         Menampilkan{" "}
                         <strong className="font-medium text-text-primary">
-                          {overviewRows.length > 0 ? `1–${overviewRows.length}` : "0"}
+                          {overviewRows.length > 0
+                            ? `${pageStartIdx + 1}–${Math.min(
+                                pageStartIdx + PAGE_SIZE,
+                                overviewRows.length
+                              )}`
+                            : "0"}
                         </strong>{" "}
-                        dari {allDisplayed.length} produk
+                        dari {overviewRows.length} produk
                       </span>
 
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-1.5">
                         <button
                           type="button"
                           onClick={() => setActiveNav("sku")}
@@ -1925,20 +2079,34 @@ export function DashboardShell() {
                         </button>
                         <button
                           type="button"
-                          disabled
+                          disabled={safePage <= 1}
+                          onClick={() => setOverviewPage((p) => Math.max(1, p - 1))}
                           aria-label="Halaman sebelumnya"
-                          className="w-7 h-7 rounded-[7px] border border-border-subtle bg-white text-text-muted opacity-50 flex items-center justify-center"
+                          className="w-7 h-7 rounded-[7px] border border-border-subtle bg-white hover:bg-bg-subtle disabled:opacity-45 disabled:cursor-not-allowed text-text-secondary flex items-center justify-center cursor-pointer transition-colors"
                         >
                           <ChevronLeft className="w-3.5 h-3.5" />
                         </button>
-                        <span className="w-7 h-7 rounded-[7px] bg-[#111814] text-[#FFFFFF] dark:bg-[#F4F5F2] dark:text-[#111814] text-xs font-semibold flex items-center justify-center tabular-nums">
-                          1
-                        </span>
+                        {Array.from({ length: totalPages }, (_, i) => i + 1).map((pg) => (
+                          <button
+                            key={pg}
+                            type="button"
+                            onClick={() => setOverviewPage(pg)}
+                            aria-label={`Halaman ${pg}`}
+                            className={`w-7 h-7 rounded-[7px] text-xs font-semibold flex items-center justify-center tabular-nums cursor-pointer transition-colors ${
+                              pg === safePage
+                                ? "bg-[#111814] text-[#FFFFFF] dark:bg-[#F4F5F2] dark:text-[#111814]"
+                                : "border border-border-subtle bg-white hover:bg-bg-subtle text-text-secondary"
+                            }`}
+                          >
+                            {pg}
+                          </button>
+                        ))}
                         <button
                           type="button"
-                          disabled
+                          disabled={safePage >= totalPages}
+                          onClick={() => setOverviewPage((p) => Math.min(totalPages, p + 1))}
                           aria-label="Halaman berikutnya"
-                          className="w-7 h-7 rounded-[7px] border border-border-subtle bg-white text-text-muted opacity-50 flex items-center justify-center"
+                          className="w-7 h-7 rounded-[7px] border border-border-subtle bg-white hover:bg-bg-subtle disabled:opacity-45 disabled:cursor-not-allowed text-text-secondary flex items-center justify-center cursor-pointer transition-colors"
                         >
                           <ChevronRight className="w-3.5 h-3.5" />
                         </button>
@@ -1990,7 +2158,8 @@ export function DashboardShell() {
                 tableFilter={tableFilter}
                 isExecuted={isExecuted}
                 onChangeFilter={setTableFilter}
-                onOpenHitl={openHitlModal}
+                onInspectSku={(skuCode) => setDetailSkuCode(skuCode)}
+                onOpenHitl={traceReadyForHitl ? openHitlModal : handleRunAudit}
               />
 
               <div className="bg-white rounded-[14px] border border-border-subtle p-5 space-y-3">
@@ -2750,6 +2919,7 @@ interface SkuCardsSectionProps {
   tableFilter: "all" | "risk" | "escrow";
   isExecuted: boolean;
   onChangeFilter: (next: "all" | "risk" | "escrow") => void;
+  onInspectSku: (skuCode: string) => void;
   onOpenHitl: () => void;
 }
 
@@ -2759,6 +2929,7 @@ function SkuCardsSection({
   tableFilter,
   isExecuted,
   onChangeFilter,
+  onInspectSku,
   onOpenHitl,
 }: SkuCardsSectionProps) {
   const riskCount = displayedSkus.filter((s) => s.status !== "SEHAT").length;
@@ -2770,11 +2941,11 @@ function SkuCardsSection({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-base font-bold text-text-primary">
-            Rincian {displayedSkus.length} SKU &amp; Klaim Escrow
+            Rincian {displayedSkus.length} Produk &amp; Klaim Escrow
           </h2>
           <p className="text-xs text-text-muted">
-            Merah Muda = Rugi, Kuning = Margin Tipis, Hijau = Sehat — klik kartu untuk tinjau
-            perbaikan
+            Klik kartu produk mana pun untuk melihat bedah rincian potongan &amp; saran khusus produk
+            tersebut.
           </p>
         </div>
 
@@ -2893,8 +3064,8 @@ function SkuCardsSection({
           return (
             <div
               key={sku.sku}
-              onClick={onOpenHitl}
-              className={`${spanCls} anim-card-in rounded-[16px] border border-border-subtle bg-white overflow-hidden transition-all duration-150 hover:border-border-strong hover:shadow-xs active:scale-[0.98] cursor-pointer`}
+              onClick={() => onInspectSku(sku.sku)}
+              className={`${spanCls} anim-card-in rounded-[14px] border border-border-subtle bg-white overflow-hidden transition-all duration-150 hover:border-border-strong hover:shadow-xs active:scale-[0.98] cursor-pointer`}
             >
               <div
                 className={`${stripCls} px-4 py-2 flex items-center justify-between gap-2 text-xs font-semibold`}

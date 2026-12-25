@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { MoreHorizontal } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import {
   formatCompactJuta,
   type ComputedAuditSummary,
@@ -175,11 +175,14 @@ export function ProfitWaterfallChart({
         <button
           type="button"
           onClick={() => setActiveIdx((prev) => (prev + 1) % stages.length)}
-          title="Sorot tahap berikutnya"
-          aria-label="Sorot tahap progresi laba berikutnya"
-          className="w-8 h-8 rounded-full border border-border-subtle hover:bg-bg-subtle text-text-secondary flex items-center justify-center shrink-0 cursor-pointer transition-colors"
+          title="Lihat tahap progresi laba berikutnya"
+          aria-label="Lihat tahap progresi laba berikutnya"
+          className="h-7 px-2.5 rounded-[8px] border border-border-subtle hover:bg-bg-subtle text-text-secondary hover:text-text-primary text-[11px] font-medium inline-flex items-center gap-1 shrink-0 cursor-pointer transition-colors tabular-nums"
         >
-          <MoreHorizontal className="w-4 h-4" />
+          <span>
+            Tahap {activeIdx + 1}/{stages.length}
+          </span>
+          <ChevronRight className="w-3.5 h-3.5" />
         </button>
       </div>
 
