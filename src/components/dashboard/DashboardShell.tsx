@@ -33,6 +33,7 @@ import {
   RotateCcw,
   Search,
   ShieldCheck,
+  UploadCloud,
   X,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -46,6 +47,7 @@ import {
   formatCompactIdr,
   formatCompactJuta,
   formatRupiah,
+  parseCsvToSkus,
   type AuditTrailEntry,
   type DashboardSkuRow,
   type EditableHitlParams,
@@ -60,7 +62,7 @@ import {
   type AgentRunProposal,
 } from "@/lib/api/kawalmarginClient";
 import { generatePmk37Pdf } from "@/lib/pdf/generatePmk37Pdf";
-import type { ScreenState, StoreProfile } from "@/types/schema";
+import type { MarketplaceChannel, ScreenState, StoreProfile } from "@/types/schema";
 
 function ChartSkeleton() {
   return (
@@ -138,6 +140,18 @@ export function DashboardShell() {
   const [overviewMenuOpen, setOverviewMenuOpen] = useState(false);
   const [selectedOverviewSkus, setSelectedOverviewSkus] = useState<string[]>([]);
   const [detailSkuCode, setDetailSkuCode] = useState<string | null>(null);
+  const [showAddProductModal, setShowAddProductModal] = useState(false);
+  const [addProductTab, setAddProductTab] = useState<"manual" | "csv">("manual");
+  const [quickNewSku, setQuickNewSku] = useState({
+    sku: "",
+    name: "",
+    channel: "Shopee" as MarketplaceChannel,
+    price: "",
+    hpp: "",
+    monthlyOrders: "",
+    escrowDiscrepancy: "",
+  });
+  const quickCsvInputRef = useRef<HTMLInputElement>(null);
   const [show429, setShow429] = useState(false);
   const [copiedSapa, setCopiedSapa] = useState(false);
   const [visibleTraceCount, setVisibleTraceCount] = useState(5);
@@ -490,6 +504,100 @@ export function DashboardShell() {
           : "Siap diunggah ke Shopee, Tokopedia, atau TikTok Shop.",
       }
     );
+  };
+
+  const handleQuickAddSku = (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmedName = quickNewSku.name.trim();
+    const priceVal = Number(quickNewSku.price);
+    const hppVal = Number(quickNewSku.hpp || 0);
+    const ordersVal = Number(quickNewSku.monthlyOrders);
+    const escrowVal = Number(quickNewSku.escrowDiscrepancy || 0);
+    if (!trimmedName || !Number.isFinite(priceVal) || priceVal <= 0 || !Number.isFinite(ordersVal) || ordersVal <= 0) {
+      toast.error("Lengkapi Nama Produk, Harga Jual, dan Total Terjual Bulan Ini.");
+      return;
+    }
+    const autoCode = `PRD-${String(skus.length + 1).padStart(2, "0")}`;
+    const resolvedSku = quickNewSku.sku.trim() ? quickNewSku.sku.trim().toUpperCase() : autoCode;
+    const estFeeRate = quickNewSku.channel === "Shopee" ? 0.165 : 0.23;
+    const gross = priceVal * ordersVal;
+    const estProfit = Math.round(
+      gross * (1 - estFeeRate) - (Number.isFinite(hppVal) ? hppVal : 0) * ordersVal - 3_250 * ordersVal
+    );
+    const marginPct = gross > 0 ? Number(((estProfit / gross) * 100).toFixed(2)) : 0;
+    const status: DashboardSkuRow["status"] =
+      estProfit < 0 ? "RUGI" : marginPct < 10 ? "KRITIS" : "SEHAT";
+
+    const added: DashboardSkuRow = {
+      sku: resolvedSku,
+      name: trimmedName,
+      category: "UMKM",
+      origin: "local",
+      channel: quickNewSku.channel,
+      price: priceVal,
+      hpp: Number.isFinite(hppVal) ? hppVal : 0,
+      packaging: 2_000,
+      monthlyOrders: ordersVal,
+      returnRate: 0.02,
+      platformCommPct: quickNewSku.channel === "Shopee" ? 6.5 : 7.5,
+      dynamicCommPct: quickNewSku.channel === "Shopee" ? 3.5 : 5.5,
+      orderProcFee: 1_250,
+      logisticsFee: 1_200,
+      promoXtraPct: 3.0,
+      affiliatePct: 2.0,
+      pph22Pct: 0.5,
+      returnShipPenalty: 9_000,
+      damagedReturnRatio: 0.1,
+      isBundled: false,
+      promoActive: false,
+      monthlyProfitBaseline: estProfit,
+      monthlyProfitProjected: Math.round(Math.max(estProfit * 1.35, estProfit + 350_000)),
+      effectiveTakeRatePct: Number((estFeeRate * 100).toFixed(2)),
+      marginPct,
+      escrowDiscrepancy: Number.isFinite(escrowVal) && escrowVal > 0 ? escrowVal : 0,
+      status,
+      auditActionLabel: status === "SEHAT" ? "Margin sehat • Siap diaudit" : "Perlu optimasi harga / biaya",
+    };
+
+    setSkus((prev) => [...prev, added]);
+    setQuickNewSku({
+      sku: "",
+      name: "",
+      channel: "Shopee",
+      price: "",
+      hpp: "",
+      monthlyOrders: "",
+      escrowDiscrepancy: "",
+    });
+    setShowAddProductModal(false);
+    toast.success(`Produk "${added.name}" ditambahkan`, {
+      description: `Tabel & grafik laba langsung diperbarui (#${added.sku}).`,
+    });
+  };
+
+  const handleQuickCsvUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const text = String(ev.target?.result || "");
+      const parsed = parseCsvToSkus(text);
+      if (parsed.length === 0) {
+        toast.error(`File "${file.name}" tidak memiliki baris CSV produk yang valid.`);
+        return;
+      }
+      setSkus(parsed);
+      setOverviewPage(1);
+      setShowAddProductModal(false);
+      toast.success(`${parsed.length} produk dari CSV dimuat`, {
+        description: `Data "${file.name}" langsung disinkronkan ke dashboard.`,
+      });
+    };
+    reader.onerror = () => {
+      toast.error(`Gagal membaca file "${file.name}".`);
+    };
+    reader.readAsText(file, "utf-8");
+    e.target.value = "";
   };
 
   const handleCopySapa = () => {
@@ -1678,7 +1786,10 @@ export function DashboardShell() {
                         </div>
                         <button
                           type="button"
-                          onClick={() => setScreen("onboarding-2")}
+                          onClick={() => {
+                            setAddProductTab("manual");
+                            setShowAddProductModal(true);
+                          }}
                           className="h-9 px-3.5 rounded-[9px] bg-accent-primary hover:bg-accent-primary-hover text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer shrink-0"
                         >
                           <span>Tambah Produk</span>
@@ -2649,6 +2760,252 @@ export function DashboardShell() {
               </div>
             </div>
           </aside>
+        </div>
+      )}
+
+      {/* In-Place Add Product Modal (No Page Navigation) */}
+      {showAddProductModal && (
+        <div
+          className="fixed inset-0 z-50 bg-black/55 backdrop-blur-[2px] flex items-center justify-center p-4 anim-card-in"
+          onClick={() => setShowAddProductModal(false)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Tambah Produk Baru"
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-[540px] bg-bg-surface border border-border-subtle rounded-[16px] shadow-[0_24px_60px_-12px_rgba(0,0,0,0.35)] overflow-hidden"
+          >
+            <div className="px-5 py-4 border-b border-border-subtle flex items-center justify-between gap-3">
+              <div>
+                <h3 className="text-base font-semibold text-text-primary tracking-[-0.01em]">
+                  Tambah Produk ke Daftar Audit
+                </h3>
+                <p className="text-xs text-text-muted mt-0.5">
+                  Langsung masuk ke tabel &amp; grafik tanpa keluar dari dashboard.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowAddProductModal(false)}
+                aria-label="Tutup modal tambah produk"
+                className="w-8 h-8 rounded-[8px] hover:bg-bg-subtle text-text-muted hover:text-text-primary flex items-center justify-center shrink-0 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Mode Switcher: Manual vs CSV */}
+            <div className="px-5 pt-4 flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setAddProductTab("manual")}
+                className={`h-8 px-3.5 rounded-[8px] text-xs font-semibold transition-colors cursor-pointer ${
+                  addProductTab === "manual"
+                    ? "bg-[#111814] text-[#FFFFFF] dark:bg-[#F5F6F5] dark:text-[#0A0B0A]"
+                    : "bg-bg-subtle text-text-secondary hover:text-text-primary"
+                }`}
+              >
+                Input Manual
+              </button>
+              <button
+                type="button"
+                onClick={() => setAddProductTab("csv")}
+                className={`h-8 px-3.5 rounded-[8px] text-xs font-semibold transition-colors cursor-pointer ${
+                  addProductTab === "csv"
+                    ? "bg-[#111814] text-[#FFFFFF] dark:bg-[#F5F6F5] dark:text-[#0A0B0A]"
+                    : "bg-bg-subtle text-text-secondary hover:text-text-primary"
+                }`}
+              >
+                Unggah File CSV
+              </button>
+            </div>
+
+            {addProductTab === "manual" ? (
+              <form onSubmit={handleQuickAddSku} className="p-5 space-y-3.5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="space-y-1">
+                    <label className="text-[11px] font-medium text-text-secondary">
+                      Nama Produk *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      placeholder="Mis. Kerudung Voal Premium"
+                      value={quickNewSku.name}
+                      onChange={(e) => setQuickNewSku({ ...quickNewSku, name: e.target.value })}
+                      className="w-full h-9 px-3 rounded-[9px] bg-bg-canvas border border-border-strong text-xs text-text-primary placeholder:text-text-muted focus:border-accent-primary focus:outline-none"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-[11px] font-medium text-text-secondary">
+                      Kode SKU (Opsional)
+                    </label>
+                    <input
+                      type="text"
+                      placeholder={`Otomatis (PRD-${String(skus.length + 1).padStart(2, "0")})`}
+                      value={quickNewSku.sku}
+                      onChange={(e) => setQuickNewSku({ ...quickNewSku, sku: e.target.value })}
+                      className="w-full h-9 px-3 rounded-[9px] bg-bg-canvas border border-border-strong text-xs font-data text-text-primary placeholder:text-text-muted focus:border-accent-primary focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="space-y-1">
+                    <label className="text-[11px] font-medium text-text-secondary">
+                      Marketplace
+                    </label>
+                    <select
+                      value={quickNewSku.channel}
+                      onChange={(e) =>
+                        setQuickNewSku({
+                          ...quickNewSku,
+                          channel: e.target.value as MarketplaceChannel,
+                        })
+                      }
+                      className="w-full h-9 px-3 rounded-[9px] bg-bg-canvas border border-border-strong text-xs text-text-primary focus:border-accent-primary focus:outline-none"
+                    >
+                      <option value="Shopee">Shopee</option>
+                      <option value="TikTok Shop">TikTok Shop</option>
+                    </select>
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-[11px] font-medium text-text-secondary">
+                      Harga Jual (Rp) *
+                    </label>
+                    <input
+                      type="number"
+                      min={1000}
+                      required
+                      placeholder="Mis. 89000"
+                      value={quickNewSku.price}
+                      onChange={(e) => setQuickNewSku({ ...quickNewSku, price: e.target.value })}
+                      className="w-full h-9 px-3 rounded-[9px] bg-bg-canvas border border-border-strong text-xs tabular-nums text-text-primary placeholder:text-text-muted focus:border-accent-primary focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="space-y-1">
+                    <label className="text-[11px] font-medium text-text-secondary">
+                      Modal / HPP per Pcs (Rp) *
+                    </label>
+                    <input
+                      type="number"
+                      min={0}
+                      required
+                      placeholder="Mis. 42000"
+                      value={quickNewSku.hpp}
+                      onChange={(e) => setQuickNewSku({ ...quickNewSku, hpp: e.target.value })}
+                      className="w-full h-9 px-3 rounded-[9px] bg-bg-canvas border border-border-strong text-xs tabular-nums text-text-primary placeholder:text-text-muted focus:border-accent-primary focus:outline-none"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-[11px] font-medium text-text-secondary">
+                      Total Terjual Bulan Ini *
+                    </label>
+                    <input
+                      type="number"
+                      min={1}
+                      required
+                      placeholder="Mis. 100"
+                      value={quickNewSku.monthlyOrders}
+                      onChange={(e) =>
+                        setQuickNewSku({ ...quickNewSku, monthlyOrders: e.target.value })
+                      }
+                      className="w-full h-9 px-3 rounded-[9px] bg-bg-canvas border border-border-strong text-xs tabular-nums text-text-primary placeholder:text-text-muted focus:border-accent-primary focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-[11px] font-medium text-text-secondary">
+                    Selisih Escrow (Opsional)
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    placeholder="0 (biarkan kosong jika tidak tahu)"
+                    value={quickNewSku.escrowDiscrepancy}
+                    onChange={(e) =>
+                      setQuickNewSku({ ...quickNewSku, escrowDiscrepancy: e.target.value })
+                    }
+                    className="w-full h-9 px-3 rounded-[9px] bg-bg-canvas border border-border-strong text-xs tabular-nums text-text-primary placeholder:text-text-muted focus:border-accent-primary focus:outline-none"
+                  />
+                  <p className="text-[11px] text-text-muted">
+                    Isi jika ada selisih pencairan dari Shopee / Tokopedia / TikTok Shop.
+                  </p>
+                </div>
+
+                <div className="pt-2 border-t border-border-subtle flex items-center justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setShowAddProductModal(false)}
+                    className="h-9 px-4 rounded-[9px] bg-bg-subtle hover:bg-border-subtle text-xs font-medium text-text-primary cursor-pointer transition-colors"
+                  >
+                    Batal
+                  </button>
+                  <button
+                    type="submit"
+                    className="h-9 px-4 rounded-[9px] bg-accent-primary hover:bg-accent-primary-hover text-white text-xs font-semibold cursor-pointer transition-colors"
+                  >
+                    Simpan Produk
+                  </button>
+                </div>
+              </form>
+            ) : (
+              <div className="p-5 space-y-4">
+                <input
+                  ref={quickCsvInputRef}
+                  type="file"
+                  accept=".csv,text/csv"
+                  onChange={handleQuickCsvUpload}
+                  className="hidden"
+                />
+                <div className="rounded-[12px] border border-dashed border-border-strong bg-bg-canvas p-6 text-center space-y-3">
+                  <div className="w-10 h-10 rounded-full bg-bg-subtle text-text-secondary mx-auto flex items-center justify-center">
+                    <UploadCloud className="w-5 h-5" />
+                  </div>
+                  <div className="space-y-1">
+                    <div className="text-xs font-semibold text-text-primary">
+                      Unggah Laporan Penjualan (.csv)
+                    </div>
+                    <p className="text-[11px] text-text-muted max-w-[360px] mx-auto">
+                      Diproses 100% lokal di browser. Daftar produk di dashboard langsung diperbarui
+                      dari file CSV Anda.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => quickCsvInputRef.current?.click()}
+                    className="h-9 px-4 rounded-[9px] bg-accent-primary hover:bg-accent-primary-hover text-white text-xs font-semibold cursor-pointer transition-colors"
+                  >
+                    Pilih File CSV
+                  </button>
+                </div>
+                <div className="flex items-center justify-between pt-2 border-t border-border-subtle">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowAddProductModal(false);
+                      setScreen("onboarding-2");
+                    }}
+                    className="text-xs font-medium text-accent-primary-text hover:underline cursor-pointer"
+                  >
+                    Kelola semua data di halaman Setup →
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowAddProductModal(false)}
+                    className="h-9 px-4 rounded-[9px] bg-bg-subtle hover:bg-border-subtle text-xs font-medium text-text-primary cursor-pointer transition-colors"
+                  >
+                    Tutup
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
         </div>
       )}
 
