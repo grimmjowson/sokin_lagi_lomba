@@ -44,8 +44,8 @@ export function SkuProfitBarChart({ skus, isSimulated }: SkuProfitBarChartProps)
             </h3>
             <p className="text-xs text-text-muted mt-0.5">
               {isSimulated
-                ? `Setelah diterapkan • Seluruh ${skus.length} SKU sehat`
-                : `Kondisi awal • ${rugiCount} SKU rugi, ${kritisCount} margin tipis`}
+                ? `Seluruh ${skus.length} produk dalam kondisi sehat.`
+                : `${rugiCount} produk rugi dan ${kritisCount} margin tipis dari ${skus.length} produk aktif.`}
             </p>
           </div>
           <div className="flex items-center gap-3 text-[11px] font-medium text-text-secondary">

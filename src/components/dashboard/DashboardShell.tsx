@@ -715,12 +715,12 @@ export function DashboardShell() {
 
   const pageSubheading =
     activeNav === "overview"
-      ? `${profile.storeName} (${shortCity}) • ${profile.taxpayerType === "OP" ? "Usaha Perorangan" : "Badan Usaha (CV/PT)"} • ${profile.hasNib ? "Punya Izin Usaha (NIB)" : "Belum Punya NIB"} • Des 2026`
+      ? `${profile.storeName}, ${shortCity}`
       : activeNav === "sku"
-        ? `${profile.storeName} • Cek produk yang rugi dan selisih uang pencairan (${formatRupiah(isExecuted ? 0 : summary.totalEscrow)})`
+        ? `Pantau margin produk dan selisih escrow ${formatRupiah(isExecuted ? 0 : summary.totalEscrow)}`
         : activeNav === "tax"
           ? "Surat bebas pajak 0,5% dan diskon admin 50% untuk Shopee, Tokopedia, dan TikTok Shop"
-          : `${profile.storeName} · Catatan rekomendasi yang Anda setujui atau tolak`;
+          : `Catatan rekomendasi yang Anda setujui atau tolak di ${profile.storeName}`;
 
   return (
     <div className="min-h-screen bg-bg-canvas text-text-primary">
@@ -1169,7 +1169,7 @@ export function DashboardShell() {
                         Tinjau &amp; Setujui Perbaikan
                       </div>
                       <div className="text-[11px] text-text-secondary truncate">
-                        Data aman — hanya berubah jika Anda setujui
+                        Perubahan baru diterapkan setelah Anda setujui.
                       </div>
                     </div>
                   </div>
@@ -1344,10 +1344,13 @@ export function DashboardShell() {
                       <div className="text-sm font-bold text-status-amber-text mt-0.5">
                         {formatRupiah(summary.heldTotal)}
                       </div>
-                      <div className="text-[11px] text-text-muted mt-1 leading-snug">
-                        {isExecuted
-                          ? `Klaim pencairan diajukan • Pajak retur ${formatCompactIdr(summary.returCredit)}`
-                          : `Pencairan kurang ${formatRupiah(summary.totalEscrow)} • Pajak retur ${formatCompactIdr(summary.returCredit)}`}
+                      <div className="text-[11px] text-text-muted mt-1 space-y-0.5 leading-snug">
+                        <div>
+                          {isExecuted
+                            ? "Klaim escrow sudah diajukan"
+                            : `Escrow: ${formatRupiah(summary.totalEscrow)}`}
+                        </div>
+                        <div>Pajak retur: {formatCompactIdr(summary.returCredit)}</div>
                       </div>
                     </div>
                   </div>
@@ -1472,47 +1475,47 @@ export function DashboardShell() {
                   <div className="space-y-1">
                     <div className="text-[11px] font-semibold text-accent-primary-text truncate">
                       {isExecuted
-                        ? "Rekomendasi Sudah Diterapkan"
+                        ? "Rekomendasi sudah diterapkan"
                         : traceReadyForHitl
-                          ? "5. Menunggu Persetujuan Pemilik Toko"
+                          ? "Menunggu persetujuan Anda"
                           : isTrace
                             ? traceDescriptions[activeTraceStepIndex].title
-                            : "4 langkah cek otomatis + 1 persetujuan Anda"}
+                            : "Siap diaudit"}
                     </div>
                     <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
                       <span className="text-[11px] text-text-muted leading-snug min-w-0">
                         {isExecuted
-                          ? `Tercatat di riwayat: ${auditLogs[0]?.logId || "KM-2026-12-001"}`
+                          ? `Tercatat di riwayat (${auditLogs[0]?.logId || "KM-2026-12-001"})`
                           : traceReadyForHitl
-                            ? "Semua hitungan siap • Tinjau sebelum diterapkan"
+                            ? "Semua hitungan siap ditinjau."
                             : isTrace
                               ? traceDescriptions[activeTraceStepIndex].desc
-                              : "Klik tombol di atas untuk mulai audit"}
+                              : "Periksa produk rugi, escrow, dan pajak."}
                       </span>
                       {traceReadyForHitl ? (
                         <button
                           type="button"
                           onClick={openHitlModal}
-                          className="text-xs font-bold text-status-amber-text hover:underline shrink-0 cursor-pointer"
+                          className="text-xs font-semibold text-status-amber-text hover:underline shrink-0 cursor-pointer"
                         >
-                          Tinjau Sekarang →
+                          Tinjau
                         </button>
                       ) : isExecuted ? (
                         <button
                           type="button"
                           onClick={() => setActiveNav("audit")}
-                          className="text-xs font-bold text-status-mint-text hover:underline shrink-0 cursor-pointer"
+                          className="text-xs font-semibold text-status-mint-text hover:underline shrink-0 cursor-pointer"
                         >
-                          Lihat Riwayat →
+                          Riwayat
                         </button>
                       ) : (
                         <button
                           type="button"
                           disabled={isRunningAudit}
                           onClick={handleRunAudit}
-                          className="text-xs font-bold text-accent-primary-text hover:underline disabled:opacity-60 disabled:cursor-not-allowed shrink-0 cursor-pointer"
+                          className="text-xs font-semibold text-accent-primary-text hover:underline disabled:opacity-60 disabled:cursor-not-allowed shrink-0 cursor-pointer"
                         >
-                          {isRunningAudit ? "Menghitung..." : "Mulai →"}
+                          {isRunningAudit ? "Menghitung..." : "Mulai Audit"}
                         </button>
                       )}
                     </div>
@@ -1549,15 +1552,20 @@ export function DashboardShell() {
                       </div>
                     </div>
                   </div>
-                  <div className="text-[11px] text-text-muted leading-snug">
-                    {summary.sapaEligible ? "Syarat cocok" : "Perlu dilengkapi"}:{" "}
-                    {profile.hasNib ? "Punya izin usaha (NIB)" : "Belum ada NIB"} •{" "}
-                    {profile.allProductsLocal ? "Produk lokal" : "Bukan 100% lokal"} •{" "}
-                    {profile.businessScale === "MIKRO"
-                      ? "Usaha mikro"
-                      : profile.businessScale === "KECIL"
-                        ? "Usaha kecil"
-                        : "Usaha menengah"}
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="text-[11px] px-2 py-0.5 rounded-[6px] bg-bg-subtle text-text-secondary">
+                      {profile.hasNib ? "NIB Aktif" : "Belum ada NIB"}
+                    </span>
+                    <span className="text-[11px] px-2 py-0.5 rounded-[6px] bg-bg-subtle text-text-secondary">
+                      {profile.allProductsLocal ? "Produk Lokal" : "Bukan 100% Lokal"}
+                    </span>
+                    <span className="text-[11px] px-2 py-0.5 rounded-[6px] bg-bg-subtle text-text-secondary">
+                      {profile.businessScale === "MIKRO"
+                        ? "Usaha Mikro"
+                        : profile.businessScale === "KECIL"
+                          ? "Usaha Kecil"
+                          : "Usaha Menengah"}
+                    </span>
                   </div>
                 </div>
 
