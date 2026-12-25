@@ -5,11 +5,11 @@ import { formatRupiah, type DashboardSkuRow } from "@/components/dashboard/mock-
 
 const HATCH_GRADIENTS = {
   green:
-    "repeating-linear-gradient(-45deg, rgba(255,255,255,0.28) 0 3px, transparent 3px 7px), linear-gradient(90deg, #16A34A 0%, #22C55E 100%)",
+    "repeating-linear-gradient(-45deg, rgba(255,255,255,0.20) 0 3px, transparent 3px 7px), linear-gradient(90deg, #0E5338 0%, #15803D 100%)",
   blue:
-    "repeating-linear-gradient(-45deg, rgba(255,255,255,0.28) 0 3px, transparent 3px 7px), linear-gradient(90deg, #2563EB 0%, #60A5FA 100%)",
+    "repeating-linear-gradient(-45deg, rgba(255,255,255,0.22) 0 3px, transparent 3px 7px), linear-gradient(90deg, #D97706 0%, #F59E0B 100%)",
   pink:
-    "repeating-linear-gradient(-45deg, rgba(255,255,255,0.28) 0 3px, transparent 3px 7px), linear-gradient(90deg, #EC4899 0%, #F472B6 100%)",
+    "repeating-linear-gradient(-45deg, rgba(255,255,255,0.22) 0 3px, transparent 3px 7px), linear-gradient(90deg, #DC2626 0%, #EF4444 100%)",
 } as const;
 
 interface SkuProfitBarChartProps {
@@ -35,7 +35,7 @@ export function SkuProfitBarChart({ skus, isSimulated }: SkuProfitBarChartProps)
   )[0];
 
   return (
-    <div className="bg-bg-surface rounded-[18px] border border-border-subtle p-5 shadow-[0_6px_24px_rgba(15,23,42,0.04)] flex flex-col justify-between">
+    <div className="bg-bg-surface rounded-[14px] border border-border-subtle p-5 flex flex-col justify-between">
       <div>
         <div className="flex flex-wrap items-start justify-between gap-2 mb-4">
           <div>
@@ -44,21 +44,21 @@ export function SkuProfitBarChart({ skus, isSimulated }: SkuProfitBarChartProps)
             </h3>
             <p className="text-xs text-text-muted mt-0.5">
               {isSimulated
-                ? `Setelah diterapkan • Seluruh ${skus.length} SKU sehat`
-                : `Kondisi awal • ${rugiCount} SKU rugi, ${kritisCount} margin tipis`}
+                ? `Seluruh ${skus.length} produk dalam kondisi sehat.`
+                : `${rugiCount} produk rugi dan ${kritisCount} margin tipis dari ${skus.length} produk aktif.`}
             </p>
           </div>
           <div className="flex items-center gap-3 text-[11px] font-medium text-text-secondary">
             <span className="inline-flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-[#16A34A]" /> Sehat
+              <span className="w-2 h-2 rounded-full bg-[#0E5338]" /> Sehat
             </span>
             {!isSimulated && (
               <>
                 <span className="inline-flex items-center gap-1.5">
-                  <span className="w-2 h-2 rounded-full bg-[#2563EB]" /> Tipis
+                  <span className="w-2 h-2 rounded-full bg-[#D97706]" /> Tipis
                 </span>
                 <span className="inline-flex items-center gap-1.5">
-                  <span className="w-2 h-2 rounded-full bg-[#EC4899]" /> Rugi
+                  <span className="w-2 h-2 rounded-full bg-[#DC2626]" /> Rugi
                 </span>
               </>
             )}

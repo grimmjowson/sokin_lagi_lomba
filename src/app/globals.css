@@ -7,9 +7,9 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-plus-jakarta), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-plus-jakarta), ui-sans-serif, system-ui, sans-serif;
-  --font-heading: var(--font-plus-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, monospace;
+  --font-heading: var(--font-inter), ui-sans-serif, system-ui, -apple-system, sans-serif;
 
   /* Soft-Fintech Design Tokens (Theme-Aware) */
   --color-bg-outer: var(--km-bg-outer);
@@ -75,115 +75,120 @@
 }
 
 :root {
-  /* Light Soft-Fintech Palette */
-  --km-bg-outer: #E8ECF2;
-  --km-bg-canvas: #F7F9FC;
+  /* Finora Editorial Fintech Light Palette (Dribbble #27905480) */
+  --km-bg-outer: #EAECE8;
+  --km-bg-canvas: #F6F7F4;
   --km-bg-surface: #FFFFFF;
-  --km-bg-subtle: #F1F5F9;
-  --km-bg-sidebar-active: #E6F7FD;
-  --km-bg-hero-end: #CEF0FC;
-  --km-accent-primary: #1FB6E8;
-  --km-accent-primary-hover: #0EA5D9;
-  --km-accent-primary-text: #0369A1;
-  --km-border-subtle: #E6ECF2;
-  --km-border-strong: #CBD5E1;
-  --km-text-primary: #0F172A;
-  --km-text-secondary: #475569;
-  --km-text-muted: #526075;
-  --km-status-mint-bg: #E1FAEE;
-  --km-status-mint-text: #15803D;
-  --km-status-sky-bg: #E0F2FE;
-  --km-status-sky-text: #0369A1;
-  --km-status-pink-bg: #FCE8F3;
-  --km-status-pink-text: #BE185D;
-  --km-status-amber-bg: #FEF3C7;
-  --km-status-amber-text: #B45309;
+  --km-bg-subtle: #F2F3F0;
+  --km-bg-sidebar-active: #FFFFFF;
+  --km-bg-hero-end: #124831;
+  --km-accent-primary: #0E5338;
+  --km-accent-primary-hover: #0A3D28;
+  --km-accent-primary-text: #0E5338;
+  --km-border-subtle: #E5E7E3;
+  --km-border-strong: #D1D5D0;
+  --km-text-primary: #111814;
+  --km-text-secondary: #434B46;
+  --km-text-muted: #5A635E;
+  --km-status-mint-bg: #E8F7EE;
+  --km-status-mint-text: #116B33;
+  --km-status-sky-bg: #EBF5F0;
+  --km-status-sky-text: #0E5338;
+  --km-status-pink-bg: #FEE2E2;
+  --km-status-pink-text: #B91C1C;
+  --km-status-amber-bg: #FFF4E5;
+  --km-status-amber-text: #9A4D0D;
 
-  --background: #E8ECF2;
-  --foreground: #0F172A;
+  --background: #F6F7F4;
+  --foreground: #111814;
   --card: #FFFFFF;
-  --card-foreground: #0F172A;
+  --card-foreground: #111814;
   --popover: #FFFFFF;
-  --popover-foreground: #0F172A;
-  --primary: #0077B6;
+  --popover-foreground: #111814;
+  --primary: #0E5338;
   --primary-foreground: #FFFFFF;
-  --secondary: #F1F5F9;
-  --secondary-foreground: #0F172A;
-  --muted: #F1F5F9;
-  --muted-foreground: #526075;
-  --accent: #E6F7FD;
-  --accent-foreground: #0369A1;
+  --secondary: #F2F3F0;
+  --secondary-foreground: #111814;
+  --muted: #F2F3F0;
+  --muted-foreground: #5A635E;
+  --accent: #EBF5F0;
+  --accent-foreground: #0E5338;
   --destructive: #DC2626;
-  --border: #E6ECF2;
-  --input: #CBD5E1;
-  --ring: #0369A1;
-  --chart-1: #16A34A;
-  --chart-2: #2563EB;
-  --chart-3: #EC4899;
-  --chart-4: #1D4ED8;
-  --chart-5: #0369A1;
+  --border: #E5E7E3;
+  --input: #D1D5D0;
+  --ring: #0E5338;
+  --chart-1: #0E5338;
+  --chart-2: #68B98E;
+  --chart-3: #DC2626;
+  --chart-4: #D97706;
+  --chart-5: #181B19;
   --radius: 0.625rem;
-  --sidebar: #FFFFFF;
-  --sidebar-foreground: #0F172A;
-  --sidebar-primary: #0077B6;
+  --sidebar: #F2F3F0;
+  --sidebar-foreground: #111814;
+  --sidebar-primary: #0E5338;
   --sidebar-primary-foreground: #FFFFFF;
-  --sidebar-accent: #E6F7FD;
-  --sidebar-accent-foreground: #0369A1;
-  --sidebar-border: #E6ECF2;
-  --sidebar-ring: #0369A1;
+  --sidebar-accent: #FFFFFF;
+  --sidebar-accent-foreground: #111814;
+  --sidebar-border: #E5E7E3;
+  --sidebar-ring: #0E5338;
 }
 
 .dark {
-  /* Deep Ocean-Cyan Dark Fintech Palette (inspired by Payr dark UI) */
-  --km-bg-outer: #060A11;
-  --km-bg-canvas: #0B111C;
-  --km-bg-surface: #111927;
-  --km-bg-subtle: #162133;
-  --km-bg-sidebar-active: rgba(45, 203, 247, 0.16);
-  --km-bg-hero-end: #165978;
-  --km-accent-primary: #0EA5D9;
-  --km-accent-primary-hover: #22C3F0;
-  --km-accent-primary-text: #4BD4FF;
-  --km-border-subtle: #1E2B3E;
-  --km-border-strong: #2C3E57;
-  --km-text-primary: #F1F5F9;
-  --km-text-secondary: #94A3B8;
-  --km-text-muted: #7C8FA6;
-  --km-status-mint-bg: rgba(16, 185, 129, 0.16);
-  --km-status-mint-text: #34D399;
-  --km-status-sky-bg: rgba(56, 189, 248, 0.16);
-  --km-status-sky-text: #38BDF8;
-  --km-status-pink-bg: rgba(244, 63, 94, 0.16);
-  --km-status-pink-text: #FB7185;
-  --km-status-amber-bg: rgba(245, 158, 11, 0.16);
+  /* Coinstax Matte Obsidian Base + Finora Consistent Element Colors */
+  --km-bg-outer: #060706;
+  --km-bg-canvas: #0A0B0A;
+  --km-bg-surface: #111211;
+  --km-bg-subtle: #1A1C1A;
+  --km-bg-sidebar-active: #1D1F1D;
+  --km-bg-hero-end: #124831;
+  --km-accent-primary: #0E5338;
+  --km-accent-primary-hover: #146847;
+  --km-accent-primary-text: #4ADE80;
+  --km-border-subtle: #1F221F;
+  --km-border-strong: #2C302C;
+  --km-text-primary: #F5F6F5;
+  --km-text-secondary: #A7ADA8;
+  --km-text-muted: #919993;
+  --km-status-mint-bg: rgba(21, 128, 61, 0.16);
+  --km-status-mint-text: #4ADE80;
+  --km-status-sky-bg: rgba(14, 83, 56, 0.22);
+  --km-status-sky-text: #6EE7B7;
+  --km-status-pink-bg: rgba(220, 38, 38, 0.16);
+  --km-status-pink-text: #F87171;
+  --km-status-amber-bg: rgba(217, 119, 6, 0.16);
   --km-status-amber-text: #FBBF24;
 
-  --background: #060A11;
-  --foreground: #F1F5F9;
-  --card: #111927;
-  --card-foreground: #F1F5F9;
-  --popover: #111927;
-  --popover-foreground: #F1F5F9;
-  --primary: #0EA5D9;
+  --background: #0A0B0A;
+  --foreground: #F5F6F5;
+  --card: #111211;
+  --card-foreground: #F5F6F5;
+  --popover: #111211;
+  --popover-foreground: #F5F6F5;
+  --primary: #0E5338;
   --primary-foreground: #FFFFFF;
-  --secondary: #162133;
-  --secondary-foreground: #F1F5F9;
-  --muted: #162133;
-  --muted-foreground: #7C8FA6;
-  --accent: rgba(45, 203, 247, 0.16);
-  --accent-foreground: #4BD4FF;
-  --destructive: #FB7185;
-  --border: #1E2B3E;
-  --input: #2C3E57;
-  --ring: #38BDF8;
-  --sidebar: #0C2538;
-  --sidebar-foreground: #F1F5F9;
-  --sidebar-primary: #0EA5D9;
+  --secondary: #1A1C1A;
+  --secondary-foreground: #F5F6F5;
+  --muted: #1A1C1A;
+  --muted-foreground: #919993;
+  --accent: #1D1F1D;
+  --accent-foreground: #F5F6F5;
+  --destructive: #F87171;
+  --border: #1F221F;
+  --input: #2C302C;
+  --ring: #0E5338;
+  --chart-1: #0E5338;
+  --chart-2: #68B98E;
+  --chart-3: #DC2626;
+  --chart-4: #D97706;
+  --chart-5: #242624;
+  --sidebar: #080908;
+  --sidebar-foreground: #F5F6F5;
+  --sidebar-primary: #0E5338;
   --sidebar-primary-foreground: #FFFFFF;
-  --sidebar-accent: rgba(45, 203, 247, 0.16);
-  --sidebar-accent-foreground: #4BD4FF;
-  --sidebar-border: #1E2B3E;
-  --sidebar-ring: #38BDF8;
+  --sidebar-accent: #1D1F1D;
+  --sidebar-accent-foreground: #F5F6F5;
+  --sidebar-border: #1F221F;
+  --sidebar-ring: #0E5338;
 }
 
 @layer base {
@@ -192,73 +197,92 @@
   }
   body {
     @apply bg-bg-outer text-text-primary font-sans;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+  h1,
+  h2,
+  h3,
+  .font-display {
+    font-family: var(--font-heading);
+    letter-spacing: -0.028em;
   }
   ::selection {
-    background-color: #E0F2FE;
-    color: #0F172A;
+    background-color: #E8F7EE;
+    color: #0E5338;
   }
   button:focus-visible,
   input:focus-visible,
   select:focus-visible,
   textarea:focus-visible {
-    outline: 2px solid #0369A1;
+    outline: 2px solid #0E5338;
     outline-offset: 2px;
   }
 }
 
 .font-data {
-  font-family: var(--font-sans);
+  font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
-  letter-spacing: 0.015em;
+  letter-spacing: -0.01em;
 }
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
 
+/* Finora Editorial Fintech Surfaces (Dribbble #27905480) */
 .sidebar-surface {
-  background: var(--km-bg-surface);
+  background: #F2F3F0;
 }
 
 .dark .sidebar-surface {
-  background: linear-gradient(170deg, #0E425D 0%, #0C2A40 38%, #0B1626 100%);
+  background: #080908;
+}
+
+.hero-dark-emerald {
+  background: linear-gradient(135deg, #111513 0%, #0C2E1F 68%, #124831 100%);
+  color: #F4F5F2;
+}
+
+.dark .hero-dark-emerald {
+  background: linear-gradient(135deg, #111513 0%, #0C2E1F 68%, #124831 100%);
+  border-color: #1F3529 !important;
 }
 
 .hero-cyan-wash {
-  background: radial-gradient(circle at 88% 36%, #CEF0FC 0%, #EAF8FE 42%, #FFFFFF 76%);
+  background: linear-gradient(135deg, #111513 0%, #0C2E1F 68%, #124831 100%);
 }
 
 .dark .hero-cyan-wash {
-  background:
-    radial-gradient(circle at 86% 42%, rgba(45, 206, 245, 0.42) 0%, rgba(16, 94, 130, 0.52) 42%, rgba(14, 27, 43, 0.96) 80%),
-    #0E1B2B;
+  background: linear-gradient(135deg, #111513 0%, #0C2E1F 68%, #124831 100%);
+  border-color: #1F3529 !important;
 }
 
 .hero-mint-wash {
-  background: radial-gradient(circle at 88% 36%, #D1FAE5 0%, #ECFDF5 44%, #FFFFFF 76%);
+  background: linear-gradient(135deg, #0E291D 0%, #0E5338 68%, #156A48 100%);
 }
 
 .dark .hero-mint-wash {
-  background:
-    radial-gradient(circle at 86% 42%, rgba(52, 211, 153, 0.34) 0%, rgba(16, 102, 74, 0.46) 44%, rgba(13, 31, 34, 0.96) 80%),
-    #0D1F22;
+  background: linear-gradient(135deg, #0E291D 0%, #0E5338 68%, #156A48 100%);
+  border-color: #1E4D36 !important;
 }
 
 .promo-cyan-wash {
-  background: linear-gradient(135deg, #FFFFFF 0%, #EAF8FE 55%, #CEF0FC 100%);
+  background: var(--km-bg-surface);
 }
 
 .dark .promo-cyan-wash {
-  background: linear-gradient(135deg, #0E2336 0%, #104968 58%, #1C8EB5 100%);
+  background: var(--km-bg-surface);
 }
 
-/* Map utility bg-white / border-white cleanly onto dark surfaces when .dark is active */
+/* Map utility bg-white / border-white cleanly onto Finora dark surfaces */
 .dark .bg-white {
   background-color: var(--km-bg-surface);
 }
 
 .dark .bg-white\/95 {
-  background-color: rgba(17, 25, 39, 0.94);
+  background-color: rgba(10, 11, 10, 0.94);
 }
 
 .dark .border-white {
@@ -266,15 +290,15 @@
 }
 
 .dark ::selection {
-  background-color: rgba(45, 203, 247, 0.28);
-  color: #F1F5F9;
+  background-color: rgba(21, 128, 61, 0.32);
+  color: #F5F6F5;
 }
 
 .dark button:focus-visible,
 .dark input:focus-visible,
 .dark select:focus-visible,
 .dark textarea:focus-visible {
-  outline: 2px solid #38BDF8;
+  outline: 1.5px solid #4ADE80;
   outline-offset: 2px;
 }
 
@@ -302,13 +326,13 @@
 
 @keyframes pulseRing {
   0% {
-    box-shadow: 0 0 0 0 rgba(0, 119, 182, 0.38);
+    box-shadow: 0 0 0 0 rgba(14, 83, 56, 0.38);
   }
   70% {
-    box-shadow: 0 0 0 6px rgba(0, 119, 182, 0);
+    box-shadow: 0 0 0 6px rgba(14, 83, 56, 0);
   }
   100% {
-    box-shadow: 0 0 0 0 rgba(0, 119, 182, 0);
+    box-shadow: 0 0 0 0 rgba(14, 83, 56, 0);
   }
 }
 

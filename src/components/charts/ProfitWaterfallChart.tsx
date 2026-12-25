@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { MoreHorizontal } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import {
   formatCompactJuta,
   type ComputedAuditSummary,
@@ -22,41 +22,41 @@ interface WaterfallStage {
 const DEFAULT_WATERFALL_STAGES: WaterfallStage[] = [
   {
     id: "baseline",
-    label: "Baseline Des",
+    label: "Laba Awal",
     displayValue: "Rp8,01 Jt",
     amount: 8.01,
     tooltipMain: "Rp8,01 Jt laba awal",
-    tooltipMetric: "5 SKU aktif",
-    tooltipDelta: "1 SKU rugi",
+    tooltipMetric: "5 produk aktif",
+    tooltipDelta: "1 produk rugi",
     deltaPositive: false,
   },
   {
     id: "bundle-tax",
-    label: "+ Bundle & Tax",
+    label: "+ Harga & Pajak",
     displayValue: "Rp10,62 Jt",
     amount: 10.62,
-    tooltipMain: "Rp10,62 Jt progresif",
-    tooltipMetric: "Lift: +Rp2,61 Jt",
+    tooltipMain: "Rp10,62 Jt",
+    tooltipMetric: "Naik: +Rp2,61 Jt",
     tooltipDelta: "+32,5%",
     deltaPositive: true,
   },
   {
     id: "sapa",
-    label: "+ SAPA 50%",
+    label: "+ Diskon Admin",
     displayValue: "Rp12,83 Jt",
     amount: 12.83,
-    tooltipMain: "Rp12,83 Jt sesudah SAPA",
-    tooltipMetric: "Hemat Lapis 1: +Rp2,21 Jt",
+    tooltipMain: "Rp12,83 Jt",
+    tooltipMetric: "Hemat admin: +Rp2,21 Jt",
     tooltipDelta: "+20,9%",
     deltaPositive: true,
   },
   {
     id: "optimal",
-    label: "Laba Optimal",
+    label: "Target Laba",
     displayValue: "Rp12,83 Jt",
     amount: 12.83,
-    tooltipMain: "Rp12,83 Jt optimal",
-    tooltipMetric: "Lift: +Rp4,82 Jt",
+    tooltipMain: "Rp12,83 Jt target",
+    tooltipMetric: "Naik: +Rp4,82 Jt",
     tooltipDelta: "+60,2%",
     deltaPositive: true,
   },
@@ -78,17 +78,17 @@ export function ProfitWaterfallChart({
     ? [
         {
           id: "baseline",
-          label: "Baseline Des",
+          label: "Laba Awal",
           displayValue: formatCompactJuta(summary.baselineProfit),
           amount: Math.max(0, summary.baselineProfit / 1_000_000),
           tooltipMain: `${formatCompactJuta(summary.baselineProfit)} laba awal`,
-          tooltipMetric: `${summary.displayedSkus.length} SKU aktif`,
-          tooltipDelta: `${summary.displayedSkus.filter((s) => s.status === "RUGI").length} SKU rugi`,
+          tooltipMetric: `${summary.displayedSkus.length} produk aktif`,
+          tooltipDelta: `${summary.displayedSkus.filter((s) => s.status === "RUGI").length} produk rugi`,
           deltaPositive: false,
         },
         {
           id: "bundle-tax",
-          label: "+ Bundle & Tax",
+          label: "+ Harga & Pajak",
           displayValue: formatCompactJuta(
             summary.baselineProfit + summary.bundleAndTaxGain
           ),
@@ -98,8 +98,8 @@ export function ProfitWaterfallChart({
           ),
           tooltipMain: `${formatCompactJuta(
             summary.baselineProfit + summary.bundleAndTaxGain
-          )} progresif`,
-          tooltipMetric: `Lift: +${formatCompactJuta(summary.bundleAndTaxGain)}`,
+          )}`,
+          tooltipMetric: `Naik: +${formatCompactJuta(summary.bundleAndTaxGain)}`,
           tooltipDelta: `+${
             summary.baselineProfit > 0
               ? ((summary.bundleAndTaxGain / summary.baselineProfit) * 100)
@@ -111,23 +111,23 @@ export function ProfitWaterfallChart({
         },
         {
           id: "sapa",
-          label: "+ SAPA 50%",
+          label: "+ Diskon Admin",
           displayValue: formatCompactJuta(summary.optimalProfit),
           amount: Math.max(0, summary.optimalProfit / 1_000_000),
-          tooltipMain: `${formatCompactJuta(summary.optimalProfit)} sesudah SAPA`,
+          tooltipMain: `${formatCompactJuta(summary.optimalProfit)}`,
           tooltipMetric: summary.sapaEligible
-            ? `Hemat Lapis 1: +${formatCompactJuta(summary.sapaSaving)}`
-            : "Non-SAPA (+Rp0)",
+            ? `Hemat admin: +${formatCompactJuta(summary.sapaSaving)}`
+            : "Tanpa diskon (+Rp0)",
           tooltipDelta: `+${summary.liftPctStr}% total`,
           deltaPositive: true,
         },
         {
           id: "optimal",
-          label: "Laba Optimal",
+          label: "Target Laba",
           displayValue: formatCompactJuta(summary.optimalProfit),
           amount: Math.max(0, summary.optimalProfit / 1_000_000),
-          tooltipMain: `${formatCompactJuta(summary.optimalProfit)} optimal`,
-          tooltipMetric: `Lift: +${formatCompactJuta(summary.lift)}`,
+          tooltipMain: `${formatCompactJuta(summary.optimalProfit)} target`,
+          tooltipMetric: `Naik: +${formatCompactJuta(summary.lift)}`,
           tooltipDelta: `+${summary.liftPctStr}%`,
           deltaPositive: true,
         },
@@ -162,24 +162,27 @@ export function ProfitWaterfallChart({
   const tooltipX = Math.min(Math.max(activeColCenter, axisLeft + 128), svgWidth - 128);
 
   return (
-    <div className="bg-bg-surface rounded-[18px] border border-border-subtle p-5 shadow-[0_6px_24px_rgba(15,23,42,0.04)] flex flex-col justify-between">
+    <div className="bg-bg-surface rounded-[14px] border border-border-subtle p-5 flex flex-col justify-between">
       <div className="flex items-start justify-between gap-2 mb-2">
         <div>
           <h3 className="text-sm font-bold text-text-primary">Simulasi Kenaikan Laba</h3>
           <p className="text-xs text-text-muted mt-0.5">
             {isExecuted
-              ? `Target ${stages[3].displayValue}/bln tercapai • Klik tahap untuk detail`
-              : `${stages[0].displayValue} → ${stages[3].displayValue} • Atur Harga, PPh 22 & SAPA 50%`}
+              ? `Target ${stages[3].displayValue} per bulan tercapai.`
+              : `Proyeksi naik dari ${stages[0].displayValue} ke ${stages[3].displayValue} per bulan.`}
           </p>
         </div>
         <button
           type="button"
           onClick={() => setActiveIdx((prev) => (prev + 1) % stages.length)}
-          title="Sorot tahap berikutnya"
-          aria-label="Sorot tahap progresi laba berikutnya"
-          className="w-8 h-8 rounded-full border border-border-subtle hover:bg-bg-subtle text-text-secondary flex items-center justify-center shrink-0 cursor-pointer transition-colors"
+          title="Lihat tahap progresi laba berikutnya"
+          aria-label="Lihat tahap progresi laba berikutnya"
+          className="h-7 px-2.5 rounded-[8px] border border-border-subtle hover:bg-bg-subtle text-text-secondary hover:text-text-primary text-[11px] font-medium inline-flex items-center gap-1 shrink-0 cursor-pointer transition-colors tabular-nums"
         >
-          <MoreHorizontal className="w-4 h-4" />
+          <span>
+            Tahap {activeIdx + 1}/{stages.length}
+          </span>
+          <ChevronRight className="w-3.5 h-3.5" />
         </button>
       </div>
 
@@ -192,21 +195,21 @@ export function ProfitWaterfallChart({
         >
           <defs>
             <linearGradient id="wf-col-glow" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#38BDF8" stopOpacity="0.16" />
-              <stop offset="70%" stopColor="#38BDF8" stopOpacity="0.06" />
-              <stop offset="100%" stopColor="#38BDF8" stopOpacity="0" />
+              <stop offset="0%" stopColor="#0E5338" stopOpacity="0.10" />
+              <stop offset="70%" stopColor="#0E5338" stopOpacity="0.03" />
+              <stop offset="100%" stopColor="#0E5338" stopOpacity="0" />
             </linearGradient>
 
             <linearGradient id="wf-col-glow-executed" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#34D399" stopOpacity="0.18" />
-              <stop offset="70%" stopColor="#34D399" stopOpacity="0.06" />
-              <stop offset="100%" stopColor="#34D399" stopOpacity="0" />
+              <stop offset="0%" stopColor="#15803D" stopOpacity="0.14" />
+              <stop offset="70%" stopColor="#15803D" stopOpacity="0.04" />
+              <stop offset="100%" stopColor="#15803D" stopOpacity="0" />
             </linearGradient>
 
             <linearGradient id="wf-hatched-base" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#2563EB" />
-              <stop offset="65%" stopColor="#60A5FA" />
-              <stop offset="100%" stopColor="#BFDBFE" />
+              <stop offset="0%" stopColor="#68B98E" />
+              <stop offset="65%" stopColor="#86C7A3" />
+              <stop offset="100%" stopColor="#C6E7D4" />
             </linearGradient>
 
             <pattern
@@ -228,18 +231,18 @@ export function ProfitWaterfallChart({
             </pattern>
 
             <linearGradient id="wf-solid-active" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#1E90FF" />
-              <stop offset="100%" stopColor="#1D4ED8" />
+              <stop offset="0%" stopColor="#15803D" />
+              <stop offset="100%" stopColor="#0E5338" />
             </linearGradient>
 
             <linearGradient id="wf-solid-executed" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor="#16A34A" />
-              <stop offset="100%" stopColor="#15803D" />
+              <stop offset="100%" stopColor="#0E5338" />
             </linearGradient>
 
             <linearGradient id="wf-bridge-wash" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#60A5FA" stopOpacity="0.28" />
-              <stop offset="100%" stopColor="#DBEAFE" stopOpacity="0.04" />
+              <stop offset="0%" stopColor="#68B98E" stopOpacity="0.24" />
+              <stop offset="100%" stopColor="#E8F7EE" stopOpacity="0.04" />
             </linearGradient>
 
             <filter id="wf-pill-shadow" x="-12%" y="-25%" width="124%" height="165%">

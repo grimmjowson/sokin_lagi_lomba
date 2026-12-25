@@ -78,63 +78,77 @@ export function OnboardingStep1({
   };
 
   return (
-    <div className="min-h-screen bg-bg-outer p-3 sm:p-6">
-      <div className="max-w-[1440px] mx-auto bg-bg-canvas rounded-[24px] shadow-[0_20px_50px_rgba(15,23,42,0.08)] border border-white overflow-hidden min-h-[820px] flex flex-col justify-between anim-view-enter">
-        {/* Top Bar Stepper */}
-        <header className="h-16 bg-white px-6 sm:px-8 border-b border-border-subtle flex items-center justify-between gap-4">
-          <span className="font-bold text-lg text-text-primary">
-            KawalMargin<span className="text-accent-primary">.</span>
+    <div className="min-h-screen bg-bg-canvas text-text-primary flex flex-col justify-between anim-view-enter">
+      {/* Top Bar Stepper (Finora Hairline) */}
+      <header className="h-14 bg-bg-canvas px-5 sm:px-8 border-b border-border-subtle flex items-center justify-between gap-4">
+        <div className="flex items-center gap-2.5">
+          <span className="w-7 h-7 rounded-full bg-accent-primary text-white font-bold text-xs flex items-center justify-center">
+            N
           </span>
-
-          <nav aria-label="Progres setup toko" className="hidden md:flex items-center gap-3 text-xs">
-            <span className="inline-flex items-center gap-1.5 font-semibold text-accent-primary-text bg-bg-sidebar-active px-3 py-1 rounded-full">
-              1. Profil &amp; Pajak
-            </span>
-            <span className="w-6 h-px bg-border-strong" />
-            <span className="text-text-muted">2. Data SKU &amp; Escrow</span>
-            <span className="w-6 h-px bg-border-strong" />
-            <span className="text-text-muted">3. Command Center</span>
-          </nav>
-
-          <span className="md:hidden inline-flex items-center font-semibold text-[11px] text-accent-primary-text bg-bg-sidebar-active px-2.5 py-1 rounded-full">
-            Langkah 1/2
+          <span className="font-semibold text-[15px] tracking-tight text-text-primary">
+            Netto<span className="text-accent-primary">.</span>
           </span>
+        </div>
 
-          <div className="flex items-center gap-2.5">
-            <span className="hidden sm:inline text-xs font-medium text-status-mint-text">
-              Diproses lokal
-            </span>
-            <ThemeToggle variant="pill" />
-          </div>
-        </header>
+        <nav aria-label="Progres setup toko" className="hidden md:flex items-center gap-2 text-xs">
+          <span className="inline-flex items-center gap-1.5 font-medium text-text-primary bg-bg-subtle border border-border-strong px-2.5 py-1 rounded-[5px]">
+            <span className="font-data text-[10px] text-accent-primary-text">01</span>
+            <span>Profil &amp; Pajak</span>
+          </span>
+          <span className="w-5 h-px bg-border-strong" />
+          <span className="inline-flex items-center gap-1.5 text-text-muted px-2 py-1">
+            <span className="font-data text-[10px]">02</span>
+            <span>Data Produk</span>
+          </span>
+          <span className="w-5 h-px bg-border-strong" />
+          <span className="inline-flex items-center gap-1.5 text-text-muted px-2 py-1">
+            <span className="font-data text-[10px]">03</span>
+            <span>Dashboard</span>
+          </span>
+        </nav>
 
-        {/* Main 2-Col Form */}
-        <main className="flex-1 p-6 sm:p-8 max-w-[1060px] w-full mx-auto space-y-5 flex flex-col justify-center">
-          <div>
-            <h1 className="text-[22px] font-bold text-text-primary">Profil &amp; Legalitas Toko</h1>
-            <p className="text-sm text-text-secondary mt-0.5">
-              Digunakan untuk memetakan kelayakan bebas PPh 22 (PMK 37/2025) &amp; diskon SAPA UMKM.
+        <span className="md:hidden inline-flex items-center font-data font-medium text-[11px] text-text-primary bg-bg-subtle border border-border-subtle px-2 py-0.5 rounded-[4px]">
+          1 / 2
+        </span>
+
+        <div className="flex items-center gap-2.5">
+          <span className="hidden sm:inline font-data text-[11px] text-text-muted">
+            LOCAL ONLY
+          </span>
+          <ThemeToggle variant="pill" />
+        </div>
+      </header>
+
+      {/* Main 2-Col Form */}
+      <main className="flex-1 p-5 sm:p-8 max-w-[1040px] w-full mx-auto space-y-5 flex flex-col justify-center">
+        <div>
+          <h1 className="text-xl font-semibold tracking-tight text-text-primary">
+            Profil &amp; Legalitas Toko
+          </h1>
+          <p className="text-xs text-text-secondary mt-1">
+            Digunakan untuk mengecek hak bebas pajak 0,5% (PMK 37/2025) &amp; diskon admin 50%
+            UMKM.
+          </p>
+        </div>
+
+        {isUsingDemoProfile && (
+          <div className="rounded-[8px] bg-bg-surface border border-border-strong px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs">
+            <p className="text-text-secondary">
+              <strong className="text-text-primary font-medium">Data contoh terisi otomatis</strong>{" "}
+              (Toko Cantika Lokal) sebagai panduan. Ubah langsung dengan data toko Anda atau mulai
+              dari kosong.
             </p>
+            <button
+              type="button"
+              onClick={handleClearDemoProfile}
+              className="h-8 px-3 rounded-[6px] bg-bg-subtle hover:bg-bg-canvas border border-border-strong text-text-primary font-medium text-xs shrink-0 cursor-pointer transition-colors"
+            >
+              Kosongkan Form
+            </button>
           </div>
+        )}
 
-          {isUsingDemoProfile && (
-            <div className="rounded-[14px] bg-status-sky-bg/60 border border-accent-primary/30 px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs">
-              <p className="text-text-secondary">
-                <strong className="text-text-primary">Data contoh terisi otomatis</strong> (Toko
-                Cantika Lokal) sebagai panduan. Ubah langsung dengan data toko Anda atau mulai dari
-                kosong.
-              </p>
-              <button
-                type="button"
-                onClick={handleClearDemoProfile}
-                className="h-8 px-3.5 rounded-full bg-white hover:bg-bg-subtle border border-border-strong text-text-primary font-semibold text-xs shrink-0 cursor-pointer transition-colors"
-              >
-                Kosongkan Form
-              </button>
-            </div>
-          )}
-
-          <div className="bg-white rounded-[18px] border border-border-subtle p-6 sm:p-7 grid grid-cols-1 md:grid-cols-2 gap-8 shadow-[0_6px_24px_rgba(15,23,42,0.04)]">
+        <div className="bg-bg-surface rounded-[8px] border border-border-subtle p-5 sm:p-6 grid grid-cols-1 md:grid-cols-2 gap-7">
             {/* Left Column */}
             <div className="space-y-4">
               <h2 className="text-sm font-bold text-text-primary pb-2 border-b border-border-subtle">
@@ -449,7 +463,7 @@ export function OnboardingStep1({
                     {isBadan
                       ? "Badan (CV/PT): Kena PPh 22 0,5% (Tidak Bebas Rp500 Jt)"
                       : isOverLimit
-                        ? 'Omzet > Rp500 Jt: Status "melebihi" — Kena PPh 22 0,5%'
+                        ? "Penjualan melewati Rp500 Jt (dikenakan potongan pajak 0,5%)"
                         : "WP Orang Pribadi: Bebas PPh 22 0,5% (PMK 37/2025)"}
                   </span>
                 </div>
@@ -533,30 +547,29 @@ export function OnboardingStep1({
         </main>
 
         {/* Footer */}
-        <footer className="h-16 bg-white px-6 sm:px-8 border-t border-border-subtle flex items-center justify-between gap-4">
+        <footer className="h-14 bg-bg-canvas px-5 sm:px-8 border-t border-border-subtle flex items-center justify-between gap-4">
           <button
             type="button"
             onClick={onBack}
-            className="h-10 px-5 rounded-full border border-border-strong bg-white hover:bg-bg-subtle text-sm font-semibold text-text-secondary inline-flex items-center gap-2 transition-all active:scale-[0.98] cursor-pointer"
+            className="h-9 px-4 rounded-[6px] border border-border-strong bg-bg-surface hover:bg-bg-subtle text-xs font-medium text-text-secondary hover:text-text-primary inline-flex items-center gap-2 transition-colors cursor-pointer"
           >
-            <ArrowLeft className="w-4 h-4" />
+            <ArrowLeft className="w-3.5 h-3.5" />
             <span>Kembali</span>
           </button>
 
           <span className="hidden md:block text-xs text-text-muted">
-            Langkah 1 dari 2 • Data dapat diubah kapan saja
+            Langkah 1 dari 2. Data bisa diubah kapan saja.
           </span>
 
           <button
             type="button"
             onClick={handleNextClick}
-            className="h-10 px-6 rounded-full bg-accent-primary hover:bg-accent-primary-hover text-white text-sm font-semibold inline-flex items-center gap-2 transition-all active:scale-[0.98] cursor-pointer"
+            className="h-9 px-5 rounded-[6px] bg-accent-primary hover:bg-accent-primary-hover text-white text-xs font-medium inline-flex items-center gap-2 transition-colors cursor-pointer"
           >
             <span>Lanjut ke Data Produk</span>
-            <ArrowRight className="w-4 h-4" />
+            <ArrowRight className="w-3.5 h-3.5" />
           </button>
         </footer>
-      </div>
     </div>
   );
 }

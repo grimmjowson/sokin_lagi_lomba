@@ -26,17 +26,18 @@ export function OnboardingStep2({
   onFinish,
 }: OnboardingStep2Props) {
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [auditPeriod, setAuditPeriod] = useState("Desember 2026");
   const [uploadStatus, setUploadStatus] = useState<string | null>(null);
   const [showAddForm, setShowAddForm] = useState(false);
   const [newSku, setNewSku] = useState({
     sku: "",
     name: "",
     channel: "Shopee" as MarketplaceChannel,
-    price: 89_000,
-    hpp: 42_000,
-    monthlyOrders: 100,
+    price: "",
+    hpp: "",
+    monthlyOrders: "",
     codReturnPct: 2.0,
-    escrowDiscrepancy: 0,
+    escrowDiscrepancy: "",
   });
 
   const totalOrders = skus.reduce((acc, s) => acc + s.monthlyOrders, 0);
@@ -90,7 +91,7 @@ export function OnboardingStep2({
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = "Template_SKU_KawalMargin_2026.csv";
+    link.download = "Template_SKU_Netto_2026.csv";
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -111,7 +112,7 @@ export function OnboardingStep2({
         return;
       }
       onUpdateSkus(parsed);
-      const msg = `"${file.name}" (${parsed.length} SKU) diparse lokal di memori • Tabel & Dashboard disinkronkan.`;
+      const msg = `File "${file.name}" (${parsed.length} produk) berhasil dimuat ke daftar audit.`;
       setUploadStatus(msg);
       toast.success(msg);
     };
@@ -124,23 +125,33 @@ export function OnboardingStep2({
 
   const handleAddManual = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newSku.sku.trim() || !newSku.name.trim()) return;
+    const trimmedName = newSku.name.trim();
+    const priceVal = Number(newSku.price);
+    const hppVal = Number(newSku.hpp);
+    const ordersVal = Number(newSku.monthlyOrders);
+    const escrowVal = Number(newSku.escrowDiscrepancy) || 0;
+    if (!trimmedName || !Number.isFinite(priceVal) || priceVal <= 0 || !Number.isFinite(ordersVal) || ordersVal <= 0) {
+      toast.error("Lengkapi Nama Produk, Harga Jual, dan Total Terjual Bulan Ini.");
+      return;
+    }
+    const autoCode = `PRD-${String(skus.length + 1).padStart(2, "0")}`;
+    const resolvedSku = newSku.sku.trim() ? newSku.sku.trim().toUpperCase() : autoCode;
     const estFeeRate = newSku.channel === "TikTok Shop" ? 0.22 : 0.16;
     const estProfit = Math.round(
-      (newSku.price * (1 - estFeeRate) - newSku.hpp) * newSku.monthlyOrders
+      (priceVal * (1 - estFeeRate) - (Number.isFinite(hppVal) ? hppVal : 0)) * ordersVal
     );
-    const gross = Math.max(1, newSku.price * newSku.monthlyOrders);
+    const gross = Math.max(1, priceVal * ordersVal);
     const status = estProfit < 0 ? "RUGI" : estProfit < 600_000 ? "KRITIS" : "SEHAT";
     const added: DashboardSkuRow = {
-      sku: newSku.sku.trim().toUpperCase(),
-      name: newSku.name.trim(),
+      sku: resolvedSku,
+      name: trimmedName,
       category: "UMKM",
       origin: "local",
       channel: newSku.channel,
-      price: newSku.price,
-      hpp: newSku.hpp,
+      price: priceVal,
+      hpp: Number.isFinite(hppVal) ? hppVal : 0,
       packaging: 2_000,
-      monthlyOrders: newSku.monthlyOrders,
+      monthlyOrders: ordersVal,
       returnRate: newSku.codReturnPct / 100,
       platformCommPct: newSku.channel === "Shopee" ? 6.5 : 7.5,
       dynamicCommPct: newSku.channel === "Shopee" ? 3.5 : 5.5,
@@ -157,22 +168,22 @@ export function OnboardingStep2({
       monthlyProfitProjected: Math.round(Math.max(estProfit * 1.4, estProfit + 350_000)),
       effectiveTakeRatePct: Number((estFeeRate * 100).toFixed(2)),
       marginPct: Number(((estProfit / gross) * 100).toFixed(2)),
-      escrowDiscrepancy: newSku.escrowDiscrepancy,
+      escrowDiscrepancy: escrowVal,
       status,
-      auditActionLabel: "Input SKU manual • Siap diaudit",
+      auditActionLabel: "Input manual, siap diaudit",
     };
     onUpdateSkus([...skus, added]);
     setShowAddForm(false);
-    toast.success(`SKU ${added.sku} ditambahkan ke daftar audit.`);
+    toast.success(`Produk "${added.name}" (${added.sku}) ditambahkan ke daftar audit.`);
     setNewSku({
       sku: "",
       name: "",
       channel: "Shopee",
-      price: 89_000,
-      hpp: 42_000,
-      monthlyOrders: 100,
+      price: "",
+      hpp: "",
+      monthlyOrders: "",
       codReturnPct: 2.0,
-      escrowDiscrepancy: 0,
+      escrowDiscrepancy: "",
     });
   };
 
@@ -192,151 +203,175 @@ export function OnboardingStep2({
   };
 
   return (
-    <div className="min-h-screen bg-bg-outer p-3 sm:p-6">
-      <div className="max-w-[1440px] mx-auto bg-bg-canvas rounded-[24px] shadow-[0_20px_50px_rgba(15,23,42,0.08)] border border-white overflow-hidden min-h-[820px] flex flex-col justify-between anim-view-enter">
-        {/* Top Bar Stepper */}
-        <header className="h-16 bg-white px-6 sm:px-8 border-b border-border-subtle flex items-center justify-between gap-4">
-          <span className="font-bold text-lg text-text-primary">
-            KawalMargin<span className="text-accent-primary">.</span>
+    <div className="min-h-screen bg-bg-canvas text-text-primary flex flex-col justify-between anim-view-enter">
+      {/* Top Bar Stepper (Finora Hairline) */}
+      <header className="h-14 bg-bg-canvas px-5 sm:px-8 border-b border-border-subtle flex items-center justify-between gap-4">
+        <div className="flex items-center gap-2.5">
+          <span className="w-7 h-7 rounded-full bg-accent-primary text-white font-bold text-xs flex items-center justify-center">
+            N
           </span>
-
-          <nav aria-label="Progres setup toko" className="hidden md:flex items-center gap-3 text-xs">
-            <span className="inline-flex items-center gap-1 font-semibold text-status-mint-text bg-status-mint-bg px-3 py-1 rounded-full">
-              <Check className="w-3.5 h-3.5" />
-              <span>1. Profil &amp; Pajak</span>
-            </span>
-            <span className="w-6 h-px bg-status-mint-text" />
-            <span className="inline-flex items-center gap-1.5 font-semibold text-accent-primary-text bg-bg-sidebar-active px-3 py-1 rounded-full">
-              2. Data SKU &amp; Escrow
-            </span>
-            <span className="w-6 h-px bg-border-strong" />
-            <span className="text-text-muted">3. Command Center</span>
-          </nav>
-
-          <span className="md:hidden inline-flex items-center font-semibold text-[11px] text-accent-primary-text bg-bg-sidebar-active px-2.5 py-1 rounded-full">
-            Langkah 2/2
+          <span className="font-semibold text-[15px] tracking-tight text-text-primary">
+            Netto<span className="text-accent-primary">.</span>
           </span>
+        </div>
 
-          <div className="flex items-center gap-2.5">
-            <span className="hidden sm:inline text-xs font-medium text-status-mint-text">
-              Diproses lokal
-            </span>
-            <ThemeToggle variant="pill" />
-          </div>
-        </header>
+        <nav aria-label="Progres setup toko" className="hidden md:flex items-center gap-2 text-xs">
+          <span className="inline-flex items-center gap-1.5 font-medium text-status-mint-text px-2 py-1">
+            <Check className="w-3.5 h-3.5" />
+            <span>Profil &amp; Pajak</span>
+          </span>
+          <span className="w-5 h-px bg-border-strong" />
+          <span className="inline-flex items-center gap-1.5 font-medium text-text-primary bg-bg-subtle border border-border-strong px-2.5 py-1 rounded-[5px]">
+            <span className="font-data text-[10px] text-accent-primary-text">02</span>
+            <span>Data Produk</span>
+          </span>
+          <span className="w-5 h-px bg-border-strong" />
+          <span className="inline-flex items-center gap-1.5 text-text-muted px-2 py-1">
+            <span className="font-data text-[10px]">03</span>
+            <span>Dashboard</span>
+          </span>
+        </nav>
 
-        {/* Main Content */}
-        <main className="flex-1 p-6 sm:p-8 max-w-[1120px] w-full mx-auto space-y-5">
+        <span className="md:hidden inline-flex items-center font-data font-medium text-[11px] text-text-primary bg-bg-subtle border border-border-subtle px-2 py-0.5 rounded-[4px]">
+          2 / 2
+        </span>
+
+        <div className="flex items-center gap-2.5">
+          <span className="hidden sm:inline font-data text-[11px] text-text-muted">
+            LOCAL ONLY
+          </span>
+          <ThemeToggle variant="pill" />
+        </div>
+      </header>
+
+      {/* Main Content */}
+      <main className="flex-1 p-5 sm:p-8 max-w-[1120px] w-full mx-auto space-y-5">
+        <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h1 className="text-[22px] font-bold text-text-primary">
-              Unggah CSV / Input SKU &amp; Escrow
+            <h1 className="text-xl font-semibold tracking-tight text-text-primary">
+              Masukkan Data Produk Toko Anda
             </h1>
-            <p className="text-sm text-text-secondary mt-0.5">
-              Impor laporan pesanan &amp; penghasilan marketplace atau sesuaikan data SKU secara
-              manual sebelum audit dijalankan.
+            <p className="text-xs text-text-secondary mt-1">
+              Unggah file CSV laporan penjualan bulan{" "}
+              <strong className="text-text-primary font-medium">{auditPeriod}</strong>, atau
+              masukkan rekap produk bulan ini secara manual.
             </p>
           </div>
+          <label className="flex items-center gap-2 text-xs font-medium text-text-secondary bg-bg-surface border border-border-subtle rounded-[6px] px-3 py-1.5 shrink-0">
+            <span>Periode:</span>
+            <select
+              aria-label="Pilih periode bulan audit"
+              value={auditPeriod}
+              onChange={(e) => setAuditPeriod(e.target.value)}
+              className="bg-transparent font-data font-semibold text-accent-primary-text focus:outline-none cursor-pointer"
+            >
+              <option value="Desember 2026">Desember 2026</option>
+              <option value="November 2026">November 2026</option>
+              <option value="Oktober 2026">Oktober 2026</option>
+              <option value="Januari 2027">Januari 2027</option>
+            </select>
+          </label>
+        </div>
 
-          {/* Dropzone */}
-          <div className="rounded-[16px] border-2 border-dashed border-accent-primary bg-white p-6 flex flex-col sm:flex-row items-center justify-between gap-4">
-            <div className="flex items-center gap-4">
-              <div className="w-11 h-11 rounded-full bg-status-sky-bg text-status-sky-text flex items-center justify-center shrink-0">
-                <UploadCloud className="w-5 h-5" />
-              </div>
-              <div>
-                <div className="font-bold text-sm text-text-primary">
-                  Unggah CSV Laporan Pesanan &amp; Penghasilan (Shopee / TikTok Shop)
-                </div>
-                <div className="text-xs text-status-mint-text font-medium mt-0.5">
-                  {uploadStatus ||
-                    "Diproses lokal di memori • Format .csv (maks. 25 MB). Dari Excel, simpan sebagai CSV (UTF-8)."}
-                </div>
-              </div>
+        {/* Dropzone */}
+        <div className="rounded-[8px] border border-dashed border-border-strong bg-bg-surface p-5 flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div className="flex items-center gap-3.5">
+            <div className="w-9 h-9 rounded-[6px] bg-bg-subtle border border-border-subtle text-accent-primary-text flex items-center justify-center shrink-0">
+              <UploadCloud className="w-4 h-4" />
             </div>
-
-            <div className="flex flex-wrap items-center gap-2 shrink-0">
-              <button
-                type="button"
-                onClick={handleDownloadTemplateCsv}
-                className="h-9 px-3.5 rounded-full bg-white hover:bg-bg-subtle border border-border-strong text-text-primary text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
-              >
-                <Download className="w-3.5 h-3.5" />
-                <span>Unduh Template CSV</span>
-              </button>
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept=".csv,.txt,text/csv"
-                className="hidden"
-                onChange={handleFileChange}
-              />
-              <button
-                type="button"
-                onClick={() => fileInputRef.current?.click()}
-                className="h-9 px-4 rounded-full bg-accent-primary hover:bg-accent-primary-hover text-white text-xs font-semibold inline-flex items-center cursor-pointer transition-all active:scale-[0.98]"
-              >
-                Pilih File CSV
-              </button>
+            <div>
+              <div className="font-medium text-sm text-text-primary">
+                Unggah File CSV Laporan Penjualan (Shopee / TikTok Shop)
+              </div>
+              <div className="text-xs text-text-muted mt-0.5">
+                {uploadStatus ||
+                  "Unduh laporan dari Shopee (Penghasilan Saya) atau TikTok Shop (Keuangan), lalu simpan sebagai .csv. Semua data diproses lokal di browser."}
+              </div>
             </div>
           </div>
 
-          {isUsingDemoSkus && (
-            <div className="rounded-[14px] bg-status-sky-bg/60 border border-accent-primary/30 px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs">
-              <p className="text-text-secondary">
-                <strong className="text-text-primary">Menampilkan 5 SKU contoh</strong> (Toko
-                Cantika Lokal). Unggah CSV toko Anda atau kosongkan daftar untuk menginput produk
-                sendiri.
-              </p>
-              <button
-                type="button"
-                onClick={handleClearDemoSkus}
-                className="h-8 px-3.5 rounded-full bg-white hover:bg-bg-subtle border border-border-strong text-text-primary font-semibold text-xs shrink-0 cursor-pointer transition-colors"
-              >
-                Kosongkan Daftar
-              </button>
-            </div>
-          )}
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={handleDownloadTemplateCsv}
+              className="h-8 px-3 rounded-[6px] bg-bg-subtle hover:bg-bg-canvas border border-border-strong text-text-primary text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+            >
+              <Download className="w-3.5 h-3.5" />
+              <span>Template CSV</span>
+            </button>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept=".csv,.txt,text/csv"
+              className="hidden"
+              onChange={handleFileChange}
+            />
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              className="h-8 px-3.5 rounded-[6px] bg-accent-primary hover:bg-accent-primary-hover text-white text-xs font-medium inline-flex items-center cursor-pointer transition-colors"
+            >
+              Pilih File CSV
+            </button>
+          </div>
+        </div>
+
+        {isUsingDemoSkus && (
+          <div className="rounded-[8px] bg-bg-surface border border-border-strong px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs">
+            <p className="text-text-secondary">
+              <strong className="text-text-primary font-medium">Menampilkan 5 produk contoh</strong>{" "}
+              (Toko Cantika Lokal). Unggah CSV toko Anda atau kosongkan daftar untuk menginput
+              produk sendiri.
+            </p>
+            <button
+              type="button"
+              onClick={handleClearDemoSkus}
+              className="h-8 px-3 rounded-[6px] bg-bg-subtle hover:bg-bg-canvas border border-border-strong text-text-primary font-medium text-xs shrink-0 cursor-pointer transition-colors"
+            >
+              Kosongkan Daftar
+            </button>
+          </div>
+        )}
 
           {/* Add Manual Form */}
           {showAddForm && (
             <form
               onSubmit={handleAddManual}
-              className="bg-white rounded-[16px] border border-accent-primary p-5 space-y-3 anim-card-in"
+              className="bg-white rounded-[16px] border border-accent-primary p-5 space-y-4 anim-card-in"
             >
               <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-text-primary">Tambah SKU Manual</span>
+                <div>
+                  <span className="text-xs font-bold text-text-primary">Tambah Produk Manual</span>
+                  <p className="text-[11px] text-text-muted mt-0.5">
+                    Isi harga &amp; modal per 1 barang. Biaya admin, proses pesanan (Rp1.250), dan
+                    packing (Rp2.000) dihitung otomatis.
+                  </p>
+                </div>
                 <button
                   type="button"
                   onClick={() => setShowAddForm(false)}
-                  aria-label="Tutup form tambah SKU"
+                  aria-label="Tutup form tambah produk"
                   className="text-text-muted hover:text-text-primary cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-3 items-end">
-                <label className="block space-y-1 text-[11px] font-semibold text-text-secondary">
-                  <span>Kode SKU *</span>
-                  <input
-                    required
-                    placeholder="Mis. FSH-KRD-06"
-                    value={newSku.sku}
-                    onChange={(e) => setNewSku({ ...newSku, sku: e.target.value })}
-                    className="w-full h-9 px-3 rounded-[10px] border border-border-strong text-xs font-normal text-text-primary focus:border-accent-primary focus:outline-none"
-                  />
-                </label>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 items-start">
                 <label className="block space-y-1 text-[11px] font-semibold text-text-secondary">
                   <span>Nama Produk *</span>
                   <input
                     required
-                    placeholder="Mis. Kerudung Voal"
+                    placeholder="Contoh: Kerudung Voal"
                     value={newSku.name}
                     onChange={(e) => setNewSku({ ...newSku, name: e.target.value })}
                     className="w-full h-9 px-3 rounded-[10px] border border-border-strong text-xs font-normal text-text-primary focus:border-accent-primary focus:outline-none"
                   />
+                  <span className="block text-[10.5px] font-normal text-text-muted">
+                    Nama barang yang Anda jual
+                  </span>
                 </label>
                 <label className="block space-y-1 text-[11px] font-semibold text-text-secondary">
-                  <span>Kanal Marketplace</span>
+                  <span>Jual di Marketplace</span>
                   <select
                     value={newSku.channel}
                     onChange={(e) =>
@@ -350,86 +385,111 @@ export function OnboardingStep2({
                     <option value="Shopee">Shopee</option>
                     <option value="TikTok Shop">TikTok Shop</option>
                   </select>
+                  <span className="block text-[10.5px] font-normal text-text-muted">
+                    Tarif admin otomatis menyesuaikan
+                  </span>
                 </label>
                 <label className="block space-y-1 text-[11px] font-semibold text-text-secondary">
-                  <span>Harga Jual (Rp) *</span>
-                  <input
-                    type="number"
-                    min={0}
-                    required
-                    placeholder="89000"
-                    value={newSku.price}
-                    onChange={(e) => setNewSku({ ...newSku, price: Number(e.target.value) })}
-                    className="w-full h-9 px-3 rounded-[10px] border border-border-strong text-xs font-normal text-text-primary tabular-nums focus:border-accent-primary focus:outline-none"
-                  />
-                </label>
-                <label className="block space-y-1 text-[11px] font-semibold text-text-secondary">
-                  <span>HPP / Modal (Rp) *</span>
-                  <input
-                    type="number"
-                    min={0}
-                    required
-                    placeholder="42000"
-                    value={newSku.hpp}
-                    onChange={(e) => setNewSku({ ...newSku, hpp: Number(e.target.value) })}
-                    className="w-full h-9 px-3 rounded-[10px] border border-border-strong text-xs font-normal text-text-primary tabular-nums focus:border-accent-primary focus:outline-none"
-                  />
-                </label>
-                <label className="block space-y-1 text-[11px] font-semibold text-text-secondary">
-                  <span>Pesanan / Bulan *</span>
+                  <span>Harga Jual / 1 Pcs (Rp) *</span>
                   <input
                     type="number"
                     min={1}
                     required
-                    placeholder="100"
-                    value={newSku.monthlyOrders}
-                    onChange={(e) =>
-                      setNewSku({ ...newSku, monthlyOrders: Number(e.target.value) })
-                    }
+                    placeholder="Contoh: 89000"
+                    value={newSku.price}
+                    onChange={(e) => setNewSku({ ...newSku, price: e.target.value })}
                     className="w-full h-9 px-3 rounded-[10px] border border-border-strong text-xs font-normal text-text-primary tabular-nums focus:border-accent-primary focus:outline-none"
                   />
+                  <span className="block text-[10.5px] font-normal text-text-muted">
+                    Harga yang dibayar pembeli (setelah diskon toko)
+                  </span>
                 </label>
                 <label className="block space-y-1 text-[11px] font-semibold text-text-secondary">
-                  <span>Selisih Escrow (Rp)</span>
+                  <span>Modal / 1 Barang (Rp) *</span>
                   <input
                     type="number"
                     min={0}
-                    placeholder="0 jika cocok"
-                    value={newSku.escrowDiscrepancy}
-                    onChange={(e) =>
-                      setNewSku({ ...newSku, escrowDiscrepancy: Number(e.target.value) })
-                    }
+                    required
+                    placeholder="Contoh: 42000"
+                    value={newSku.hpp}
+                    onChange={(e) => setNewSku({ ...newSku, hpp: e.target.value })}
                     className="w-full h-9 px-3 rounded-[10px] border border-border-strong text-xs font-normal text-text-primary tabular-nums focus:border-accent-primary focus:outline-none"
                   />
+                  <span className="block text-[10.5px] font-normal text-text-muted">
+                    Harga beli/produksi 1 pcs (di luar packing)
+                  </span>
                 </label>
-                <button
-                  type="submit"
-                  className="h-9 rounded-full bg-accent-primary hover:bg-accent-primary-hover text-white text-xs font-semibold cursor-pointer"
-                >
-                  Simpan SKU
-                </button>
+                <label className="block space-y-1 text-[11px] font-semibold text-text-secondary">
+                  <span>Total Terjual Bulan Ini *</span>
+                  <input
+                    type="number"
+                    min={1}
+                    required
+                    placeholder="Contoh: 100"
+                    value={newSku.monthlyOrders}
+                    onChange={(e) => setNewSku({ ...newSku, monthlyOrders: e.target.value })}
+                    className="w-full h-9 px-3 rounded-[10px] border border-border-strong text-xs font-normal text-text-primary tabular-nums focus:border-accent-primary focus:outline-none"
+                  />
+                  <span className="block text-[10.5px] font-normal text-text-muted">
+                    Jumlah pesanan produk ini pada {auditPeriod}
+                  </span>
+                </label>
+                <label className="block space-y-1 text-[11px] font-semibold text-text-secondary">
+                  <span>Selisih Escrow (Opsional)</span>
+                  <input
+                    type="number"
+                    min={0}
+                    placeholder="0 (biarkan kosong jika tidak tahu)"
+                    value={newSku.escrowDiscrepancy}
+                    onChange={(e) => setNewSku({ ...newSku, escrowDiscrepancy: e.target.value })}
+                    className="w-full h-9 px-3 rounded-[10px] border border-border-strong text-xs font-normal text-text-primary tabular-nums focus:border-accent-primary focus:outline-none"
+                  />
+                  <span className="block text-[10.5px] font-normal text-text-muted">
+                    Isi jika ada selisih pencairan dari Shopee/TikTok
+                  </span>
+                </label>
+                <label className="block space-y-1 text-[11px] font-semibold text-text-secondary">
+                  <span>Kode Produk (Opsional)</span>
+                  <input
+                    placeholder="Otomatis dibuat (mis. PRD-01)"
+                    value={newSku.sku}
+                    onChange={(e) => setNewSku({ ...newSku, sku: e.target.value })}
+                    className="w-full h-9 px-3 rounded-[10px] border border-border-strong text-xs font-normal text-text-primary focus:border-accent-primary focus:outline-none"
+                  />
+                  <span className="block text-[10.5px] font-normal text-text-muted">
+                    Boleh dikosongkan jika tidak pakai kode SKU
+                  </span>
+                </label>
+                <div className="pt-5">
+                  <button
+                    type="submit"
+                    className="w-full h-9 rounded-[6px] bg-accent-primary hover:bg-accent-primary-hover text-white text-xs font-medium cursor-pointer transition-colors"
+                  >
+                    Simpan Produk
+                  </button>
+                </div>
               </div>
             </form>
           )}
 
           {/* Table Card */}
-          <div className="bg-white rounded-[16px] border border-border-subtle overflow-hidden shadow-[0_6px_24px_rgba(15,23,42,0.04)]">
-            <div className="px-5 py-3.5 border-b border-border-subtle flex flex-wrap items-center justify-between gap-3">
+          <div className="bg-bg-surface rounded-[8px] border border-border-subtle overflow-hidden">
+            <div className="px-5 py-3 border-b border-border-subtle flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">
-                <h2 className="text-sm font-bold text-text-primary">
-                  Preview {skus.length} SKU &amp; Selisih Escrow
+                <h2 className="text-sm font-medium text-text-primary">
+                  Daftar {skus.length} Produk Siap Diaudit
                 </h2>
-                <span className="text-xs text-status-amber-text font-semibold bg-status-amber-bg px-2.5 py-0.5 rounded-full tabular-nums">
-                  Total Selisih Escrow: {formatRupiah(totalEscrow)}
+                <span className="font-data text-[11px] text-status-amber-text font-medium bg-status-amber-bg border border-status-amber-text/20 px-2 py-0.5 rounded-[4px] tabular-nums">
+                  Selisih Escrow: {formatRupiah(totalEscrow)}
                 </span>
               </div>
               <button
                 type="button"
                 onClick={() => setShowAddForm(true)}
-                className="h-8 px-3.5 rounded-full bg-white hover:bg-bg-subtle border border-border-strong text-xs font-semibold text-text-primary inline-flex items-center gap-1.5 cursor-pointer"
+                className="h-8 px-3 rounded-[6px] bg-bg-subtle hover:bg-bg-canvas border border-border-strong text-xs font-medium text-text-primary inline-flex items-center gap-1.5 cursor-pointer"
               >
-                <Plus className="w-3.5 h-3.5 text-accent-primary" />
-                <span>Tambah SKU Manual</span>
+                <Plus className="w-3.5 h-3.5 text-accent-primary-text" />
+                <span>Tambah Produk Manual</span>
               </button>
             </div>
 
@@ -533,7 +593,7 @@ export function OnboardingStep2({
 
             <div className="h-10 px-5 bg-bg-canvas border-t border-border-subtle flex items-center justify-between text-xs text-text-muted">
               <span>
-                {skus.length} SKU aktif • {totalOrders} pesanan/bln
+                {skus.length} produk aktif, total {totalOrders} terjual bulan ini
               </span>
               <span>Komisi dasar &amp; retur COD dihitung lokal di memori browser</span>
             </div>
@@ -541,31 +601,30 @@ export function OnboardingStep2({
         </main>
 
         {/* Footer */}
-        <footer className="h-16 bg-white px-6 sm:px-8 border-t border-border-subtle flex items-center justify-between gap-4">
+        <footer className="h-14 bg-bg-canvas px-5 sm:px-8 border-t border-border-subtle flex items-center justify-between gap-4">
           <button
             type="button"
             onClick={onBack}
-            className="h-10 px-5 rounded-full border border-border-strong bg-white hover:bg-bg-subtle text-sm font-semibold text-text-secondary inline-flex items-center gap-2 transition-all active:scale-[0.98] cursor-pointer"
+            className="h-9 px-4 rounded-[6px] border border-border-strong bg-bg-surface hover:bg-bg-subtle text-xs font-medium text-text-secondary hover:text-text-primary inline-flex items-center gap-2 transition-colors cursor-pointer"
           >
-            <ArrowLeft className="w-4 h-4" />
+            <ArrowLeft className="w-3.5 h-3.5" />
             <span>Kembali</span>
           </button>
 
           <span className="hidden md:block text-xs text-text-muted">
-            Langkah 2 dari 2 • Siap menjalankan audit margin &amp; pajak
+            Langkah 2 dari 2. Siap menjalankan audit.
           </span>
 
           <button
             type="button"
             disabled={skus.length === 0}
             onClick={onFinish}
-            className="h-10 px-6 rounded-full bg-accent-primary hover:bg-accent-primary-hover disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-semibold inline-flex items-center gap-2 transition-all active:scale-[0.98] cursor-pointer"
+            className="h-9 px-5 rounded-[6px] bg-accent-primary hover:bg-accent-primary-hover disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-medium inline-flex items-center gap-2 transition-colors cursor-pointer"
           >
-            <span>Simpan &amp; Buka Dashboard Audit</span>
-            <ArrowRight className="w-4 h-4" />
+            <span>Simpan &amp; Buka Dashboard</span>
+            <ArrowRight className="w-3.5 h-3.5" />
           </button>
         </footer>
-      </div>
     </div>
   );
 }
