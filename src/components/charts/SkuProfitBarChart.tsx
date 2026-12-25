@@ -1,10 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { useTheme } from "next-themes";
 import { formatRupiah, type DashboardSkuRow } from "@/components/dashboard/mock-data";
 
-const LIGHT_HATCH_GRADIENTS = {
+const HATCH_GRADIENTS = {
   green:
     "repeating-linear-gradient(-45deg, rgba(255,255,255,0.20) 0 3px, transparent 3px 7px), linear-gradient(90deg, #0E5338 0%, #15803D 100%)",
   blue:
@@ -13,24 +12,12 @@ const LIGHT_HATCH_GRADIENTS = {
     "repeating-linear-gradient(-45deg, rgba(255,255,255,0.22) 0 3px, transparent 3px 7px), linear-gradient(90deg, #DC2626 0%, #EF4444 100%)",
 } as const;
 
-const DARK_HATCH_GRADIENTS = {
-  green:
-    "repeating-linear-gradient(-45deg, rgba(10,11,10,0.16) 0 3px, transparent 3px 7px), linear-gradient(90deg, #84CC16 0%, #B8F952 100%)",
-  blue:
-    "repeating-linear-gradient(-45deg, rgba(10,11,10,0.16) 0 3px, transparent 3px 7px), linear-gradient(90deg, #CA8A04 0%, #FACC15 100%)",
-  pink:
-    "repeating-linear-gradient(-45deg, rgba(10,11,10,0.16) 0 3px, transparent 3px 7px), linear-gradient(90deg, #DC2626 0%, #F87171 100%)",
-} as const;
-
 interface SkuProfitBarChartProps {
   skus: DashboardSkuRow[];
   isSimulated: boolean;
 }
 
 export function SkuProfitBarChart({ skus, isSimulated }: SkuProfitBarChartProps) {
-  const { resolvedTheme } = useTheme();
-  const isDark = resolvedTheme === "dark";
-  const HATCH_GRADIENTS = isDark ? DARK_HATCH_GRADIENTS : LIGHT_HATCH_GRADIENTS;
   const [hoveredCode, setHoveredCode] = useState<string | null>(null);
   const displayed = skus.slice(0, 5);
   const maxProfit = Math.max(
@@ -63,15 +50,15 @@ export function SkuProfitBarChart({ skus, isSimulated }: SkuProfitBarChartProps)
           </div>
           <div className="flex items-center gap-3 text-[11px] font-medium text-text-secondary">
             <span className="inline-flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-[#0E5338] dark:bg-[#B8F952]" /> Sehat
+              <span className="w-2 h-2 rounded-full bg-[#0E5338]" /> Sehat
             </span>
             {!isSimulated && (
               <>
                 <span className="inline-flex items-center gap-1.5">
-                  <span className="w-2 h-2 rounded-full bg-[#D97706] dark:bg-[#FACC15]" /> Tipis
+                  <span className="w-2 h-2 rounded-full bg-[#D97706]" /> Tipis
                 </span>
                 <span className="inline-flex items-center gap-1.5">
-                  <span className="w-2 h-2 rounded-full bg-[#DC2626] dark:bg-[#F87171]" /> Rugi
+                  <span className="w-2 h-2 rounded-full bg-[#DC2626]" /> Rugi
                 </span>
               </>
             )}

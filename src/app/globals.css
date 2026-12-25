@@ -134,29 +134,29 @@
 }
 
 .dark {
-  /* Coinstax Obsidian + Electric Lime Dark Theme (Dribbble #27696136) */
+  /* Coinstax Matte Obsidian Base + Finora Consistent Element Colors */
   --km-bg-outer: #060706;
   --km-bg-canvas: #0A0B0A;
   --km-bg-surface: #111211;
   --km-bg-subtle: #1A1C1A;
   --km-bg-sidebar-active: #1D1F1D;
-  --km-bg-hero-end: #111211;
-  --km-accent-primary: #B8F952;
-  --km-accent-primary-hover: #C9FF70;
-  --km-accent-primary-text: #B8F952;
+  --km-bg-hero-end: #124831;
+  --km-accent-primary: #0E5338;
+  --km-accent-primary-hover: #146847;
+  --km-accent-primary-text: #4ADE80;
   --km-border-subtle: #1F221F;
   --km-border-strong: #2C302C;
   --km-text-primary: #F5F6F5;
   --km-text-secondary: #A1A6A1;
   --km-text-muted: #6E736E;
-  --km-status-mint-bg: rgba(184, 249, 82, 0.14);
-  --km-status-mint-text: #B8F952;
-  --km-status-sky-bg: rgba(184, 249, 82, 0.10);
-  --km-status-sky-text: #D9FF66;
-  --km-status-pink-bg: rgba(248, 113, 113, 0.14);
-  --km-status-pink-text: #FCA5A5;
-  --km-status-amber-bg: rgba(250, 204, 21, 0.14);
-  --km-status-amber-text: #FDE047;
+  --km-status-mint-bg: rgba(21, 128, 61, 0.16);
+  --km-status-mint-text: #4ADE80;
+  --km-status-sky-bg: rgba(14, 83, 56, 0.22);
+  --km-status-sky-text: #6EE7B7;
+  --km-status-pink-bg: rgba(220, 38, 38, 0.16);
+  --km-status-pink-text: #F87171;
+  --km-status-amber-bg: rgba(217, 119, 6, 0.16);
+  --km-status-amber-text: #FBBF24;
 
   --background: #0A0B0A;
   --foreground: #F5F6F5;
@@ -164,31 +164,31 @@
   --card-foreground: #F5F6F5;
   --popover: #111211;
   --popover-foreground: #F5F6F5;
-  --primary: #B8F952;
-  --primary-foreground: #0A0B0A;
+  --primary: #0E5338;
+  --primary-foreground: #FFFFFF;
   --secondary: #1A1C1A;
   --secondary-foreground: #F5F6F5;
   --muted: #1A1C1A;
   --muted-foreground: #6E736E;
   --accent: #1D1F1D;
-  --accent-foreground: #B8F952;
+  --accent-foreground: #F5F6F5;
   --destructive: #F87171;
   --border: #1F221F;
   --input: #2C302C;
-  --ring: #B8F952;
-  --chart-1: #B8F952;
-  --chart-2: #84CC16;
-  --chart-3: #F87171;
-  --chart-4: #FACC15;
+  --ring: #0E5338;
+  --chart-1: #0E5338;
+  --chart-2: #68B98E;
+  --chart-3: #DC2626;
+  --chart-4: #D97706;
   --chart-5: #242624;
   --sidebar: #080908;
   --sidebar-foreground: #F5F6F5;
-  --sidebar-primary: #B8F952;
-  --sidebar-primary-foreground: #0A0B0A;
+  --sidebar-primary: #0E5338;
+  --sidebar-primary-foreground: #FFFFFF;
   --sidebar-accent: #1D1F1D;
   --sidebar-accent-foreground: #F5F6F5;
   --sidebar-border: #1F221F;
-  --sidebar-ring: #B8F952;
+  --sidebar-ring: #0E5338;
 }
 
 @layer base {
@@ -246,9 +246,8 @@
 }
 
 .dark .hero-dark-emerald {
-  background: radial-gradient(ellipse 90% 52% at 50% 0%, rgba(184, 249, 82, 0.18), transparent 68%), #111211;
-  border-color: rgba(184, 249, 82, 0.65) !important;
-  box-shadow: 0 0 0 1px rgba(184, 249, 82, 0.15), 0 16px 36px -14px rgba(184, 249, 82, 0.14);
+  background: linear-gradient(135deg, #111513 0%, #0C2E1F 68%, #124831 100%);
+  border-color: #1F3529 !important;
 }
 
 .hero-cyan-wash {
@@ -256,9 +255,8 @@
 }
 
 .dark .hero-cyan-wash {
-  background: radial-gradient(ellipse 85% 50% at 50% 0%, rgba(184, 249, 82, 0.16), transparent 68%), #111211;
-  border-color: rgba(184, 249, 82, 0.72) !important;
-  box-shadow: 0 0 0 1px rgba(184, 249, 82, 0.18), 0 20px 42px -18px rgba(184, 249, 82, 0.16);
+  background: linear-gradient(135deg, #111513 0%, #0C2E1F 68%, #124831 100%);
+  border-color: #1F3529 !important;
 }
 
 .hero-mint-wash {
@@ -266,14 +264,8 @@
 }
 
 .dark .hero-mint-wash {
-  background: radial-gradient(ellipse 85% 55% at 50% 0%, rgba(184, 249, 82, 0.24), transparent 70%), #111211;
-  border-color: #B8F952 !important;
-  box-shadow: 0 0 0 1px rgba(184, 249, 82, 0.24), 0 20px 44px -16px rgba(184, 249, 82, 0.20);
-}
-
-/* Coinstax Dark Theme: Obsidian ink on bright Electric Lime primary buttons & brand mark */
-.dark .bg-accent-primary {
-  color: #0A0B0A !important;
+  background: linear-gradient(135deg, #0E291D 0%, #0E5338 68%, #156A48 100%);
+  border-color: #1E4D36 !important;
 }
 
 .promo-cyan-wash {
@@ -298,7 +290,7 @@
 }
 
 .dark ::selection {
-  background-color: rgba(184, 249, 82, 0.26);
+  background-color: rgba(21, 128, 61, 0.32);
   color: #F5F6F5;
 }
 
@@ -306,7 +298,7 @@
 .dark input:focus-visible,
 .dark select:focus-visible,
 .dark textarea:focus-visible {
-  outline: 1.5px solid #B8F952;
+  outline: 1.5px solid #4ADE80;
   outline-offset: 2px;
 }
 
