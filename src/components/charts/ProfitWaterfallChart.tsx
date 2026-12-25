@@ -162,14 +162,14 @@ export function ProfitWaterfallChart({
   const tooltipX = Math.min(Math.max(activeColCenter, axisLeft + 128), svgWidth - 128);
 
   return (
-    <div className="bg-white rounded-[18px] border border-[#E6ECF2] p-5 shadow-[0_6px_24px_rgba(15,23,42,0.04)] flex flex-col justify-between">
+    <div className="bg-bg-surface rounded-[18px] border border-border-subtle p-5 shadow-[0_6px_24px_rgba(15,23,42,0.04)] flex flex-col justify-between">
       <div className="flex items-start justify-between gap-2 mb-2">
         <div>
-          <h3 className="text-sm font-bold text-[#0F172A]">Waterfall Progresi Laba</h3>
-          <p className="text-xs text-[#64748B] mt-0.5">
+          <h3 className="text-sm font-bold text-text-primary">Simulasi Kenaikan Laba</h3>
+          <p className="text-xs text-text-muted mt-0.5">
             {isExecuted
               ? `Target ${stages[3].displayValue}/bln tercapai • Klik tahap untuk detail`
-              : `${stages[0].displayValue} → ${stages[3].displayValue} • Bundle, PPh 22 & SAPA 50%`}
+              : `${stages[0].displayValue} → ${stages[3].displayValue} • Atur Harga, PPh 22 & SAPA 50%`}
           </p>
         </div>
         <button
@@ -177,7 +177,7 @@ export function ProfitWaterfallChart({
           onClick={() => setActiveIdx((prev) => (prev + 1) % stages.length)}
           title="Sorot tahap berikutnya"
           aria-label="Sorot tahap progresi laba berikutnya"
-          className="w-8 h-8 rounded-full border border-[#E2E8F0] hover:bg-[#F8FAFC] text-[#475569] flex items-center justify-center shrink-0 cursor-pointer transition-colors"
+          className="w-8 h-8 rounded-full border border-border-subtle hover:bg-bg-subtle text-text-secondary flex items-center justify-center shrink-0 cursor-pointer transition-colors"
         >
           <MoreHorizontal className="w-4 h-4" />
         </button>
@@ -192,15 +192,15 @@ export function ProfitWaterfallChart({
         >
           <defs>
             <linearGradient id="wf-col-glow" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#EFF6FF" stopOpacity="0.95" />
-              <stop offset="70%" stopColor="#DBEAFE" stopOpacity="0.5" />
-              <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0" />
+              <stop offset="0%" stopColor="#38BDF8" stopOpacity="0.16" />
+              <stop offset="70%" stopColor="#38BDF8" stopOpacity="0.06" />
+              <stop offset="100%" stopColor="#38BDF8" stopOpacity="0" />
             </linearGradient>
 
             <linearGradient id="wf-col-glow-executed" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#ECFDF5" stopOpacity="0.95" />
-              <stop offset="70%" stopColor="#D1FAE5" stopOpacity="0.45" />
-              <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0" />
+              <stop offset="0%" stopColor="#34D399" stopOpacity="0.18" />
+              <stop offset="70%" stopColor="#34D399" stopOpacity="0.06" />
+              <stop offset="100%" stopColor="#34D399" stopOpacity="0" />
             </linearGradient>
 
             <linearGradient id="wf-hatched-base" x1="0" y1="0" x2="0" y2="1">
@@ -262,7 +262,7 @@ export function ProfitWaterfallChart({
                   y1={y}
                   x2={svgWidth - 8}
                   y2={y}
-                  stroke={tick.val === 0 ? "#E2E8F0" : "#F1F5F9"}
+                  stroke="var(--km-border-subtle)"
                   strokeDasharray={tick.val === 0 ? undefined : "3 3"}
                 />
                 <text
@@ -270,7 +270,7 @@ export function ProfitWaterfallChart({
                   y={y + 3.5}
                   textAnchor="end"
                   fontSize="10"
-                  fill="#64748B"
+                  fill="var(--km-text-muted)"
                   className="tabular-nums"
                 >
                   {tick.label}
@@ -331,7 +331,7 @@ export function ProfitWaterfallChart({
                     y1={8}
                     x2={colX}
                     y2={baselineY}
-                    stroke="#E2E8F0"
+                    stroke="var(--km-border-subtle)"
                     strokeWidth="1"
                   />
                 )}
@@ -343,20 +343,20 @@ export function ProfitWaterfallChart({
                   fontWeight={isExecuted && idx === 3 ? "700" : isActive ? "600" : "500"}
                   fill={
                     isExecuted && idx === 3
-                      ? "#15803D"
+                      ? "var(--km-status-mint-text)"
                       : isActive
-                        ? "#0F172A"
-                        : "#64748B"
+                        ? "var(--km-text-primary)"
+                        : "var(--km-text-muted)"
                   }
                 >
-                  {isExecuted && idx === 3 ? "EXECUTED" : stage.label}
+                  {isExecuted && idx === 3 ? "Diterapkan" : stage.label}
                 </text>
                 <text
                   x={colX + 10}
                   y={44}
                   fontSize="16"
                   fontWeight="700"
-                  fill={isActive ? "#0F172A" : "#64748B"}
+                  fill={isActive ? "var(--km-text-primary)" : "var(--km-text-muted)"}
                   className="tabular-nums"
                 >
                   {stage.displayValue}
@@ -425,8 +425,8 @@ export function ProfitWaterfallChart({
               width="252"
               height="28"
               rx="14"
-              fill="#FFFFFF"
-              stroke="#E2E8F0"
+              fill="var(--km-bg-surface)"
+              stroke="var(--km-border-strong)"
               strokeWidth="1"
             />
             <text
@@ -435,18 +435,22 @@ export function ProfitWaterfallChart({
               textAnchor="middle"
               fontSize="10.5"
               fontWeight="500"
-              fill="#475569"
+              fill="var(--km-text-secondary)"
               className="tabular-nums"
             >
-              <tspan fontWeight="700" fill="#0F172A">
+              <tspan fontWeight="700" fill="var(--km-text-primary)">
                 {activeStage.tooltipMain}
               </tspan>
-              <tspan fill="#CBD5E1"> | </tspan>
+              <tspan fill="var(--km-border-strong)"> | </tspan>
               <tspan>{activeStage.tooltipMetric}</tspan>
-              <tspan fill="#CBD5E1"> | </tspan>
+              <tspan fill="var(--km-border-strong)"> | </tspan>
               <tspan
                 fontWeight="700"
-                fill={activeStage.deltaPositive ? "#15803D" : "#BE185D"}
+                fill={
+                  activeStage.deltaPositive
+                    ? "var(--km-status-mint-text)"
+                    : "var(--km-status-pink-text)"
+                }
               >
                 {activeStage.tooltipDelta}
               </tspan>

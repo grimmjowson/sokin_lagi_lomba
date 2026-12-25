@@ -9,6 +9,7 @@ import {
   parseCsvToSkus,
   type DashboardSkuRow,
 } from "@/components/dashboard/mock-data";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import type { MarketplaceChannel } from "@/types/schema";
 
 interface OnboardingStep2Props {
@@ -216,7 +217,12 @@ export function OnboardingStep2({
             Langkah 2/2
           </span>
 
-          <span className="text-xs font-medium text-status-mint-text">Diproses lokal</span>
+          <div className="flex items-center gap-2.5">
+            <span className="hidden sm:inline text-xs font-medium text-status-mint-text">
+              Diproses lokal
+            </span>
+            <ThemeToggle variant="pill" />
+          </div>
         </header>
 
         {/* Main Content */}

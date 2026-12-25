@@ -28,6 +28,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { AgentMarkdown } from "@/components/dashboard/AgentMarkdown";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import { EntryGate } from "@/components/dashboard/EntryGate";
 import { HitlApprovalCard } from "@/components/dashboard/HitlApprovalCard";
 import {
@@ -587,7 +588,7 @@ export function DashboardShell() {
     <div className="min-h-screen bg-bg-outer p-2 sm:p-4 lg:p-6">
       <div className="max-w-[1440px] mx-auto bg-bg-canvas rounded-[18px] sm:rounded-[24px] shadow-[0_20px_50px_rgba(15,23,42,0.08)] border border-white overflow-clip grid grid-cols-1 lg:grid-cols-[240px_1fr] min-h-[860px] anim-view-enter">
         {/* Left Sidebar (Desktop lg+) */}
-        <aside className="hidden lg:flex lg:flex-col bg-white border-r border-border-subtle p-5 justify-between gap-4 lg:sticky lg:top-4 lg:h-[calc(100vh-2rem)] lg:max-h-[860px] lg:self-start">
+        <aside className="hidden lg:flex lg:flex-col sidebar-surface border-r border-border-subtle p-5 justify-between gap-4 lg:sticky lg:top-4 lg:h-[calc(100vh-2rem)] lg:max-h-[860px] lg:self-start">
           <div className="space-y-5">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
@@ -598,19 +599,22 @@ export function DashboardShell() {
                   KawalMargin<span className="text-accent-primary">.</span>
                 </span>
               </div>
-              <button
-                type="button"
-                onClick={() =>
-                  toast.info(
-                    `${summary.totalEscrow > 0 ? `Escrow ${formatRupiah(summary.totalEscrow)}` : "Escrow aman"} & tenggat SAPA Kamis malam`
-                  )
-                }
-                aria-label="Buka notifikasi audit"
-                title="Notifikasi"
-                className="w-8 h-8 rounded-full bg-bg-subtle text-text-secondary hover:text-text-primary flex items-center justify-center cursor-pointer transition-colors"
-              >
-                <Bell className="w-4 h-4" />
-              </button>
+              <div className="flex items-center gap-1.5">
+                <ThemeToggle variant="icon" />
+                <button
+                  type="button"
+                  onClick={() =>
+                    toast.info(
+                      `${summary.totalEscrow > 0 ? `Escrow ${formatRupiah(summary.totalEscrow)}` : "Escrow aman"} & tenggat SAPA Kamis malam`
+                    )
+                  }
+                  aria-label="Buka notifikasi audit"
+                  title="Notifikasi"
+                  className="w-8 h-8 rounded-full bg-bg-subtle text-text-secondary hover:text-text-primary flex items-center justify-center cursor-pointer transition-colors"
+                >
+                  <Bell className="w-4 h-4" />
+                </button>
+              </div>
             </div>
 
             <nav className="space-y-1.5" aria-label="Menu utama">
@@ -767,19 +771,22 @@ export function DashboardShell() {
                 </span>
               </div>
 
-              <button
-                type="button"
-                disabled={isRunningAudit}
-                onClick={handleRunAudit}
-                className="h-8 px-3.5 rounded-full bg-accent-primary hover:bg-accent-primary-hover disabled:opacity-75 text-white font-semibold text-xs inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
-              >
-                {isRunningAudit ? (
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                ) : (
-                  <Play className="w-3 h-3 fill-white" />
-                )}
-                <span>{isRunningAudit ? "Mengaudit..." : "Jalankan Audit"}</span>
-              </button>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <ThemeToggle variant="icon" />
+                <button
+                  type="button"
+                  disabled={isRunningAudit}
+                  onClick={handleRunAudit}
+                  className="h-8 px-3.5 rounded-full bg-accent-primary hover:bg-accent-primary-hover disabled:opacity-75 text-white font-semibold text-xs inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
+                >
+                  {isRunningAudit ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <Play className="w-3 h-3 fill-white" />
+                  )}
+                  <span>{isRunningAudit ? "Mengaudit..." : "Jalankan Audit"}</span>
+                </button>
+              </div>
             </div>
 
             <nav
@@ -836,10 +843,10 @@ export function DashboardShell() {
             {show429 && (
               <div
                 role="status"
-                className="rounded-[14px] bg-[#FFFBEB] border border-[#FDE68A] px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs text-[#92400E] anim-card-in"
+                className="rounded-[14px] bg-[#FFFBEB] dark:bg-[#2A2011] border border-[#FDE68A] dark:border-[#78350F] px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs text-[#92400E] dark:text-[#FDE68A] anim-card-in"
               >
                 <div className="flex items-start sm:items-center gap-2.5 min-w-0">
-                  <span className="px-2 py-0.5 rounded-full bg-[#FEF3C7] border border-[#FCD34D] text-[10.5px] font-bold shrink-0">
+                  <span className="px-2 py-0.5 rounded-full bg-[#FEF3C7] dark:bg-[#451A03] border border-[#FCD34D] dark:border-[#92400E] text-[10.5px] font-bold shrink-0">
                     Fallback Model Aktif
                   </span>
                   <span className="leading-relaxed">
@@ -1886,7 +1893,7 @@ export function DashboardShell() {
             if (e.target === e.currentTarget) setMobileDrawerOpen(false);
           }}
         >
-          <aside className="w-[270px] max-w-[85vw] bg-white h-full p-5 flex flex-col justify-between gap-4 shadow-2xl">
+          <aside className="w-[270px] max-w-[85vw] sidebar-surface h-full p-5 flex flex-col justify-between gap-4 shadow-2xl border-r border-border-subtle">
             <div className="space-y-5">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
