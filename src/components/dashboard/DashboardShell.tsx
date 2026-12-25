@@ -608,8 +608,8 @@ export function DashboardShell() {
       : activeNav === "sku"
         ? `${profile.storeName} • Cek produk yang rugi dan selisih uang pencairan (${formatRupiah(isExecuted ? 0 : summary.totalEscrow)})`
         : activeNav === "tax"
-          ? "2 cara legal agar potongan jualan di Shopee & TikTok Shop jauh lebih ringan"
-          : `${profile.storeName} • Catatan semua rekomendasi yang Anda setujui atau tolak`;
+          ? "Surat bebas pajak 0,5% dan diskon admin 50% untuk Shopee, Tokopedia, dan TikTok Shop"
+          : `${profile.storeName} · Catatan rekomendasi yang Anda setujui atau tolak`;
 
   return (
     <div className="min-h-screen bg-bg-canvas text-text-primary">
@@ -886,9 +886,8 @@ export function DashboardShell() {
               <h1 className="text-[24px] font-semibold tracking-tight text-text-primary leading-tight">
                 {pageHeading}
               </h1>
-              <p className="text-xs text-text-muted flex items-center gap-1.5 pt-0.5 truncate">
-                <span className="w-2 h-2 rounded-full bg-[#16A34A] shrink-0" />
-                <span>{pageSubheading}</span>
+              <p className="text-xs text-text-muted pt-0.5 truncate">
+                {pageSubheading}
               </p>
             </div>
             <div className="flex items-center gap-2.5 shrink-0">
@@ -2076,32 +2075,36 @@ export function DashboardShell() {
           {/* HEMAT PAJAK & DISKON ADMIN TAB */}
           {activeNav === "tax" && (
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 anim-view-enter">
-              <div className="lg:col-span-7 bg-white rounded-[14px] border border-border-subtle p-6 space-y-4">
+              <div className="lg:col-span-7 bg-white rounded-[14px] border border-border-subtle p-6 space-y-5">
                 <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="space-y-1 max-w-[420px]">
-                    <span
-                      className={`inline-flex px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
-                        isBadan
-                          ? "bg-status-amber-bg text-status-amber-text"
+                  <div className="space-y-1.5 max-w-[440px]">
+                    <div className="flex items-center gap-2 text-[11px] font-medium text-text-muted">
+                      <span>PMK 37/2025</span>
+                      <span>·</span>
+                      <span
+                        className={
+                          isBadan
+                            ? "text-status-amber-text"
+                            : isTaxExempt
+                              ? "text-text-secondary"
+                              : "text-status-pink-text"
+                        }
+                      >
+                        {isBadan
+                          ? "Badan Usaha (CV/PT) · Kena 0,5%"
                           : isTaxExempt
-                            ? "bg-status-mint-bg text-status-mint-text"
-                            : "bg-status-pink-bg text-status-pink-text"
-                      }`}
-                    >
-                      {isBadan
-                        ? "CV/PT • KENA PAJAK 0,5%"
-                        : isTaxExempt
-                          ? "BEBAS POTONGAN PAJAK 0,5%"
-                          : "PENJUALAN > Rp500 JT • KENA 0,5%"}
-                    </span>
-                    <h2 className="text-lg font-bold text-text-primary pt-1">
-                      1. Surat Bebas Potongan Pajak 0,5%
+                            ? "Memenuhi syarat bebas pajak 0,5%"
+                            : "Omzet melewati Rp500 Jt · Kena 0,5%"}
+                      </span>
+                    </div>
+                    <h2 className="text-base font-semibold text-text-primary tracking-[-0.02em]">
+                      Surat Bebas Potongan Pajak 0,5%
                     </h2>
                     <p className="text-xs text-text-secondary leading-relaxed">
                       {isBadan
                         ? "Usaha berbentuk CV/PT tetap dipotong pajak 0,5% oleh marketplace, namun Anda tetap bisa mengajukan diskon admin 50% di sebelah kanan."
                         : isTaxExempt
-                          ? "Karena total penjualan tahun ini masih di bawah Rp500 Juta, Anda berhak tidak dipotong pajak 0,5%. Unduh surat ini lalu unggah ke Shopee / TikTok Shop."
+                          ? "Karena total penjualan tahun ini masih di bawah Rp500 Juta, Anda berhak tidak dipotong pajak 0,5%. Unduh surat ini lalu unggah ke Shopee, Tokopedia, atau TikTok Shop."
                           : "Total penjualan tahun ini sudah melewati Rp500 Juta. Perbarui surat pernyataan ke marketplace paling lambat akhir bulan."}
                     </p>
                   </div>
@@ -2110,22 +2113,22 @@ export function DashboardShell() {
                     <button
                       type="button"
                       onClick={handleDownloadPdf}
-                      className="h-9 px-4 rounded-full bg-accent-primary hover:bg-accent-primary-hover text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-all active:scale-[0.98] cursor-pointer"
+                      className="h-9 px-3.5 rounded-[9px] bg-accent-primary hover:bg-accent-primary-hover text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer"
                     >
                       <Download className="w-3.5 h-3.5" />
-                      <span>Unduh Surat PDF (A4)</span>
+                      <span>Unduh Surat PDF</span>
                     </button>
                   ) : (
                     <button
                       type="button"
                       disabled={isRunningAudit}
                       onClick={traceReadyForHitl ? openHitlModal : handleRunAudit}
-                      className="h-9 px-4 rounded-full bg-white hover:bg-bg-subtle text-accent-primary-text border border-accent-primary/40 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-all cursor-pointer"
+                      className="h-9 px-3.5 rounded-[9px] bg-bg-surface hover:bg-bg-subtle text-text-primary border border-border-strong text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer"
                     >
-                      <Lock className="w-3.5 h-3.5" />
+                      <Lock className="w-3.5 h-3.5 text-text-muted" />
                       <span>
                         {traceReadyForHitl
-                          ? "Setujui Rekomendasi untuk Buka PDF"
+                          ? "Setujui Audit untuk Buka PDF"
                           : isRunningAudit
                             ? "Mengaudit..."
                             : "Jalankan Audit untuk Buka PDF"}
@@ -2134,41 +2137,28 @@ export function DashboardShell() {
                   )}
                 </div>
 
-                {!isExecuted && (
-                  <div className="rounded-[12px] bg-bg-canvas border border-border-subtle px-3.5 py-2.5 flex items-center gap-2 text-xs text-text-secondary">
-                    <Lock className="w-3.5 h-3.5 text-text-muted shrink-0" />
-                    <span>
-                      Unduhan <strong>Surat Bebas Pajak (Format Resmi A4)</strong> otomatis terbuka
-                      setelah Anda menyetujui rekomendasi audit.
-                    </span>
-                  </div>
-                )}
-
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 tabular-nums">
-                  <div className="bg-bg-canvas rounded-[12px] p-3.5 border border-border-subtle">
+                {/* 3 Crisp Metric Columns separated by subtle hairlines */}
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 py-4 border-y border-border-subtle tabular-nums">
+                  <div>
                     <div className="text-[11px] text-text-muted">Total Penjualan Tahun Ini</div>
-                    <div className="text-base font-bold text-text-primary mt-0.5">
+                    <div className="text-base font-semibold text-text-primary mt-1">
                       {formatRupiah(summary.ytdRevenue)}
                     </div>
-                    <div className="text-[11px] text-accent-primary-text font-semibold mt-0.5">
+                    <div className="text-[11px] text-text-secondary mt-0.5">
                       {isBadan
                         ? "CV/PT tanpa batas Rp500 Jt"
                         : remainingTaxFree > 0
-                          ? `Sisa batas bebas pajak ${formatRupiah(remainingTaxFree)}`
+                          ? `Sisa batas ${formatRupiah(remainingTaxFree)}`
                           : `Melebihi +${formatRupiah(summary.ytdRevenue - 500_000_000)}`}
                     </div>
                   </div>
 
-                  <div className="bg-bg-canvas rounded-[12px] p-3.5 border border-border-subtle">
+                  <div className="sm:border-l sm:border-border-subtle sm:pl-4">
                     <div className="text-[11px] text-text-muted">Hemat Pajak / Bulan</div>
-                    <div
-                      className={`text-base font-bold mt-0.5 ${
-                        summary.pmkSaving > 0 ? "text-status-mint-text" : "text-text-secondary"
-                      }`}
-                    >
-                      {formatRupiah(summary.pmkSaving)} / bln
+                    <div className="text-base font-semibold text-text-primary mt-1">
+                      {formatRupiah(summary.pmkSaving)}
                     </div>
-                    <div className="text-[11px] text-text-muted mt-0.5">
+                    <div className="text-[11px] text-text-secondary mt-0.5">
                       {isBadan
                         ? "Dipotong pajak 0,5% final"
                         : isTaxExempt
@@ -2177,102 +2167,94 @@ export function DashboardShell() {
                     </div>
                   </div>
 
-                  <div className="bg-bg-canvas rounded-[12px] p-3.5 border border-border-subtle">
-                    <div className="text-[11px] text-text-muted font-semibold">
-                      Pajak Barang Retur ({totalReturnedOrders} Paket)
+                  <div className="sm:border-l sm:border-border-subtle sm:pl-4">
+                    <div className="text-[11px] text-text-muted">
+                      Pajak Retur ({totalReturnedOrders} Paket)
                     </div>
-                    <div className="text-base font-bold text-status-amber-text mt-0.5">
+                    <div className="text-base font-semibold text-text-primary mt-1">
                       -{formatRupiah(summary.returCredit)}
                     </div>
-                    <div className="text-[11px] text-text-muted mt-0.5">
-                      Bisa dikurangkan bulan depan
+                    <div className="text-[11px] text-text-secondary mt-0.5">
+                      Dikurangkan bulan depan
                     </div>
                   </div>
                 </div>
 
-                <div className="rounded-[14px] border border-border-subtle bg-bg-canvas p-4 space-y-2.5 text-xs">
-                  <div className="flex items-center justify-between font-bold text-text-primary">
-                    <span>Contoh Isi Surat Pernyataan (Format Resmi PMK 37/2025)</span>
-                    <span className="text-[11px] font-medium text-status-mint-text">
-                      Dibuat lokal di browser (privat)
+                {/* Single Flat Editorial Document Preview (No Nested Boxes) */}
+                <div className="space-y-3 text-xs">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-semibold text-text-primary">
+                      Pratinjau Isi Surat Pernyataan
+                    </span>
+                    <span className="text-[11px] text-text-muted">
+                      Format resmi A4 · Siap cetak
                     </span>
                   </div>
-                  <div className="bg-white rounded-[10px] border border-border-subtle p-4 grid grid-cols-1 sm:grid-cols-[1fr_140px] gap-4 items-end">
-                    <div className="space-y-1 text-[11px] text-text-secondary">
-                      <div>
-                        <strong>1. Nama:</strong> {profile.ownerName}
-                      </div>
-                      <div>
-                        <strong>2. NIK/NPWP (16 Digit):</strong>{" "}
-                        <span className="font-data">{profile.nikNpwp16}</span>
-                      </div>
-                      <div>
-                        <strong>3. Alamat:</strong> {profile.address}
-                      </div>
-                      <div>
-                        <strong>4–6. Kuasa (Nama/NIK/Alamat):</strong>{" "}
-                        <span className="font-data">
-                          {isBadan ? `${profile.storeName} / ${profile.nikNpwp16}` : "- / - / -"}
-                        </span>
-                      </div>
-                      <div>
-                        <strong>7. Status Omzet:</strong>{" "}
-                        <strong>
-                          {isBadan
-                            ? "Tidak berlaku bebas Rp500 Jt (WP Badan)"
-                            : isTaxExempt
-                              ? "sampai dengan"
-                              : "melebihi"}
-                        </strong>{" "}
-                        Rp500.000.000,00
-                      </div>
-                      <div>
-                        <strong>8–9. Kota/Tanggal &amp; Nama:</strong> {shortCity}, 18 Des 2026 •{" "}
-                        {profile.ownerName}
-                      </div>
+
+                  <div className="rounded-[10px] border border-border-subtle bg-bg-canvas/50 px-4 py-3 divide-y divide-border-subtle text-[12px]">
+                    <div className="py-2 flex flex-wrap justify-between gap-2">
+                      <span className="text-text-muted">Nama Pemilik</span>
+                      <span className="font-medium text-text-primary">{profile.ownerName}</span>
                     </div>
-                    <div className="border border-dashed border-border-strong rounded-lg p-2.5 text-center bg-bg-canvas">
-                      <div className="text-[10px] font-bold text-text-primary">Kotak Meterai</div>
-                      <div className="font-data text-[10px] text-text-secondary">
-                        24 × 30 mm
+                    <div className="py-2 flex flex-wrap justify-between gap-2">
+                      <span className="text-text-muted">NIK / NPWP (16 Digit)</span>
+                      <span className="font-data text-text-primary">{profile.nikNpwp16}</span>
+                    </div>
+                    <div className="py-2 flex flex-wrap justify-between gap-2">
+                      <span className="text-text-muted">Alamat</span>
+                      <span className="text-text-primary text-right max-w-[320px]">
+                        {profile.address}
+                      </span>
+                    </div>
+                    <div className="py-2 flex flex-wrap justify-between gap-2">
+                      <span className="text-text-muted">Status Omzet</span>
+                      <span className="font-medium text-text-primary">
+                        {isBadan
+                          ? "WP Badan (tidak berlaku batas Rp500 Jt)"
+                          : isTaxExempt
+                            ? "Sampai dengan Rp500.000.000"
+                            : "Melebihi Rp500.000.000"}
+                      </span>
+                    </div>
+                    <div className="pt-2.5 pb-1 flex flex-wrap items-center justify-between gap-3">
+                      <div className="text-[11px] text-text-muted">
+                        {shortCity}, 18 Des 2026 · {profile.ownerName}
                       </div>
-                      <div className="text-[9.5px] text-text-muted mt-1">
+                      <span className="text-[11px] text-text-muted border border-dashed border-border-strong rounded-[6px] px-2.5 py-1">
                         Meterai Rp10.000 / e-Meterai
-                      </div>
+                      </span>
                     </div>
                   </div>
-                  <div className="text-[11px] text-text-secondary bg-white border border-border-subtle rounded-lg px-3 py-2">
-                    <strong>Catatan:</strong> Total penjualan dihitung dari gabungan toko{" "}
-                    <em>online + offline</em>. Jika penjualan melewati Rp500 Jt, perbarui surat
-                    paling lambat akhir bulan.
-                  </div>
+
+                  <p className="text-[11px] text-text-muted leading-relaxed">
+                    Total penjualan dihitung dari gabungan toko online dan offline. Jika omzet
+                    melewati Rp500 Jt, perbarui surat paling lambat akhir bulan.
+                  </p>
                 </div>
               </div>
 
               <div className="lg:col-span-5 space-y-5">
-                <div className="bg-white rounded-[14px] border border-border-subtle p-5 space-y-3">
-                  <div className="flex items-start justify-between gap-2">
+                <div className="bg-white rounded-[14px] border border-border-subtle p-5 space-y-4">
+                  <div className="flex items-start justify-between gap-3">
                     <div>
-                      <h2 className="text-sm font-bold text-text-primary">
-                        2. Diskon 50% Biaya Admin Marketplace
+                      <h2 className="text-sm font-semibold text-text-primary tracking-[-0.01em]">
+                        Diskon 50% Biaya Admin Marketplace
                       </h2>
                       <p className="text-xs text-text-secondary mt-1 leading-relaxed">
-                        Program pemerintah (SAPA UMKM) untuk memotong separuh biaya admin dasar
-                        produk buatan lokal. Cek syarat toko Anda:
+                        Program SAPA UMKM untuk memotong separuh biaya admin dasar produk buatan
+                        lokal.
                       </p>
                     </div>
-                    <span
-                      className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold shrink-0 ${
-                        summary.sapaEligible
-                          ? "bg-status-mint-bg text-status-mint-text"
-                          : "bg-status-amber-bg text-status-amber-text"
-                      }`}
-                    >
-                      +{formatCompactIdr(summary.sapaSaving)}/bln
-                    </span>
+                    <div className="text-right shrink-0 tabular-nums">
+                      <div className="text-sm font-semibold text-text-primary">
+                        +{formatCompactIdr(summary.sapaSaving)}
+                      </div>
+                      <div className="text-[11px] text-text-muted">per bulan</div>
+                    </div>
                   </div>
-                  <ul className="space-y-1.5 text-xs text-text-secondary">
-                    <li className="flex items-center gap-2">
+
+                  <ul className="divide-y divide-border-subtle border-y border-border-subtle text-xs text-text-secondary">
+                    <li className="py-2.5 flex items-center gap-2.5">
                       {profile.hasNib ? (
                         <Check className="w-3.5 h-3.5 text-status-mint-text shrink-0" />
                       ) : (
@@ -2284,7 +2266,7 @@ export function DashboardShell() {
                           : "Belum punya izin usaha (NIB) aktif"}
                       </span>
                     </li>
-                    <li className="flex items-center gap-2">
+                    <li className="py-2.5 flex items-center gap-2.5">
                       {profile.allProductsLocal ? (
                         <Check className="w-3.5 h-3.5 text-status-mint-text shrink-0" />
                       ) : (
@@ -2298,7 +2280,7 @@ export function DashboardShell() {
                           : "Belum 100% produk buatan lokal"}
                       </span>
                     </li>
-                    <li className="flex items-center gap-2">
+                    <li className="py-2.5 flex items-center gap-2.5">
                       {profile.businessScale !== "MENENGAH" ? (
                         <Check className="w-3.5 h-3.5 text-status-mint-text shrink-0" />
                       ) : (
@@ -2316,17 +2298,18 @@ export function DashboardShell() {
                           : "Usaha Menengah belum masuk kuota Mikro/Kecil"}
                       </span>
                     </li>
-                    <li className="flex items-center gap-2">
+                    <li className="py-2.5 flex items-center gap-2.5">
                       <Check className="w-3.5 h-3.5 text-status-mint-text shrink-0" />
                       <span>Memotong 50% biaya admin dasar marketplace</span>
                     </li>
                   </ul>
+
                   <button
                     type="button"
                     onClick={handleCopySapa}
-                    className="w-full h-9 rounded-full border border-accent-primary text-accent-primary-text hover:bg-bg-sidebar-active text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                    className="w-full h-9 rounded-[9px] border border-border-strong bg-bg-surface hover:bg-bg-subtle text-text-primary text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                   >
-                    <Copy className="w-3.5 h-3.5" />
+                    <Copy className="w-3.5 h-3.5 text-text-muted" />
                     <span>
                       {copiedSapa
                         ? `Daftar ${skus.length} Produk Tersalin`
@@ -2336,22 +2319,24 @@ export function DashboardShell() {
                 </div>
 
                 <div className="bg-white rounded-[14px] border border-border-subtle p-5 space-y-3">
-                  <h3 className="text-sm font-bold text-text-primary">
+                  <h3 className="text-sm font-semibold text-text-primary tracking-[-0.01em]">
                     Cara Unggah Surat ke Marketplace
                   </h3>
-                  <div className="bg-bg-canvas rounded-[10px] p-3 text-xs space-y-0.5 border border-border-subtle">
-                    <div className="font-bold text-text-primary">1. Shopee Seller Centre</div>
-                    <div className="text-text-secondary">
-                      Toko → Profil Toko → Data Diri → Unggah Surat Pernyataan Omzet (validasi
-                      ~1×24 jam).
+                  <div className="divide-y divide-border-subtle text-xs">
+                    <div className="pb-3 space-y-0.5">
+                      <div className="font-medium text-text-primary">1. Shopee Seller Centre</div>
+                      <div className="text-text-secondary leading-relaxed">
+                        Toko → Profil Toko → Data Diri → Unggah Surat Pernyataan Omzet (validasi
+                        ~1×24 jam).
+                      </div>
                     </div>
-                  </div>
-                  <div className="bg-bg-canvas rounded-[10px] p-3 text-xs space-y-0.5 border border-border-subtle">
-                    <div className="font-bold text-text-primary">
-                      2. Tokopedia / TikTok Shop Seller Center
-                    </div>
-                    <div className="text-text-secondary">
-                      Finance/Keuangan → Tax Exemption → Surat Pernyataan Omzet.
+                    <div className="pt-3 space-y-0.5">
+                      <div className="font-medium text-text-primary">
+                        2. Tokopedia / TikTok Shop Seller Center
+                      </div>
+                      <div className="text-text-secondary leading-relaxed">
+                        Finance/Keuangan → Tax Exemption → Surat Pernyataan Omzet.
+                      </div>
                     </div>
                   </div>
                 </div>
