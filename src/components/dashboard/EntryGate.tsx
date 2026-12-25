@@ -152,6 +152,7 @@ export function EntryGate({ onEnterDemo, onStartOnboarding }: EntryGateProps) {
         {/* ================================================================
             1. TOP DARK BOOKEND HERO + FLOATING PILL NAVBAR (Drime Pattern)
            ================================================================ */}
+        <main className="flex flex-col">
         <section
           id="top"
           className="relative overflow-hidden rounded-[22px] sm:rounded-[30px] m-2 sm:m-3 bg-[#081420] text-[#F1F5F9] border border-[#163047]"
@@ -676,6 +677,7 @@ export function EntryGate({ onEnterDemo, onStartOnboarding }: EntryGateProps) {
             </div>
           </div>
         </section>
+        </main>
 
         {/* Clean Compact Footer */}
         <footer className="px-6 sm:px-10 py-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-text-muted">
