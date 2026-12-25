@@ -587,23 +587,18 @@ export function DashboardShell() {
   return (
     <div className="min-h-screen bg-bg-canvas text-text-primary">
       <div className="min-h-screen grid grid-cols-1 lg:grid-cols-[232px_1fr] anim-view-enter">
-        {/* Left Sidebar (Desktop lg+ — Laravel Nightwatch Precision) */}
-        <aside className="hidden lg:flex lg:flex-col sidebar-surface border-r border-border-subtle px-3.5 py-4 justify-between gap-4 lg:sticky lg:top-0 lg:h-screen lg:self-start">
-          <div className="space-y-5">
-            {/* Workspace Switcher Row */}
+        {/* Left Sidebar (Desktop lg+ — Finora Editorial Fintech) */}
+        <aside className="hidden lg:flex lg:flex-col sidebar-surface border-r border-border-subtle px-4 py-5 justify-between gap-4 lg:sticky lg:top-0 lg:h-screen lg:self-start">
+          <div className="space-y-4">
+            {/* Brand Row */}
             <div className="flex items-center justify-between gap-2 px-1">
               <div className="flex items-center gap-2.5 min-w-0">
-                <div className="w-7 h-7 rounded-[6px] bg-accent-primary text-white flex items-center justify-center shrink-0">
+                <div className="w-8 h-8 rounded-full bg-accent-primary text-white flex items-center justify-center shrink-0">
                   <ShieldCheck className="w-4 h-4" />
                 </div>
-                <div className="min-w-0 leading-tight">
-                  <div className="font-semibold text-[14px] tracking-tight text-text-primary truncate">
-                    Netto<span className="text-accent-primary">.</span>
-                  </div>
-                  <div className="text-[11px] text-text-muted truncate">
-                    {summary.isDefaultDemo ? "Demo" : "Production"}
-                  </div>
-                </div>
+                <span className="font-bold text-[17px] tracking-tight text-text-primary truncate">
+                  Netto<span className="text-accent-primary">.</span>
+                </span>
               </div>
               <div className="flex items-center gap-1">
                 <ThemeToggle variant="icon" />
@@ -616,45 +611,64 @@ export function DashboardShell() {
                   }
                   aria-label="Buka notifikasi audit"
                   title="Notifikasi"
-                  className="w-8 h-8 rounded-[6px] bg-bg-subtle border border-border-subtle text-text-secondary hover:text-text-primary flex items-center justify-center cursor-pointer transition-colors"
+                  className="w-8 h-8 rounded-[8px] bg-bg-surface border border-border-subtle text-text-secondary hover:text-text-primary flex items-center justify-center cursor-pointer transition-colors"
                 >
                   <Bell className="w-3.5 h-3.5" />
                 </button>
               </div>
             </div>
 
-            <div className="space-y-1">
-              <div className="px-2.5 pb-1 text-[10.5px] font-medium uppercase tracking-wider text-text-muted">
-                Monitoring
+            {/* Workspace Switcher Card (Finora Style) */}
+            <div className="rounded-[10px] bg-bg-surface border border-border-subtle px-3 py-2 flex items-center gap-2.5 shadow-[0_1px_2px_rgba(17,24,20,0.03)]">
+              <div className="w-7 h-7 rounded-[8px] bg-status-sky-bg text-accent-primary-text font-data font-bold text-[11px] flex items-center justify-center shrink-0">
+                {storeInitials}
               </div>
-              <nav className="space-y-0.5" aria-label="Menu utama">
+              <div className="min-w-0 flex-1">
+                <div className="text-xs font-semibold text-text-primary truncate">
+                  {profile.storeName}
+                </div>
+                <div className="text-[11px] text-text-muted truncate">
+                  {summary.isDefaultDemo ? "Mode Demo" : "Toko Saya"} • {shortCity}
+                </div>
+              </div>
+            </div>
+
+            <div className="space-y-1 pt-1">
+              <div className="px-2.5 pb-1 text-[11px] font-medium text-text-muted">
+                Menu Utama
+              </div>
+              <nav className="space-y-1" aria-label="Menu utama">
                 <button
                   type="button"
                   onClick={() => setActiveNav("overview")}
-                  className={`w-full h-8 px-2.5 rounded-[6px] text-[13px] flex items-center gap-2.5 whitespace-nowrap transition-colors duration-150 cursor-pointer border ${
+                  className={`w-full h-9 px-3 rounded-[10px] text-[13px] flex items-center gap-2.5 whitespace-nowrap transition-all duration-150 cursor-pointer border ${
                     activeNav === "overview"
-                      ? "bg-bg-subtle border-border-subtle text-text-primary font-medium"
-                      : "border-transparent text-text-secondary hover:bg-bg-subtle/60 hover:text-text-primary font-normal"
+                      ? "bg-bg-sidebar-active border-border-subtle text-text-primary font-semibold shadow-[0_1px_2px_rgba(17,24,20,0.04)]"
+                      : "border-transparent text-text-secondary hover:bg-bg-surface/60 hover:text-text-primary font-medium"
                   }`}
                 >
-                  <LayoutGrid className="w-3.5 h-3.5 shrink-0" />
+                  <LayoutGrid
+                    className={`w-4 h-4 shrink-0 ${activeNav === "overview" ? "text-accent-primary-text" : ""}`}
+                  />
                   <span>Ringkasan</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => setActiveNav("sku")}
-                  className={`w-full h-8 px-2.5 rounded-[6px] text-[13px] flex items-center justify-between whitespace-nowrap transition-colors duration-150 cursor-pointer border ${
+                  className={`w-full h-9 px-3 rounded-[10px] text-[13px] flex items-center justify-between whitespace-nowrap transition-all duration-150 cursor-pointer border ${
                     activeNav === "sku"
-                      ? "bg-bg-subtle border-border-subtle text-text-primary font-medium"
-                      : "border-transparent text-text-secondary hover:bg-bg-subtle/60 hover:text-text-primary font-normal"
+                      ? "bg-bg-sidebar-active border-border-subtle text-text-primary font-semibold shadow-[0_1px_2px_rgba(17,24,20,0.04)]"
+                      : "border-transparent text-text-secondary hover:bg-bg-surface/60 hover:text-text-primary font-medium"
                   }`}
                 >
                   <span className="flex items-center gap-2.5">
-                    <Package className="w-3.5 h-3.5 shrink-0" />
+                    <Package
+                      className={`w-4 h-4 shrink-0 ${activeNav === "sku" ? "text-accent-primary-text" : ""}`}
+                    />
                     <span>Produk</span>
                   </span>
-                  <span className="font-data text-[10.5px] px-1.5 py-0.5 rounded-[4px] bg-bg-surface border border-border-subtle text-text-muted">
+                  <span className="font-data text-[10.5px] px-2 py-0.5 rounded-full bg-bg-subtle border border-border-subtle text-text-secondary">
                     {summary.displayedSkus.length}
                   </span>
                 </button>
@@ -662,36 +676,40 @@ export function DashboardShell() {
                 <button
                   type="button"
                   onClick={() => setActiveNav("tax")}
-                  className={`w-full h-8 px-2.5 rounded-[6px] text-[13px] flex items-center gap-2.5 whitespace-nowrap transition-colors duration-150 cursor-pointer border ${
+                  className={`w-full h-9 px-3 rounded-[10px] text-[13px] flex items-center gap-2.5 whitespace-nowrap transition-all duration-150 cursor-pointer border ${
                     activeNav === "tax"
-                      ? "bg-bg-subtle border-border-subtle text-text-primary font-medium"
-                      : "border-transparent text-text-secondary hover:bg-bg-subtle/60 hover:text-text-primary font-normal"
+                      ? "bg-bg-sidebar-active border-border-subtle text-text-primary font-semibold shadow-[0_1px_2px_rgba(17,24,20,0.04)]"
+                      : "border-transparent text-text-secondary hover:bg-bg-surface/60 hover:text-text-primary font-medium"
                   }`}
                 >
-                  <Landmark className="w-3.5 h-3.5 shrink-0" />
+                  <Landmark
+                    className={`w-4 h-4 shrink-0 ${activeNav === "tax" ? "text-accent-primary-text" : ""}`}
+                  />
                   <span>Hemat Pajak &amp; Admin</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => setActiveNav("audit")}
-                  className={`w-full h-8 px-2.5 rounded-[6px] text-[13px] flex items-center justify-between whitespace-nowrap transition-colors duration-150 cursor-pointer border ${
+                  className={`w-full h-9 px-3 rounded-[10px] text-[13px] flex items-center justify-between whitespace-nowrap transition-all duration-150 cursor-pointer border ${
                     activeNav === "audit"
-                      ? "bg-bg-subtle border-border-subtle text-text-primary font-medium"
-                      : "border-transparent text-text-secondary hover:bg-bg-subtle/60 hover:text-text-primary font-normal"
+                      ? "bg-bg-sidebar-active border-border-subtle text-text-primary font-semibold shadow-[0_1px_2px_rgba(17,24,20,0.04)]"
+                      : "border-transparent text-text-secondary hover:bg-bg-surface/60 hover:text-text-primary font-medium"
                   }`}
                 >
                   <span className="flex items-center gap-2.5">
-                    <FileClock className="w-3.5 h-3.5 shrink-0" />
+                    <FileClock
+                      className={`w-4 h-4 shrink-0 ${activeNav === "audit" ? "text-accent-primary-text" : ""}`}
+                    />
                     <span>Riwayat</span>
                   </span>
                   <span
-                    className={`font-data text-[10.5px] font-medium px-1.5 py-0.5 rounded-[4px] border ${
+                    className={`font-data text-[10.5px] font-semibold px-2 py-0.5 rounded-full ${
                       auditLogs.some((l) => l.decision === "APPROVED")
-                        ? "bg-status-mint-bg border-status-mint-text/20 text-status-mint-text"
+                        ? "bg-status-mint-bg text-status-mint-text"
                         : auditLogs.length > 0
-                          ? "bg-status-pink-bg border-status-pink-text/20 text-status-pink-text"
-                          : "bg-bg-surface border-border-subtle text-text-muted"
+                          ? "bg-status-pink-bg text-status-pink-text"
+                          : "bg-bg-subtle text-text-secondary"
                     }`}
                   >
                     {auditLogs.length}
@@ -702,25 +720,37 @@ export function DashboardShell() {
           </div>
 
           <div className="space-y-3">
-            <button
-              type="button"
-              disabled={isRunningAudit}
-              onClick={handleRunAudit}
-              className="w-full h-9 rounded-[6px] bg-accent-primary hover:bg-accent-primary-hover disabled:opacity-70 disabled:cursor-not-allowed text-white font-medium text-xs flex items-center justify-center gap-2 transition-colors cursor-pointer"
-            >
-              {isRunningAudit ? (
-                <Loader2 className="w-3.5 h-3.5 animate-spin" />
-              ) : (
-                <Play className="w-3.5 h-3.5 fill-white" />
-              )}
-              <span>{isRunningAudit ? "Mengaudit..." : "Jalankan Audit"}</span>
-            </button>
+            {/* Finora Signature Dark Emerald Action Card */}
+            <div className="hero-dark-emerald rounded-[14px] p-4 space-y-3 border border-[#1E3F2E]">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-semibold text-white">Audit Margin AI</span>
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white/15 text-[#4ADE80]">
+                  LOKAL
+                </span>
+              </div>
+              <p className="text-[11px] text-[#A7BDB1] leading-snug">
+                Cek produk rugi, selisih escrow &amp; surat bebas pajak dalam 1 klik.
+              </p>
+              <button
+                type="button"
+                disabled={isRunningAudit}
+                onClick={handleRunAudit}
+                className="w-full h-9 rounded-[9px] bg-[#FFFFFF] hover:bg-[#F2F3F0] disabled:opacity-70 disabled:cursor-not-allowed text-[#111814] font-semibold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+              >
+                {isRunningAudit ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <Play className="w-3.5 h-3.5 fill-[#0E5338] text-[#0E5338]" />
+                )}
+                <span>{isRunningAudit ? "Mengaudit..." : "Jalankan Audit"}</span>
+              </button>
+            </div>
 
             <div className="space-y-0.5 pt-2 border-t border-border-subtle">
               <button
                 type="button"
                 onClick={handleResetDemo}
-                className="w-full h-8 px-2.5 rounded-[6px] text-xs font-normal text-text-secondary hover:text-text-primary hover:bg-bg-subtle/60 flex items-center gap-2 cursor-pointer transition-colors"
+                className="w-full h-8 px-2.5 rounded-[8px] text-xs font-medium text-text-secondary hover:text-text-primary hover:bg-bg-surface/70 flex items-center gap-2 cursor-pointer transition-colors"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
                 <span>Reset Data Demo</span>
@@ -728,39 +758,25 @@ export function DashboardShell() {
               <button
                 type="button"
                 onClick={() => setScreen("entry")}
-                className="w-full h-8 px-2.5 rounded-[6px] text-xs font-normal text-text-secondary hover:text-text-primary hover:bg-bg-subtle/60 flex items-center gap-2 cursor-pointer transition-colors"
+                className="w-full h-8 px-2.5 rounded-[8px] text-xs font-medium text-text-secondary hover:text-text-primary hover:bg-bg-surface/70 flex items-center gap-2 cursor-pointer transition-colors"
               >
                 <LogOut className="w-3.5 h-3.5" />
                 <span>Kembali ke Beranda</span>
               </button>
               <details className="pt-1">
-                <summary className="px-2.5 py-1 text-[11px] font-normal text-text-muted hover:text-text-secondary cursor-pointer select-none list-none flex items-center justify-between">
+                <summary className="px-2.5 py-1 text-[11px] font-medium text-text-muted hover:text-text-secondary cursor-pointer select-none list-none flex items-center justify-between">
                   <span>Opsi Pengujian / Juri</span>
                   <span className="text-[10px]">▾</span>
                 </summary>
                 <button
                   type="button"
                   onClick={() => setShow429((v) => !v)}
-                  className="mt-1 w-full h-8 px-2.5 rounded-[6px] text-xs font-normal text-text-muted hover:text-status-pink-text hover:bg-bg-subtle flex items-center gap-2 cursor-pointer transition-colors"
+                  className="mt-1 w-full h-8 px-2.5 rounded-[8px] text-xs font-medium text-text-muted hover:text-status-pink-text hover:bg-bg-surface flex items-center gap-2 cursor-pointer transition-colors"
                 >
                   <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
                   <span>{show429 ? "Tutup Simulasi 429" : "Uji Fallback 429"}</span>
                 </button>
               </details>
-            </div>
-
-            <div className="pt-3 border-t border-border-subtle flex items-center gap-2.5 min-w-0 px-1">
-              <div className="w-7 h-7 rounded-[6px] bg-bg-subtle border border-border-subtle text-text-primary font-data font-semibold text-[11px] flex items-center justify-center shrink-0">
-                {storeInitials}
-              </div>
-              <div className="min-w-0">
-                <div className="text-xs font-medium text-text-primary truncate">
-                  {profile.storeName}
-                </div>
-                <div className="text-[11px] text-text-muted truncate">
-                  {shortCity}
-                </div>
-              </div>
             </div>
           </div>
         </aside>
@@ -833,29 +849,48 @@ export function DashboardShell() {
             </nav>
           </header>
 
-          {/* Desktop Continuous Topbar (Nightwatch Hairline) */}
-          <div className="hidden lg:flex h-14 border-b border-border-subtle px-7 items-center justify-between gap-4 bg-bg-canvas">
-            <div className="flex items-center gap-3 min-w-0">
-              <h1 className="text-[16px] font-semibold tracking-tight text-text-primary truncate">
+          {/* Desktop Editorial Header Bar (Finora Pattern) */}
+          <div className="hidden lg:flex pt-6 pb-2 px-7 items-end justify-between gap-4 bg-bg-canvas">
+            <div className="min-w-0 space-y-0.5">
+              <div className="text-xs font-medium text-text-muted">
+                Dashboard <span className="mx-1">/</span>{" "}
+                <span className="text-text-secondary">{pageHeading}</span>
+              </div>
+              <h1 className="text-[24px] font-semibold tracking-tight text-text-primary leading-tight">
                 {pageHeading}
               </h1>
-              <span className="text-border-strong">/</span>
-              <p className="text-xs text-text-muted truncate">{pageSubheading}</p>
+              <p className="text-xs text-text-muted flex items-center gap-1.5 pt-0.5 truncate">
+                <span className="w-2 h-2 rounded-full bg-[#16A34A] shrink-0" />
+                <span>{pageSubheading}</span>
+              </p>
             </div>
-            <div className="flex items-center gap-2 shrink-0">
-              <span className="font-data text-[11px] text-text-secondary bg-bg-surface border border-border-subtle px-2.5 py-1 rounded-[5px]">
-                DES 2026
+            <div className="flex items-center gap-2.5 shrink-0">
+              <span className="h-9 px-3.5 rounded-[10px] bg-bg-surface border border-border-subtle text-xs font-medium text-text-secondary inline-flex items-center">
+                Des 1 – 31, 2026
               </span>
               {summary.isDefaultDemo && (
                 <button
                   type="button"
                   onClick={() => setScreen("onboarding-1")}
-                  className="h-7 px-2.5 rounded-[5px] bg-bg-subtle hover:bg-bg-surface border border-border-strong text-text-primary text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                  className="h-9 px-3.5 rounded-[10px] bg-bg-surface hover:bg-bg-subtle border border-border-strong text-text-primary text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
                 >
                   <span>Pakai Data Toko Saya</span>
-                  <ArrowRight className="w-3 h-3 text-accent-primary-text" />
+                  <ArrowRight className="w-3.5 h-3.5 text-accent-primary-text" />
                 </button>
               )}
+              <button
+                type="button"
+                disabled={isRunningAudit}
+                onClick={handleRunAudit}
+                className="h-9 px-4 rounded-[10px] bg-accent-primary hover:bg-accent-primary-hover disabled:opacity-70 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+              >
+                {isRunningAudit ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <Play className="w-3.5 h-3.5 fill-white" />
+                )}
+                <span>{isRunningAudit ? "Mengaudit..." : "Jalankan Audit"}</span>
+              </button>
             </div>
           </div>
 
@@ -1023,27 +1058,27 @@ export function DashboardShell() {
                   className={`xl:col-span-7 ${
                     isExecuted ? "hero-mint-wash" : "hero-cyan-wash"
                   } ${
-                    heroFlashRing ? "ring-2 ring-status-mint-text/60" : ""
-                  } rounded-[8px] border border-border-subtle p-6 flex flex-col justify-between gap-5 transition-all`}
+                    heroFlashRing ? "ring-2 ring-[#4ADE80]/60" : ""
+                  } rounded-[14px] border border-[#1E3F2E] p-6 flex flex-col justify-between gap-5 transition-all text-white`}
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div>
-                      <div className="text-xs font-semibold text-text-secondary">
+                      <div className="text-xs font-medium text-[#A7BDB1]">
                         Laba Bersih Bulanan
                       </div>
-                      <div className="text-3xl sm:text-[34px] font-bold tracking-tight text-text-primary mt-1.5 tabular-nums">
+                      <div className="text-3xl sm:text-[34px] font-bold tracking-tight text-white mt-1.5 tabular-nums">
                         {isExecuted ? (
                           <>
                             {formatCompactJuta(displayHeroProfit)}{" "}
-                            <span className="text-sm font-semibold text-status-mint-text">
+                            <span className="text-sm font-semibold text-[#4ADE80]">
                               / bln
                             </span>
                           </>
                         ) : (
                           <>
                             {formatCompactJuta(summary.baselineProfit)}{" "}
-                            <span className="text-text-muted font-medium text-2xl">→</span>{" "}
-                            <span className="text-accent-primary-text">
+                            <span className="text-[#7E9689] font-medium text-2xl">→</span>{" "}
+                            <span className="text-[#4ADE80]">
                               {formatCompactJuta(summary.optimalProfit)}
                             </span>
                           </>
@@ -1052,31 +1087,25 @@ export function DashboardShell() {
                     </div>
 
                     <div className="flex flex-col items-end gap-1.5 shrink-0">
-                      <span className="text-xs font-medium text-text-secondary">
+                      <span className="text-xs font-medium text-[#A7BDB1]">
                         Sekarang → Estimasi Baru
                       </span>
-                      <span
-                        className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold tabular-nums ${
-                          isExecuted
-                            ? "bg-status-mint-bg text-status-mint-text"
-                            : "bg-status-amber-bg text-status-amber-text"
-                        }`}
-                      >
+                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold tabular-nums bg-white/12 text-[#4ADE80]">
                         {isExecuted
                           ? `Diterapkan • +${summary.liftPctStr}%`
-                          : `Potensi +${summary.liftPctStr}%`}
+                          : `▲ +${summary.liftPctStr}%`}
                       </span>
                     </div>
                   </div>
 
                   <div className="flex flex-wrap items-end justify-between gap-4">
                     <div>
-                      <div className="text-base font-bold text-text-primary tabular-nums">
+                      <div className="text-base font-bold text-white tabular-nums">
                         {isExecuted
                           ? `Eksekusi selesai • Laba naik +${formatRupiah(summary.lift)}/bln`
                           : `Potensi naik +${formatCompactIdr(summary.lift)}/bln`}
                       </div>
-                      <div className="text-xs text-text-secondary mt-0.5">
+                      <div className="text-xs text-[#A7BDB1] mt-0.5">
                         {isBadan
                           ? `Atur ulang harga ${summary.displayedSkus.length} produk & tarik pencairan kurang ${formatRupiah(summary.totalEscrow)}`
                           : `Jual paket hemat untuk produk rugi, atur ulang harga, tarik pencairan kurang ${formatRupiah(summary.totalEscrow)} & hemat pajak`}
@@ -1087,31 +1116,31 @@ export function DashboardShell() {
                       <button
                         type="button"
                         onClick={handleDownloadPdf}
-                        className="h-9 px-4 rounded-[6px] bg-accent-primary hover:bg-accent-primary-hover text-white text-xs font-medium inline-flex items-center gap-2 transition-colors cursor-pointer"
+                        className="h-9 px-4 rounded-[10px] bg-[#FFFFFF] hover:bg-[#F2F3F0] text-[#111814] text-xs font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer"
                       >
                         <span>Unduh PDF PMK 37/2025 (A4)</span>
-                        <Download className="w-4 h-4" />
+                        <Download className="w-3.5 h-3.5" />
                       </button>
                     ) : traceReadyForHitl ? (
                       <button
                         type="button"
                         onClick={openHitlModal}
-                        className="h-9 px-4 rounded-[6px] bg-accent-primary hover:bg-accent-primary-hover text-white text-xs font-medium inline-flex items-center gap-2 transition-colors cursor-pointer"
+                        className="h-9 px-4 rounded-[10px] bg-[#FFFFFF] hover:bg-[#F2F3F0] text-[#111814] text-xs font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer"
                       >
                         <span>Tinjau &amp; Setujui Rekomendasi</span>
-                        <ArrowRight className="w-4 h-4" />
+                        <ArrowRight className="w-3.5 h-3.5" />
                       </button>
                     ) : (
                       <button
                         type="button"
                         disabled={isRunningAudit}
                         onClick={handleRunAudit}
-                        className="h-9 px-4 rounded-[6px] bg-accent-primary hover:bg-accent-primary-hover disabled:opacity-75 disabled:cursor-not-allowed text-white text-xs font-medium inline-flex items-center gap-2 transition-colors cursor-pointer"
+                        className="h-9 px-4 rounded-[10px] bg-[#FFFFFF] hover:bg-[#F2F3F0] disabled:opacity-75 disabled:cursor-not-allowed text-[#111814] text-xs font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer"
                       >
                         {isRunningAudit ? (
-                          <Loader2 className="w-4 h-4 animate-spin" />
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
                         ) : (
-                          <ArrowRight className="w-4 h-4" />
+                          <ArrowRight className="w-3.5 h-3.5" />
                         )}
                         <span>
                           {isRunningAudit ? "Menjalankan Audit..." : "Jalankan Audit Margin & Pajak"}
@@ -1122,7 +1151,7 @@ export function DashboardShell() {
                 </div>
 
                 {/* Tax & Admin Discount Summary Card */}
-                <div className="xl:col-span-5 bg-white rounded-[8px] border border-border-subtle p-5 flex flex-col justify-between gap-4">
+                <div className="xl:col-span-5 bg-white rounded-[14px] border border-border-subtle p-5 flex flex-col justify-between gap-4">
                   <div className="flex items-center justify-between">
                     <h2 className="text-sm font-bold text-text-primary">
                       Pajak &amp; Uang Tertahan
@@ -1207,7 +1236,7 @@ export function DashboardShell() {
               {/* Middle 3-Card Row */}
               <section className="grid grid-cols-1 md:grid-cols-3 gap-5">
                 {/* Card 1: Progres Audit Otomatis */}
-                <div className="bg-white rounded-[8px] border border-border-subtle p-5 flex flex-col justify-between gap-3">
+                <div className="bg-white rounded-[14px] border border-border-subtle p-5 flex flex-col justify-between gap-3">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-bold text-text-primary">
                       Progres Audit Otomatis
@@ -1341,7 +1370,7 @@ export function DashboardShell() {
                 </div>
 
                 {/* Card 2: Diskon Admin 50% Summary */}
-                <div className="bg-white rounded-[8px] border border-border-subtle p-5 flex flex-col justify-between gap-3">
+                <div className="bg-white rounded-[14px] border border-border-subtle p-5 flex flex-col justify-between gap-3">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-bold text-text-primary">
                       Diskon Biaya Admin <span className="text-accent-primary-text">50%</span>
@@ -1383,7 +1412,7 @@ export function DashboardShell() {
                 </div>
 
                 {/* Card 3: Quick Action Surat Bebas Pajak */}
-                <div className="promo-cyan-wash rounded-[8px] border border-border-subtle p-5 flex flex-col justify-between gap-3">
+                <div className="promo-cyan-wash rounded-[14px] border border-border-subtle p-5 flex flex-col justify-between gap-3">
                   <div>
                     <div className="text-sm font-bold text-text-primary">
                       Surat Bebas Pajak 0,5% (PDF)
@@ -1448,7 +1477,7 @@ export function DashboardShell() {
               </section>
 
               {/* Focused Priority Products Summary (Progressive Disclosure) */}
-              <section className="bg-white rounded-[8px] border border-border-subtle p-5 space-y-4">
+              <section className="bg-white rounded-[14px] border border-border-subtle p-5 space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
                     <h2 className="text-base font-bold text-text-primary">
@@ -1528,7 +1557,7 @@ export function DashboardShell() {
               </section>
 
               {resumeFinalText && (
-                <section className="bg-white rounded-[8px] border border-border-subtle p-5 space-y-2.5 anim-card-in">
+                <section className="bg-white rounded-[14px] border border-border-subtle p-5 space-y-2.5 anim-card-in">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
                       <span className="w-2 h-2 rounded-full bg-accent-primary" />
@@ -1572,7 +1601,7 @@ export function DashboardShell() {
                 onOpenHitl={openHitlModal}
               />
 
-              <div className="bg-white rounded-[8px] border border-border-subtle p-5 space-y-3">
+              <div className="bg-white rounded-[14px] border border-border-subtle p-5 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <h2 className="text-sm font-bold text-text-primary">
@@ -1654,7 +1683,7 @@ export function DashboardShell() {
           {/* HEMAT PAJAK & DISKON ADMIN TAB */}
           {activeNav === "tax" && (
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 anim-view-enter">
-              <div className="lg:col-span-7 bg-white rounded-[8px] border border-border-subtle p-6 space-y-4">
+              <div className="lg:col-span-7 bg-white rounded-[14px] border border-border-subtle p-6 space-y-4">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="space-y-1 max-w-[420px]">
                     <span
@@ -1828,7 +1857,7 @@ export function DashboardShell() {
               </div>
 
               <div className="lg:col-span-5 space-y-5">
-                <div className="bg-white rounded-[8px] border border-border-subtle p-5 space-y-3">
+                <div className="bg-white rounded-[14px] border border-border-subtle p-5 space-y-3">
                   <div className="flex items-start justify-between gap-2">
                     <div>
                       <h2 className="text-sm font-bold text-text-primary">
@@ -1913,7 +1942,7 @@ export function DashboardShell() {
                   </button>
                 </div>
 
-                <div className="bg-white rounded-[8px] border border-border-subtle p-5 space-y-3">
+                <div className="bg-white rounded-[14px] border border-border-subtle p-5 space-y-3">
                   <h3 className="text-sm font-bold text-text-primary">
                     Cara Unggah Surat ke Marketplace
                   </h3>
@@ -2118,7 +2147,7 @@ function SkuCardsSection({
   const useFiveGrid = filteredSkus.length === 5;
 
   return (
-    <section className="bg-white rounded-[8px] border border-border-subtle p-5 space-y-4">
+    <section className="bg-white rounded-[14px] border border-border-subtle p-5 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-base font-bold text-text-primary">
@@ -2337,7 +2366,7 @@ function AuditTrailSection({
 }) {
   const latestLabel = auditLogs[0]?.decision === "APPROVED" ? "EXECUTED" : "REJECTED";
   return (
-    <section className="bg-white rounded-[8px] border border-border-subtle p-5 space-y-3">
+    <section className="bg-white rounded-[14px] border border-border-subtle p-5 space-y-3">
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-base font-bold text-text-primary">Audit Trail Eksekusi Lokal</h2>
         <span

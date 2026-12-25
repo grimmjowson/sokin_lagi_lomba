@@ -162,7 +162,7 @@ export function ProfitWaterfallChart({
   const tooltipX = Math.min(Math.max(activeColCenter, axisLeft + 128), svgWidth - 128);
 
   return (
-    <div className="bg-bg-surface rounded-[8px] border border-border-subtle p-5 flex flex-col justify-between">
+    <div className="bg-bg-surface rounded-[14px] border border-border-subtle p-5 flex flex-col justify-between">
       <div className="flex items-start justify-between gap-2 mb-2">
         <div>
           <h3 className="text-sm font-bold text-text-primary">Simulasi Kenaikan Laba</h3>
@@ -192,21 +192,21 @@ export function ProfitWaterfallChart({
         >
           <defs>
             <linearGradient id="wf-col-glow" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#38BDF8" stopOpacity="0.16" />
-              <stop offset="70%" stopColor="#38BDF8" stopOpacity="0.06" />
-              <stop offset="100%" stopColor="#38BDF8" stopOpacity="0" />
+              <stop offset="0%" stopColor="#0E5338" stopOpacity="0.10" />
+              <stop offset="70%" stopColor="#0E5338" stopOpacity="0.03" />
+              <stop offset="100%" stopColor="#0E5338" stopOpacity="0" />
             </linearGradient>
 
             <linearGradient id="wf-col-glow-executed" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#34D399" stopOpacity="0.18" />
-              <stop offset="70%" stopColor="#34D399" stopOpacity="0.06" />
-              <stop offset="100%" stopColor="#34D399" stopOpacity="0" />
+              <stop offset="0%" stopColor="#15803D" stopOpacity="0.14" />
+              <stop offset="70%" stopColor="#15803D" stopOpacity="0.04" />
+              <stop offset="100%" stopColor="#15803D" stopOpacity="0" />
             </linearGradient>
 
             <linearGradient id="wf-hatched-base" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#2563EB" />
-              <stop offset="65%" stopColor="#60A5FA" />
-              <stop offset="100%" stopColor="#BFDBFE" />
+              <stop offset="0%" stopColor="#68B98E" />
+              <stop offset="65%" stopColor="#86C7A3" />
+              <stop offset="100%" stopColor="#C6E7D4" />
             </linearGradient>
 
             <pattern
@@ -228,18 +228,18 @@ export function ProfitWaterfallChart({
             </pattern>
 
             <linearGradient id="wf-solid-active" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#1E90FF" />
-              <stop offset="100%" stopColor="#1D4ED8" />
+              <stop offset="0%" stopColor="#15803D" />
+              <stop offset="100%" stopColor="#0E5338" />
             </linearGradient>
 
             <linearGradient id="wf-solid-executed" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor="#16A34A" />
-              <stop offset="100%" stopColor="#15803D" />
+              <stop offset="100%" stopColor="#0E5338" />
             </linearGradient>
 
             <linearGradient id="wf-bridge-wash" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#60A5FA" stopOpacity="0.28" />
-              <stop offset="100%" stopColor="#DBEAFE" stopOpacity="0.04" />
+              <stop offset="0%" stopColor="#68B98E" stopOpacity="0.24" />
+              <stop offset="100%" stopColor="#E8F7EE" stopOpacity="0.04" />
             </linearGradient>
 
             <filter id="wf-pill-shadow" x="-12%" y="-25%" width="124%" height="165%">

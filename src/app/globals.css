@@ -75,115 +75,115 @@
 }
 
 :root {
-  /* Architectural Monochrome Light Palette (Nightwatch Light) */
-  --km-bg-outer: #F4F4F5;
-  --km-bg-canvas: #FAFAFA;
+  /* Finora Editorial Fintech Light Palette (Dribbble #27905480) */
+  --km-bg-outer: #EAECE8;
+  --km-bg-canvas: #F6F7F4;
   --km-bg-surface: #FFFFFF;
-  --km-bg-subtle: #F4F4F5;
-  --km-bg-sidebar-active: #F4F4F5;
-  --km-bg-hero-end: #FFFFFF;
-  --km-accent-primary: #245FFF;
-  --km-accent-primary-hover: #1D4ED8;
-  --km-accent-primary-text: #245FFF;
-  --km-border-subtle: #E4E4E7;
-  --km-border-strong: #D4D4D8;
-  --km-text-primary: #09090B;
-  --km-text-secondary: #52525B;
-  --km-text-muted: #71717A;
-  --km-status-mint-bg: rgba(16, 185, 129, 0.10);
-  --km-status-mint-text: #059669;
-  --km-status-sky-bg: rgba(36, 95, 255, 0.08);
-  --km-status-sky-text: #245FFF;
-  --km-status-pink-bg: rgba(225, 29, 72, 0.08);
-  --km-status-pink-text: #E11D48;
-  --km-status-amber-bg: rgba(245, 158, 11, 0.10);
-  --km-status-amber-text: #D97706;
+  --km-bg-subtle: #F2F3F0;
+  --km-bg-sidebar-active: #FFFFFF;
+  --km-bg-hero-end: #124831;
+  --km-accent-primary: #0E5338;
+  --km-accent-primary-hover: #0A3D28;
+  --km-accent-primary-text: #0E5338;
+  --km-border-subtle: #E5E7E3;
+  --km-border-strong: #D1D5D0;
+  --km-text-primary: #111814;
+  --km-text-secondary: #4B524D;
+  --km-text-muted: #848B86;
+  --km-status-mint-bg: #E8F7EE;
+  --km-status-mint-text: #15803D;
+  --km-status-sky-bg: #EBF5F0;
+  --km-status-sky-text: #0E5338;
+  --km-status-pink-bg: #FEE2E2;
+  --km-status-pink-text: #DC2626;
+  --km-status-amber-bg: #FFF4E5;
+  --km-status-amber-text: #C26D1F;
 
-  --background: #F4F4F5;
-  --foreground: #09090B;
+  --background: #F6F7F4;
+  --foreground: #111814;
   --card: #FFFFFF;
-  --card-foreground: #09090B;
+  --card-foreground: #111814;
   --popover: #FFFFFF;
-  --popover-foreground: #09090B;
-  --primary: #245FFF;
+  --popover-foreground: #111814;
+  --primary: #0E5338;
   --primary-foreground: #FFFFFF;
-  --secondary: #F4F4F5;
-  --secondary-foreground: #09090B;
-  --muted: #F4F4F5;
-  --muted-foreground: #71717A;
-  --accent: #F4F4F5;
-  --accent-foreground: #09090B;
-  --destructive: #E11D48;
-  --border: #E4E4E7;
-  --input: #D4D4D8;
-  --ring: #245FFF;
-  --chart-1: #10B981;
-  --chart-2: #245FFF;
-  --chart-3: #E11D48;
-  --chart-4: #F59E0B;
-  --chart-5: #71717A;
-  --radius: 0.5rem;
-  --sidebar: #FAFAFA;
-  --sidebar-foreground: #09090B;
-  --sidebar-primary: #245FFF;
+  --secondary: #F2F3F0;
+  --secondary-foreground: #111814;
+  --muted: #F2F3F0;
+  --muted-foreground: #848B86;
+  --accent: #EBF5F0;
+  --accent-foreground: #0E5338;
+  --destructive: #DC2626;
+  --border: #E5E7E3;
+  --input: #D1D5D0;
+  --ring: #0E5338;
+  --chart-1: #0E5338;
+  --chart-2: #68B98E;
+  --chart-3: #DC2626;
+  --chart-4: #D97706;
+  --chart-5: #181B19;
+  --radius: 0.625rem;
+  --sidebar: #F2F3F0;
+  --sidebar-foreground: #111814;
+  --sidebar-primary: #0E5338;
   --sidebar-primary-foreground: #FFFFFF;
-  --sidebar-accent: #F4F4F5;
-  --sidebar-accent-foreground: #09090B;
-  --sidebar-border: #E4E4E7;
-  --sidebar-ring: #245FFF;
+  --sidebar-accent: #FFFFFF;
+  --sidebar-accent-foreground: #111814;
+  --sidebar-border: #E5E7E3;
+  --sidebar-ring: #0E5338;
 }
 
 .dark {
-  /* Laravel Nightwatch Precision Dark Palette */
-  --km-bg-outer: #0A0B0C;
-  --km-bg-canvas: #111214;
-  --km-bg-surface: #171717;
-  --km-bg-subtle: #1F2024;
-  --km-bg-sidebar-active: #1F2024;
-  --km-bg-hero-end: #171717;
-  --km-accent-primary: #245FFF;
-  --km-accent-primary-hover: #3B71FF;
-  --km-accent-primary-text: #60A5FA;
+  /* Finora Botanical Dark Mode Twin */
+  --km-bg-outer: #070B09;
+  --km-bg-canvas: #0D1210;
+  --km-bg-surface: #141B17;
+  --km-bg-subtle: #1A231E;
+  --km-bg-sidebar-active: #1E2923;
+  --km-bg-hero-end: #124831;
+  --km-accent-primary: #15803D;
+  --km-accent-primary-hover: #166534;
+  --km-accent-primary-text: #4ADE80;
   --km-border-subtle: rgba(255, 255, 255, 0.08);
-  --km-border-strong: rgba(255, 255, 255, 0.14);
-  --km-text-primary: #F4F4F5;
-  --km-text-secondary: #A1A1AA;
-  --km-text-muted: #71717A;
-  --km-status-mint-bg: rgba(16, 185, 129, 0.12);
-  --km-status-mint-text: #34D399;
-  --km-status-sky-bg: rgba(36, 95, 255, 0.16);
-  --km-status-sky-text: #60A5FA;
-  --km-status-pink-bg: rgba(225, 29, 72, 0.14);
-  --km-status-pink-text: #FB7185;
-  --km-status-amber-bg: rgba(245, 158, 11, 0.14);
+  --km-border-strong: rgba(255, 255, 255, 0.15);
+  --km-text-primary: #F4F5F2;
+  --km-text-secondary: #A6B0AA;
+  --km-text-muted: #7C8781;
+  --km-status-mint-bg: rgba(22, 163, 74, 0.16);
+  --km-status-mint-text: #4ADE80;
+  --km-status-sky-bg: rgba(16, 185, 129, 0.14);
+  --km-status-sky-text: #34D399;
+  --km-status-pink-bg: rgba(220, 38, 38, 0.16);
+  --km-status-pink-text: #F87171;
+  --km-status-amber-bg: rgba(217, 119, 6, 0.16);
   --km-status-amber-text: #FBBF24;
 
-  --background: #0A0B0C;
-  --foreground: #F4F4F5;
-  --card: #171717;
-  --card-foreground: #F4F4F5;
-  --popover: #1A1B1E;
-  --popover-foreground: #F4F4F5;
-  --primary: #245FFF;
+  --background: #0D1210;
+  --foreground: #F4F5F2;
+  --card: #141B17;
+  --card-foreground: #F4F5F2;
+  --popover: #141B17;
+  --popover-foreground: #F4F5F2;
+  --primary: #15803D;
   --primary-foreground: #FFFFFF;
-  --secondary: #1F2024;
-  --secondary-foreground: #F4F4F5;
-  --muted: #1F2024;
-  --muted-foreground: #71717A;
-  --accent: #1F2024;
-  --accent-foreground: #F4F4F5;
-  --destructive: #E11D48;
+  --secondary: #1A231E;
+  --secondary-foreground: #F4F5F2;
+  --muted: #1A231E;
+  --muted-foreground: #7C8781;
+  --accent: #1E2923;
+  --accent-foreground: #4ADE80;
+  --destructive: #F87171;
   --border: rgba(255, 255, 255, 0.08);
-  --input: rgba(255, 255, 255, 0.14);
-  --ring: #245FFF;
-  --sidebar: #111214;
-  --sidebar-foreground: #F4F4F5;
-  --sidebar-primary: #245FFF;
+  --input: rgba(255, 255, 255, 0.15);
+  --ring: #4ADE80;
+  --sidebar: #0F1612;
+  --sidebar-foreground: #F4F5F2;
+  --sidebar-primary: #15803D;
   --sidebar-primary-foreground: #FFFFFF;
-  --sidebar-accent: #1F2024;
-  --sidebar-accent-foreground: #F4F4F5;
+  --sidebar-accent: #1E2923;
+  --sidebar-accent-foreground: #F4F5F2;
   --sidebar-border: rgba(255, 255, 255, 0.08);
-  --sidebar-ring: #245FFF;
+  --sidebar-ring: #4ADE80;
 }
 
 @layer base {
@@ -223,29 +223,34 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Laravel Nightwatch Architectural Surfaces — Zero decorative gradients */
+/* Finora Editorial Fintech Surfaces (Dribbble #27905480) */
 .sidebar-surface {
-  background: var(--km-bg-canvas);
+  background: #F2F3F0;
 }
 
 .dark .sidebar-surface {
-  background: #111214;
+  background: #0F1612;
+}
+
+.hero-dark-emerald {
+  background: linear-gradient(135deg, #111513 0%, #0C2E1F 68%, #124831 100%);
+  color: #F4F5F2;
 }
 
 .hero-cyan-wash {
-  background: var(--km-bg-surface);
+  background: linear-gradient(135deg, #111513 0%, #0C2E1F 68%, #124831 100%);
 }
 
 .dark .hero-cyan-wash {
-  background: #171717;
+  background: linear-gradient(135deg, #0D1210 0%, #0C2E1F 68%, #124831 100%);
 }
 
 .hero-mint-wash {
-  background: var(--km-bg-surface);
+  background: linear-gradient(135deg, #0E291D 0%, #0E5338 68%, #156A48 100%);
 }
 
 .dark .hero-mint-wash {
-  background: #171717;
+  background: linear-gradient(135deg, #0B2117 0%, #0E5338 68%, #156A48 100%);
 }
 
 .promo-cyan-wash {
@@ -253,16 +258,16 @@
 }
 
 .dark .promo-cyan-wash {
-  background: #171717;
+  background: var(--km-bg-surface);
 }
 
-/* Map utility bg-white / border-white cleanly onto Nightwatch dark surfaces */
+/* Map utility bg-white / border-white cleanly onto Finora dark surfaces */
 .dark .bg-white {
   background-color: var(--km-bg-surface);
 }
 
 .dark .bg-white\/95 {
-  background-color: rgba(17, 18, 20, 0.94);
+  background-color: rgba(13, 18, 16, 0.94);
 }
 
 .dark .border-white {
@@ -270,15 +275,15 @@
 }
 
 .dark ::selection {
-  background-color: rgba(36, 95, 255, 0.30);
-  color: #F4F4F5;
+  background-color: rgba(22, 163, 74, 0.30);
+  color: #F4F5F2;
 }
 
 .dark button:focus-visible,
 .dark input:focus-visible,
 .dark select:focus-visible,
 .dark textarea:focus-visible {
-  outline: 1.5px solid #245FFF;
+  outline: 1.5px solid #4ADE80;
   outline-offset: 2px;
 }
 

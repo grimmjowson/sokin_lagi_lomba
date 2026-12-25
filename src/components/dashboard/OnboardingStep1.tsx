@@ -79,10 +79,10 @@ export function OnboardingStep1({
 
   return (
     <div className="min-h-screen bg-bg-canvas text-text-primary flex flex-col justify-between anim-view-enter">
-      {/* Top Bar Stepper (Nightwatch Hairline) */}
+      {/* Top Bar Stepper (Finora Hairline) */}
       <header className="h-14 bg-bg-canvas px-5 sm:px-8 border-b border-border-subtle flex items-center justify-between gap-4">
         <div className="flex items-center gap-2.5">
-          <span className="w-6 h-6 rounded-[5px] bg-accent-primary text-white font-bold text-xs flex items-center justify-center">
+          <span className="w-7 h-7 rounded-full bg-accent-primary text-white font-bold text-xs flex items-center justify-center">
             N
           </span>
           <span className="font-semibold text-[15px] tracking-tight text-text-primary">
