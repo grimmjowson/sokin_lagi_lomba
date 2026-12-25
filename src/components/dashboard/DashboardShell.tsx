@@ -133,7 +133,8 @@ export function DashboardShell() {
   >("all");
   const [overviewSearch, setOverviewSearch] = useState("");
   const [overviewSortDir, setOverviewSortDir] = useState<"asc" | "desc">("asc");
-  const [selectedOverviewSkus, setSelectedOverviewSkus] = useState<string[]>(["ACC-JPT-01"]);
+  const [selectedOverviewSkus, setSelectedOverviewSkus] = useState<string[]>([]);
+  const [detailSkuCode, setDetailSkuCode] = useState<string | null>(null);
   const [show429, setShow429] = useState(false);
   const [copiedSapa, setCopiedSapa] = useState(false);
   const [visibleTraceCount, setVisibleTraceCount] = useState(5);
@@ -1574,9 +1575,14 @@ export function DashboardShell() {
                         <span className="w-7 h-7 rounded-[7px] bg-bg-subtle border border-border-subtle text-text-secondary flex items-center justify-center shrink-0">
                           <List className="w-3.5 h-3.5" />
                         </span>
-                        <h2 className="text-[15px] font-semibold text-text-primary tracking-[-0.02em]">
-                          Daftar Produk &amp; Laba
-                        </h2>
+                        <div>
+                          <h2 className="text-[15px] font-semibold text-text-primary tracking-[-0.02em] leading-tight">
+                            Daftar Produk &amp; Laba
+                          </h2>
+                          <p className="text-[11px] text-text-muted mt-0.5">
+                            Klik nama produk atau ikon ⋯ untuk bedah rincian potongan tiap barang.
+                          </p>
+                        </div>
                       </div>
 
                       <div className="flex items-center gap-2 w-full sm:w-auto">
@@ -1759,12 +1765,18 @@ export function DashboardShell() {
                                     </span>
                                   </td>
                                   <td className="px-3 py-3.5">
-                                    <div className="font-medium text-text-primary truncate max-w-[210px]">
-                                      {sku.name}
-                                    </div>
-                                    <div className="text-[11px] text-text-muted">
-                                      {formatRupiah(sku.price)} · {sku.monthlyOrders} terjual/bln
-                                    </div>
+                                    <button
+                                      type="button"
+                                      onClick={() => setDetailSkuCode(sku.sku)}
+                                      className="text-left group cursor-pointer"
+                                    >
+                                      <div className="font-medium text-text-primary group-hover:text-accent-primary-text transition-colors truncate max-w-[210px]">
+                                        {sku.name}
+                                      </div>
+                                      <div className="text-[11px] text-text-muted">
+                                        {formatRupiah(sku.price)} · {sku.monthlyOrders} terjual/bln
+                                      </div>
+                                    </button>
                                   </td>
                                   <td className="px-3 py-3.5 whitespace-nowrap">
                                     <span className="inline-flex items-center gap-2 text-text-primary font-medium">
@@ -1826,11 +1838,9 @@ export function DashboardShell() {
                                       </span>
                                       <button
                                         type="button"
-                                        onClick={
-                                          traceReadyForHitl ? openHitlModal : handleRunAudit
-                                        }
-                                        title={sku.auditActionLabel}
-                                        aria-label={`Tindak lanjuti ${sku.name}`}
+                                        onClick={() => setDetailSkuCode(sku.sku)}
+                                        title={`Lihat rincian ${sku.name}`}
+                                        aria-label={`Lihat rincian ${sku.name}`}
                                         className="w-7 h-7 rounded-[7px] hover:bg-bg-subtle text-text-muted hover:text-text-primary inline-flex items-center justify-center transition-colors cursor-pointer"
                                       >
                                         <MoreHorizontal className="w-4 h-4" />
@@ -1844,6 +1854,56 @@ export function DashboardShell() {
                         </tbody>
                       </table>
                     </div>
+
+                    {/* Selection Summary Strip (when rows are checked) */}
+                    {selectedOverviewSkus.length > 0 && (() => {
+                      const pickedRows = allDisplayed.filter((s) =>
+                        selectedOverviewSkus.includes(s.sku)
+                      );
+                      const pickedProfit = pickedRows.reduce(
+                        (acc, s) =>
+                          acc + (isExecuted ? s.monthlyProfitProjected : s.monthlyProfitBaseline),
+                        0
+                      );
+                      const pickedEscrow = isExecuted
+                        ? 0
+                        : pickedRows.reduce((acc, s) => acc + s.escrowDiscrepancy, 0);
+                      return (
+                        <div className="px-5 py-2.5 bg-bg-subtle/70 border-t border-border-subtle flex flex-wrap items-center justify-between gap-2 text-xs tabular-nums">
+                          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-text-secondary">
+                            <span className="font-semibold text-text-primary">
+                              {pickedRows.length} produk dipilih
+                            </span>
+                            <span>
+                              Total Laba:{" "}
+                              <strong
+                                className={
+                                  pickedProfit < 0
+                                    ? "text-status-pink-text"
+                                    : "text-status-mint-text"
+                                }
+                              >
+                                {pickedProfit >= 0 ? "+" : ""}
+                                {formatRupiah(pickedProfit)}/bln
+                              </strong>
+                            </span>
+                            <span>
+                              Escrow:{" "}
+                              <strong className="text-text-primary">
+                                {formatRupiah(pickedEscrow)}
+                              </strong>
+                            </span>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => setSelectedOverviewSkus([])}
+                            className="text-[11px] font-medium text-text-muted hover:text-text-primary cursor-pointer"
+                          >
+                            Batal pilih
+                          </button>
+                        </div>
+                      );
+                    })()}
 
                     {/* Finora Footer Pagination Strip */}
                     <div className="px-5 py-3 border-t border-border-subtle flex flex-wrap items-center justify-between gap-3 text-xs text-text-muted">
@@ -2437,6 +2497,247 @@ export function DashboardShell() {
           </aside>
         </div>
       )}
+
+      {/* Per-Product Detail Modal (triggered by clicking row or ⋯) */}
+      {detailSkuCode && (() => {
+        const sku = summary.displayedSkus.find((s) => s.sku === detailSkuCode);
+        if (!sku) return null;
+        const profitVal = isExecuted ? sku.monthlyProfitProjected : sku.monthlyProfitBaseline;
+        const isRugi = !isExecuted && sku.status === "RUGI";
+        const isTipis = !isExecuted && sku.status === "KRITIS";
+        const promoAffTotalPct = Number(
+          (sku.dynamicCommPct + sku.promoXtraPct + sku.affiliatePct).toFixed(1)
+        );
+        const returnPct = Number((sku.returnRate * 100).toFixed(1));
+        const marginPct =
+          sku.price * sku.monthlyOrders > 0
+            ? Number(((profitVal / (sku.price * sku.monthlyOrders)) * 100).toFixed(1))
+            : sku.marginPct;
+
+        return (
+          <div
+            className="fixed inset-0 z-50 bg-black/55 backdrop-blur-[2px] flex items-center justify-center p-4 anim-card-in"
+            onClick={() => setDetailSkuCode(null)}
+          >
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-label={`Rincian Produk ${sku.name}`}
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-[540px] bg-bg-surface border border-border-subtle rounded-[16px] shadow-[0_24px_60px_-12px_rgba(0,0,0,0.35)] overflow-hidden"
+            >
+              {/* Header */}
+              <div className="px-5 py-4 border-b border-border-subtle flex items-start justify-between gap-3">
+                <div className="space-y-1 min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-data text-[11px] font-medium text-text-muted">
+                      #{sku.sku}
+                    </span>
+                    <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-bg-subtle text-text-secondary">
+                      {sku.channel}
+                    </span>
+                    <span
+                      className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold ${
+                        isRugi
+                          ? "bg-status-pink-bg text-status-pink-text"
+                          : isTipis
+                            ? "bg-status-amber-bg text-status-amber-text"
+                            : "bg-status-mint-bg text-status-mint-text"
+                      }`}
+                    >
+                      <span
+                        className={`w-1.5 h-1.5 rounded-full ${
+                          isRugi
+                            ? "bg-status-pink-text"
+                            : isTipis
+                              ? "bg-status-amber-text"
+                              : "bg-status-mint-text"
+                        }`}
+                      />
+                      <span>{isRugi ? "Rugi" : isTipis ? "Margin Tipis" : "Sehat"}</span>
+                    </span>
+                  </div>
+                  <h3 className="text-base font-bold text-text-primary truncate">{sku.name}</h3>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setDetailSkuCode(null)}
+                  aria-label="Tutup rincian produk"
+                  className="w-8 h-8 rounded-[8px] hover:bg-bg-subtle text-text-muted hover:text-text-primary flex items-center justify-center shrink-0 cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              {/* Body */}
+              <div className="p-5 space-y-4">
+                {/* 3 Key Product Metrics */}
+                <div className="grid grid-cols-3 gap-3 tabular-nums">
+                  <div className="rounded-[12px] bg-bg-canvas border border-border-subtle p-3">
+                    <div className="text-[11px] text-text-muted">Harga Jual</div>
+                    <div className="text-sm font-bold text-text-primary mt-0.5">
+                      {formatRupiah(sku.price)}
+                    </div>
+                    <div className="text-[11px] text-text-muted mt-0.5">
+                      Modal {formatRupiah(sku.hpp)}
+                    </div>
+                  </div>
+                  <div className="rounded-[12px] bg-bg-canvas border border-border-subtle p-3">
+                    <div className="text-[11px] text-text-muted">Laba / Bln</div>
+                    <div
+                      className={`text-sm font-bold mt-0.5 ${
+                        isRugi
+                          ? "text-status-pink-text"
+                          : isTipis
+                            ? "text-status-amber-text"
+                            : "text-status-mint-text"
+                      }`}
+                    >
+                      {profitVal >= 0 ? "+" : ""}
+                      {formatRupiah(profitVal)}
+                    </div>
+                    <div className="text-[11px] text-text-muted mt-0.5">
+                      Margin {String(marginPct).replace(".", ",")}% · {sku.monthlyOrders} pcs
+                    </div>
+                  </div>
+                  <div className="rounded-[12px] bg-bg-canvas border border-border-subtle p-3">
+                    <div className="text-[11px] text-text-muted">Selisih Escrow</div>
+                    <div className="text-sm font-bold text-text-primary mt-0.5">
+                      {sku.escrowDiscrepancy > 0 && !isExecuted
+                        ? formatRupiah(sku.escrowDiscrepancy)
+                        : "Rp0"}
+                    </div>
+                    <div className="text-[11px] text-text-muted mt-0.5">
+                      {sku.escrowDiscrepancy > 0 && !isExecuted
+                        ? "Bisa diklaim"
+                        : "Pencairan aman"}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Bedah Potongan Per Paket */}
+                <div className="rounded-[12px] border border-border-subtle bg-bg-canvas p-4 space-y-2 text-xs tabular-nums">
+                  <div className="font-semibold text-text-primary pb-1 border-b border-border-subtle flex items-center justify-between">
+                    <span>Rincian Potongan &amp; Biaya per Paket</span>
+                    <span className="text-text-muted font-medium">
+                      Total {sku.effectiveTakeRatePct.toFixed(1).replace(".", ",")}%
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between text-text-secondary">
+                    <span>Biaya admin dasar {sku.channel}</span>
+                    <span className="font-medium text-text-primary">
+                      {sku.platformCommPct.toFixed(1).replace(".", ",")}%
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between text-text-secondary">
+                    <span>Biaya promo, afiliasi &amp; layanan</span>
+                    <span className="font-medium text-text-primary">
+                      {promoAffTotalPct.toFixed(1).replace(".", ",")}%
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between text-text-secondary">
+                    <span>Biaya proses pesanan &amp; kemasan</span>
+                    <span className="font-medium text-text-primary">
+                      {formatRupiah(sku.orderProcFee + sku.packaging)} / paket
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between text-text-secondary">
+                    <span>Estimasi retur paket (COD)</span>
+                    <span className="font-medium text-text-primary">
+                      {returnPct.toFixed(1).replace(".", ",")}%
+                    </span>
+                  </div>
+                </div>
+
+                {/* Context-Aware Recommendation for THIS Product */}
+                <div
+                  className={`rounded-[12px] border p-3.5 text-xs space-y-1.5 ${
+                    isRugi
+                      ? "bg-status-pink-bg/50 border-status-pink-text/25"
+                      : isTipis
+                        ? "bg-status-amber-bg/50 border-status-amber-text/25"
+                        : "bg-status-mint-bg/45 border-status-mint-text/25"
+                  }`}
+                >
+                  <div className="font-semibold text-text-primary">
+                    {isRugi
+                      ? "Perlu Perbaikan Harga / Paket"
+                      : isTipis
+                        ? "Saran Optimasi Margin"
+                        : "Kondisi Produk Sudah Sehat"}
+                  </div>
+                  <p className="text-text-secondary leading-relaxed">
+                    {isRugi || isTipis ? (
+                      <>
+                        Saran untuk produk ini: <strong>{sku.auditActionLabel}</strong>. Estimasi
+                        laba bisa naik dari{" "}
+                        <strong className="tabular-nums">
+                          {formatRupiah(sku.monthlyProfitBaseline)}
+                        </strong>{" "}
+                        menjadi{" "}
+                        <strong className="tabular-nums text-status-mint-text">
+                          {formatRupiah(sku.monthlyProfitProjected)}/bln
+                        </strong>
+                        .
+                      </>
+                    ) : sku.escrowDiscrepancy > 0 && !isExecuted ? (
+                      <>
+                        Margin produk ini sudah aman. Masih ada selisih escrow sebesar{" "}
+                        <strong className="tabular-nums">
+                          {formatRupiah(sku.escrowDiscrepancy)}
+                        </strong>{" "}
+                        yang otomatis masuk daftar klaim saat Anda menjalankan audit.
+                      </>
+                    ) : (
+                      "Harga jual, biaya admin, dan margin produk ini sudah optimal. Tidak perlu perubahan harga."
+                    )}
+                  </p>
+                </div>
+              </div>
+
+              {/* Footer Actions */}
+              <div className="px-5 py-3.5 border-t border-border-subtle flex items-center justify-between gap-2 bg-bg-canvas/50">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDetailSkuCode(null);
+                    setScreen("onboarding-2");
+                  }}
+                  className="h-9 px-3.5 rounded-[9px] border border-border-strong bg-bg-surface hover:bg-bg-subtle text-xs font-medium text-text-primary cursor-pointer transition-colors"
+                >
+                  Edit Data Produk
+                </button>
+                <div className="flex items-center gap-2">
+                  {(isRugi || isTipis) && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setDetailSkuCode(null);
+                        if (traceReadyForHitl) {
+                          openHitlModal();
+                        } else {
+                          handleRunAudit();
+                        }
+                      }}
+                      className="h-9 px-4 rounded-[9px] bg-accent-primary hover:bg-accent-primary-hover text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                    >
+                      <span>{traceReadyForHitl ? "Tinjau Paket Perbaikan" : "Jalankan Audit"}</span>
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setDetailSkuCode(null)}
+                    className="h-9 px-3.5 rounded-[9px] bg-bg-subtle hover:bg-border-subtle text-xs font-medium text-text-primary cursor-pointer transition-colors"
+                  >
+                    Tutup
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
 
       {/* HITL Modal */}
       {isHitl && (
