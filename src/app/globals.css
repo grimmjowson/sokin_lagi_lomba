@@ -82,8 +82,8 @@
   --km-bg-subtle: #F1F5F9;
   --km-bg-sidebar-active: #E6F7FD;
   --km-bg-hero-end: #CEF0FC;
-  --km-accent-primary: #1FB6E8;
-  --km-accent-primary-hover: #0EA5D9;
+  --km-accent-primary: #0077B6;
+  --km-accent-primary-hover: #0369A1;
   --km-accent-primary-text: #0369A1;
   --km-border-subtle: #E6ECF2;
   --km-border-strong: #CBD5E1;
@@ -141,8 +141,8 @@
   --km-bg-subtle: #162133;
   --km-bg-sidebar-active: rgba(45, 203, 247, 0.16);
   --km-bg-hero-end: #165978;
-  --km-accent-primary: #0EA5D9;
-  --km-accent-primary-hover: #22C3F0;
+  --km-accent-primary: #0284C7;
+  --km-accent-primary-hover: #0369A1;
   --km-accent-primary-text: #4BD4FF;
   --km-border-subtle: #1E2B3E;
   --km-border-strong: #2C3E57;
@@ -164,7 +164,7 @@
   --card-foreground: #F1F5F9;
   --popover: #111927;
   --popover-foreground: #F1F5F9;
-  --primary: #0EA5D9;
+  --primary: #0284C7;
   --primary-foreground: #FFFFFF;
   --secondary: #162133;
   --secondary-foreground: #F1F5F9;
@@ -178,7 +178,7 @@
   --ring: #38BDF8;
   --sidebar: #0C2538;
   --sidebar-foreground: #F1F5F9;
-  --sidebar-primary: #0EA5D9;
+  --sidebar-primary: #0284C7;
   --sidebar-primary-foreground: #FFFFFF;
   --sidebar-accent: rgba(45, 203, 247, 0.16);
   --sidebar-accent-foreground: #4BD4FF;
