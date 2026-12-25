@@ -1,6 +1,7 @@
 "use client";
 
 import { ArrowRight, Check, ShieldCheck } from "lucide-react";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import {
   DEMO_DASHBOARD_DATA,
   formatCompactJuta,
@@ -25,9 +26,12 @@ export function EntryGate({ onEnterDemo, onStartOnboarding }: EntryGateProps) {
               KawalMargin<span className="text-accent-primary">.</span>
             </span>
           </div>
-          <span className="text-xs font-medium text-status-mint-text bg-status-mint-bg px-3 py-1 rounded-full">
-            100% Lokal • Tanpa Cloud Storage
-          </span>
+          <div className="flex items-center gap-2.5">
+            <span className="text-xs font-medium text-status-mint-text bg-status-mint-bg px-3 py-1 rounded-full">
+              100% Lokal • Tanpa Cloud Storage
+            </span>
+            <ThemeToggle variant="pill" />
+          </div>
         </header>
 
         <main className="flex-1 flex items-center justify-center px-6 py-12">

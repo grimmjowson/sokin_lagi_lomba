@@ -13,6 +13,7 @@ import {
   DEMO_DASHBOARD_DATA,
   formatRupiah,
 } from "@/components/dashboard/mock-data";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import type { BusinessScale, StoreProfile } from "@/types/schema";
 
 interface OnboardingStep1Props {
@@ -99,7 +100,12 @@ export function OnboardingStep1({
             Langkah 1/2
           </span>
 
-          <span className="text-xs font-medium text-status-mint-text">Diproses lokal</span>
+          <div className="flex items-center gap-2.5">
+            <span className="hidden sm:inline text-xs font-medium text-status-mint-text">
+              Diproses lokal
+            </span>
+            <ThemeToggle variant="pill" />
+          </div>
         </header>
 
         {/* Main 2-Col Form */}

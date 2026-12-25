@@ -11,29 +11,29 @@
   --font-mono: var(--font-plus-jakarta), ui-sans-serif, system-ui, sans-serif;
   --font-heading: var(--font-plus-jakarta), ui-sans-serif, system-ui, sans-serif;
 
-  /* Soft-Fintech Design Tokens */
-  --color-bg-outer: #E8ECF2;
-  --color-bg-canvas: #F7F9FC;
-  --color-bg-surface: #FFFFFF;
-  --color-bg-subtle: #F1F5F9;
-  --color-bg-sidebar-active: #E6F7FD;
-  --color-bg-hero-end: #CEF0FC;
-  --color-accent-primary: #1FB6E8;
-  --color-accent-primary-hover: #0EA5D9;
-  --color-accent-primary-text: #0369A1;
-  --color-border-subtle: #E6ECF2;
-  --color-border-strong: #CBD5E1;
-  --color-text-primary: #0F172A;
-  --color-text-secondary: #475569;
-  --color-text-muted: #526075;
-  --color-status-mint-bg: #E1FAEE;
-  --color-status-mint-text: #15803D;
-  --color-status-sky-bg: #E0F2FE;
-  --color-status-sky-text: #0369A1;
-  --color-status-pink-bg: #FCE8F3;
-  --color-status-pink-text: #BE185D;
-  --color-status-amber-bg: #FEF3C7;
-  --color-status-amber-text: #B45309;
+  /* Soft-Fintech Design Tokens (Theme-Aware) */
+  --color-bg-outer: var(--km-bg-outer);
+  --color-bg-canvas: var(--km-bg-canvas);
+  --color-bg-surface: var(--km-bg-surface);
+  --color-bg-subtle: var(--km-bg-subtle);
+  --color-bg-sidebar-active: var(--km-bg-sidebar-active);
+  --color-bg-hero-end: var(--km-bg-hero-end);
+  --color-accent-primary: var(--km-accent-primary);
+  --color-accent-primary-hover: var(--km-accent-primary-hover);
+  --color-accent-primary-text: var(--km-accent-primary-text);
+  --color-border-subtle: var(--km-border-subtle);
+  --color-border-strong: var(--km-border-strong);
+  --color-text-primary: var(--km-text-primary);
+  --color-text-secondary: var(--km-text-secondary);
+  --color-text-muted: var(--km-text-muted);
+  --color-status-mint-bg: var(--km-status-mint-bg);
+  --color-status-mint-text: var(--km-status-mint-text);
+  --color-status-sky-bg: var(--km-status-sky-bg);
+  --color-status-sky-text: var(--km-status-sky-text);
+  --color-status-pink-bg: var(--km-status-pink-bg);
+  --color-status-pink-text: var(--km-status-pink-text);
+  --color-status-amber-bg: var(--km-status-amber-bg);
+  --color-status-amber-text: var(--km-status-amber-text);
 
   /* shadcn theme tokens */
   --color-sidebar-ring: var(--sidebar-ring);
@@ -75,6 +75,30 @@
 }
 
 :root {
+  /* Light Soft-Fintech Palette */
+  --km-bg-outer: #E8ECF2;
+  --km-bg-canvas: #F7F9FC;
+  --km-bg-surface: #FFFFFF;
+  --km-bg-subtle: #F1F5F9;
+  --km-bg-sidebar-active: #E6F7FD;
+  --km-bg-hero-end: #CEF0FC;
+  --km-accent-primary: #1FB6E8;
+  --km-accent-primary-hover: #0EA5D9;
+  --km-accent-primary-text: #0369A1;
+  --km-border-subtle: #E6ECF2;
+  --km-border-strong: #CBD5E1;
+  --km-text-primary: #0F172A;
+  --km-text-secondary: #475569;
+  --km-text-muted: #526075;
+  --km-status-mint-bg: #E1FAEE;
+  --km-status-mint-text: #15803D;
+  --km-status-sky-bg: #E0F2FE;
+  --km-status-sky-text: #0369A1;
+  --km-status-pink-bg: #FCE8F3;
+  --km-status-pink-text: #BE185D;
+  --km-status-amber-bg: #FEF3C7;
+  --km-status-amber-text: #B45309;
+
   --background: #E8ECF2;
   --foreground: #0F172A;
   --card: #FFFFFF;
@@ -109,6 +133,59 @@
   --sidebar-ring: #0369A1;
 }
 
+.dark {
+  /* Deep Ocean-Cyan Dark Fintech Palette (inspired by Payr dark UI) */
+  --km-bg-outer: #060A11;
+  --km-bg-canvas: #0B111C;
+  --km-bg-surface: #111927;
+  --km-bg-subtle: #162133;
+  --km-bg-sidebar-active: rgba(45, 203, 247, 0.16);
+  --km-bg-hero-end: #165978;
+  --km-accent-primary: #0EA5D9;
+  --km-accent-primary-hover: #22C3F0;
+  --km-accent-primary-text: #4BD4FF;
+  --km-border-subtle: #1E2B3E;
+  --km-border-strong: #2C3E57;
+  --km-text-primary: #F1F5F9;
+  --km-text-secondary: #94A3B8;
+  --km-text-muted: #7C8FA6;
+  --km-status-mint-bg: rgba(16, 185, 129, 0.16);
+  --km-status-mint-text: #34D399;
+  --km-status-sky-bg: rgba(56, 189, 248, 0.16);
+  --km-status-sky-text: #38BDF8;
+  --km-status-pink-bg: rgba(244, 63, 94, 0.16);
+  --km-status-pink-text: #FB7185;
+  --km-status-amber-bg: rgba(245, 158, 11, 0.16);
+  --km-status-amber-text: #FBBF24;
+
+  --background: #060A11;
+  --foreground: #F1F5F9;
+  --card: #111927;
+  --card-foreground: #F1F5F9;
+  --popover: #111927;
+  --popover-foreground: #F1F5F9;
+  --primary: #0EA5D9;
+  --primary-foreground: #FFFFFF;
+  --secondary: #162133;
+  --secondary-foreground: #F1F5F9;
+  --muted: #162133;
+  --muted-foreground: #7C8FA6;
+  --accent: rgba(45, 203, 247, 0.16);
+  --accent-foreground: #4BD4FF;
+  --destructive: #FB7185;
+  --border: #1E2B3E;
+  --input: #2C3E57;
+  --ring: #38BDF8;
+  --sidebar: #0C2538;
+  --sidebar-foreground: #F1F5F9;
+  --sidebar-primary: #0EA5D9;
+  --sidebar-primary-foreground: #FFFFFF;
+  --sidebar-accent: rgba(45, 203, 247, 0.16);
+  --sidebar-accent-foreground: #4BD4FF;
+  --sidebar-border: #1E2B3E;
+  --sidebar-ring: #38BDF8;
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
@@ -139,16 +216,66 @@
   font-variant-numeric: tabular-nums;
 }
 
+.sidebar-surface {
+  background: var(--km-bg-surface);
+}
+
+.dark .sidebar-surface {
+  background: linear-gradient(170deg, #0E425D 0%, #0C2A40 38%, #0B1626 100%);
+}
+
 .hero-cyan-wash {
   background: radial-gradient(circle at 88% 36%, #CEF0FC 0%, #EAF8FE 42%, #FFFFFF 76%);
+}
+
+.dark .hero-cyan-wash {
+  background:
+    radial-gradient(circle at 86% 42%, rgba(45, 206, 245, 0.42) 0%, rgba(16, 94, 130, 0.52) 42%, rgba(14, 27, 43, 0.96) 80%),
+    #0E1B2B;
 }
 
 .hero-mint-wash {
   background: radial-gradient(circle at 88% 36%, #D1FAE5 0%, #ECFDF5 44%, #FFFFFF 76%);
 }
 
+.dark .hero-mint-wash {
+  background:
+    radial-gradient(circle at 86% 42%, rgba(52, 211, 153, 0.34) 0%, rgba(16, 102, 74, 0.46) 44%, rgba(13, 31, 34, 0.96) 80%),
+    #0D1F22;
+}
+
 .promo-cyan-wash {
   background: linear-gradient(135deg, #FFFFFF 0%, #EAF8FE 55%, #CEF0FC 100%);
+}
+
+.dark .promo-cyan-wash {
+  background: linear-gradient(135deg, #0E2336 0%, #104968 58%, #1C8EB5 100%);
+}
+
+/* Map utility bg-white / border-white cleanly onto dark surfaces when .dark is active */
+.dark .bg-white {
+  background-color: var(--km-bg-surface);
+}
+
+.dark .bg-white\/95 {
+  background-color: rgba(17, 25, 39, 0.94);
+}
+
+.dark .border-white {
+  border-color: var(--km-border-subtle);
+}
+
+.dark ::selection {
+  background-color: rgba(45, 203, 247, 0.28);
+  color: #F1F5F9;
+}
+
+.dark button:focus-visible,
+.dark input:focus-visible,
+.dark select:focus-visible,
+.dark textarea:focus-visible {
+  outline: 2px solid #38BDF8;
+  outline-offset: 2px;
 }
 
 @keyframes fadeSlideIn {
