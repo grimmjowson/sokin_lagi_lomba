@@ -26,6 +26,7 @@ export function OnboardingStep2({
   onFinish,
 }: OnboardingStep2Props) {
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [auditPeriod, setAuditPeriod] = useState("Desember 2026");
   const [uploadStatus, setUploadStatus] = useState<string | null>(null);
   const [showAddForm, setShowAddForm] = useState(false);
   const [newSku, setNewSku] = useState({
@@ -130,7 +131,7 @@ export function OnboardingStep2({
     const ordersVal = Number(newSku.monthlyOrders);
     const escrowVal = Number(newSku.escrowDiscrepancy) || 0;
     if (!trimmedName || !Number.isFinite(priceVal) || priceVal <= 0 || !Number.isFinite(ordersVal) || ordersVal <= 0) {
-      toast.error("Lengkapi Nama Produk, Harga Jual, dan Rata-Rata Terjual / Bulan.");
+      toast.error("Lengkapi Nama Produk, Harga Jual, dan Total Terjual Bulan Ini.");
       return;
     }
     const autoCode = `PRD-${String(skus.length + 1).padStart(2, "0")}`;
@@ -237,14 +238,31 @@ export function OnboardingStep2({
 
         {/* Main Content */}
         <main className="flex-1 p-6 sm:p-8 max-w-[1120px] w-full mx-auto space-y-5">
-          <div>
-            <h1 className="text-[22px] font-bold text-text-primary">
-              Masukkan Data Produk Toko Anda
-            </h1>
-            <p className="text-sm text-text-secondary mt-0.5">
-              Unggah file CSV dari Shopee / TikTok Shop, atau masukkan produk satu per satu secara
-              manual.
-            </p>
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h1 className="text-[22px] font-bold text-text-primary">
+                Masukkan Data Produk Toko Anda
+              </h1>
+              <p className="text-sm text-text-secondary mt-0.5">
+                Unggah file CSV laporan penjualan bulan{" "}
+                <strong className="text-text-primary">{auditPeriod}</strong>, atau masukkan rekap
+                produk bulan ini secara manual.
+              </p>
+            </div>
+            <label className="flex items-center gap-2 text-xs font-semibold text-text-secondary bg-white border border-border-subtle rounded-full px-3.5 py-1.5 shrink-0">
+              <span>Periode Audit:</span>
+              <select
+                aria-label="Pilih periode bulan audit"
+                value={auditPeriod}
+                onChange={(e) => setAuditPeriod(e.target.value)}
+                className="bg-transparent font-bold text-accent-primary-text focus:outline-none cursor-pointer"
+              >
+                <option value="Desember 2026">Desember 2026</option>
+                <option value="November 2026">November 2026</option>
+                <option value="Oktober 2026">Oktober 2026</option>
+                <option value="Januari 2027">Januari 2027</option>
+              </select>
+            </label>
           </div>
 
           {/* Dropzone */}
@@ -394,7 +412,7 @@ export function OnboardingStep2({
                   </span>
                 </label>
                 <label className="block space-y-1 text-[11px] font-semibold text-text-secondary">
-                  <span>Rata-Rata Terjual / Bulan *</span>
+                  <span>Total Terjual Bulan Ini *</span>
                   <input
                     type="number"
                     min={1}
@@ -405,11 +423,11 @@ export function OnboardingStep2({
                     className="w-full h-9 px-3 rounded-[10px] border border-border-strong text-xs font-normal text-text-primary tabular-nums focus:border-accent-primary focus:outline-none"
                   />
                   <span className="block text-[10.5px] font-normal text-text-muted">
-                    Jumlah pesanan produk ini dalam 1 bulan
+                    Jumlah pesanan produk ini pada {auditPeriod}
                   </span>
                 </label>
                 <label className="block space-y-1 text-[11px] font-semibold text-text-secondary">
-                  <span>Uang Pencairan Kurang (Opsional)</span>
+                  <span>Selisih Escrow (Opsional)</span>
                   <input
                     type="number"
                     min={0}
@@ -454,7 +472,7 @@ export function OnboardingStep2({
                   Daftar {skus.length} Produk Siap Diaudit
                 </h2>
                 <span className="text-xs text-status-amber-text font-semibold bg-status-amber-bg px-2.5 py-0.5 rounded-full tabular-nums">
-                  Total Uang Pencairan Kurang: {formatRupiah(totalEscrow)}
+                  Total Selisih Escrow: {formatRupiah(totalEscrow)}
                 </span>
               </div>
               <button
