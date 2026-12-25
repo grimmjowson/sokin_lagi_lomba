@@ -168,7 +168,7 @@ export function EntryGate({ onEnterDemo, onStartOnboarding }: EntryGateProps) {
                 <div className="w-7 h-7 rounded-[9px] bg-accent-primary text-white flex items-center justify-center shrink-0">
                   <ShieldCheck className="w-4 h-4" />
                 </div>
-                <span className="font-bold text-base tracking-tight text-text-primary">
+                <span className="font-display font-semibold text-[17px] tracking-[-0.03em] text-text-primary">
                   Netto<span className="text-accent-primary">.</span>
                 </span>
               </a>
@@ -216,7 +216,7 @@ export function EntryGate({ onEnterDemo, onStartOnboarding }: EntryGateProps) {
               <span>100% Lokal di Browser • Tanpa Login • Khusus Seller Shopee &amp; TikTok Shop</span>
             </div>
 
-            <h1 className="text-3xl sm:text-5xl lg:text-[54px] font-extrabold tracking-tight text-white leading-[1.09]">
+            <h1 className="font-display text-4xl sm:text-5xl lg:text-[60px] font-semibold tracking-[-0.035em] text-white leading-[1.04]">
               Cek Laba Bersih Asli Toko Anda, Tanpa Ribet.
             </h1>
 
@@ -318,7 +318,7 @@ export function EntryGate({ onEnterDemo, onStartOnboarding }: EntryGateProps) {
                         <div className="text-[11px] font-medium text-[#94A3B8]">
                           Laba Bersih Bulanan (Sekarang → Estimasi Baru)
                         </div>
-                        <div className="text-2xl sm:text-3xl font-extrabold text-white mt-1 tabular-nums">
+                        <div className="font-display text-2xl sm:text-3xl font-semibold tracking-[-0.03em] text-white mt-1 tabular-nums">
                           {formatCompactJuta(summary.baselineMonthlyProfit)}{" "}
                           <span className="text-[#7C8FA6] font-normal">→</span>{" "}
                           <span className="text-[#4BD4FF]">
@@ -383,7 +383,10 @@ export function EntryGate({ onEnterDemo, onStartOnboarding }: EntryGateProps) {
            ================================================================ */}
         <section id="fitur" className="px-5 sm:px-8 lg:px-14 py-14 sm:py-16">
           <div className="text-center max-w-[660px] mx-auto space-y-3">
-            <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-text-primary">
+            <div className="text-[11px] font-bold uppercase tracking-[0.14em] text-accent-primary-text">
+              UNTUK SELLER SHOPEE • UNTUK SELLER TIKTOK SHOP
+            </div>
+            <h2 className="font-display text-3xl sm:text-[38px] font-semibold tracking-[-0.03em] text-text-primary leading-[1.1]">
               Lebih dari sekadar kalkulator margin
             </h2>
             <p className="text-sm text-text-secondary">
@@ -564,7 +567,7 @@ export function EntryGate({ onEnterDemo, onStartOnboarding }: EntryGateProps) {
           className="px-5 sm:px-8 lg:px-14 py-14 sm:py-16 border-t border-border-subtle"
         >
           <div className="text-center max-w-[640px] mx-auto space-y-3 mb-12">
-            <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-text-primary">
+            <h2 className="font-display text-3xl sm:text-[38px] font-semibold tracking-[-0.03em] text-text-primary leading-[1.1]">
               6 cara Netto membantu seller UMKM tetap untung
             </h2>
             <p className="text-sm text-text-secondary">
@@ -625,7 +628,7 @@ export function EntryGate({ onEnterDemo, onStartOnboarding }: EntryGateProps) {
               <Sparkles className="w-3.5 h-3.5" />
               <span>Wajib Persetujuan Pemilik • 100% Lokal</span>
             </span>
-            <h2 className="text-2xl sm:text-4xl font-extrabold tracking-tight text-white leading-tight">
+            <h2 className="font-display text-3xl sm:text-[42px] font-semibold tracking-[-0.035em] text-white leading-[1.06]">
               Berhenti nebak untung-rugi. Cek kondisi toko Anda sekarang.
             </h2>
             <p className="text-sm text-[#94A3B8]">

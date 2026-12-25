@@ -7,9 +7,9 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-plus-jakarta), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-plus-jakarta), ui-sans-serif, system-ui, sans-serif;
-  --font-heading: var(--font-plus-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Cabinet Grotesk", var(--font-plus-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Cabinet Grotesk", var(--font-plus-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-heading: "Clash Grotesk", var(--font-plus-jakarta), ui-sans-serif, system-ui, sans-serif;
 
   /* Soft-Fintech Design Tokens (Theme-Aware) */
   --color-bg-outer: var(--km-bg-outer);
@@ -192,6 +192,13 @@
   }
   body {
     @apply bg-bg-outer text-text-primary font-sans;
+  }
+  h1,
+  h2,
+  h3,
+  .font-display {
+    font-family: var(--font-heading);
+    letter-spacing: -0.025em;
   }
   ::selection {
     background-color: #E0F2FE;
