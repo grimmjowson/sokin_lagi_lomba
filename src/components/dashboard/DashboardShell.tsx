@@ -6,23 +6,32 @@ import {
   AlertCircle,
   AlertTriangle,
   ArrowRight,
+  ArrowUpDown,
   Award,
   Bell,
   Check,
   CheckCircle2,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   Copy,
   Download,
   FileClock,
   Landmark,
   LayoutGrid,
+  List,
   Loader2,
   Lock,
   LogOut,
   Menu,
+  MoreHorizontal,
+  MoreVertical,
   Package,
   Pause,
   Play,
+  Plus,
   RotateCcw,
+  Search,
   ShieldCheck,
   X,
 } from "lucide-react";
@@ -119,6 +128,12 @@ export function DashboardShell() {
 
   const [activeNav, setActiveNav] = useState<NavTab>("overview");
   const [tableFilter, setTableFilter] = useState<"all" | "risk" | "escrow">("all");
+  const [overviewFilter, setOverviewFilter] = useState<
+    "all" | "RUGI" | "KRITIS" | "SEHAT" | "escrow"
+  >("all");
+  const [overviewSearch, setOverviewSearch] = useState("");
+  const [overviewSortDir, setOverviewSortDir] = useState<"asc" | "desc">("asc");
+  const [selectedOverviewSkus, setSelectedOverviewSkus] = useState<string[]>(["ACC-JPT-01"]);
   const [show429, setShow429] = useState(false);
   const [copiedSapa, setCopiedSapa] = useState(false);
   const [visibleTraceCount, setVisibleTraceCount] = useState(5);
@@ -1476,85 +1491,392 @@ export function DashboardShell() {
                 />
               </section>
 
-              {/* Focused Priority Products Summary (Progressive Disclosure) */}
-              <section className="bg-white rounded-[14px] border border-border-subtle p-5 space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div>
-                    <h2 className="text-base font-bold text-text-primary">
-                      {isExecuted
-                        ? `Semua ${summary.displayedSkus.length} Produk Sudah Sehat`
-                        : problemSkus.length > 0
-                          ? `${problemSkus.length} dari ${summary.displayedSkus.length} Produk Perlu Perhatian Segera`
-                          : `Semua ${summary.displayedSkus.length} Produk Dalam Kondisi Sehat`}
-                    </h2>
-                    <p className="text-xs text-text-muted mt-0.5">
-                      {isExecuted
-                        ? "Bundel perbaikan & klaim escrow telah diterapkan. Buka tab Rincian SKU untuk detail tabel lengkap."
-                        : "Fokus dulu pada produk yang merugi atau bermargin tipis agar laba langsung naik."}
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setActiveNav("sku")}
-                    className="h-9 px-4 rounded-full bg-white hover:bg-bg-subtle border border-border-strong text-xs font-semibold text-text-primary inline-flex items-center gap-1.5 cursor-pointer transition-colors"
-                  >
-                    <span>Lihat Semua {summary.displayedSkus.length} Produk &amp; Tabel</span>
-                    <ArrowRight className="w-3.5 h-3.5 text-accent-primary" />
-                  </button>
-                </div>
+              {/* Finora-Style Bottom Product Audit Table */}
+              {(() => {
+                const allDisplayed = summary.displayedSkus;
+                const countRugi = allDisplayed.filter((s) => s.status === "RUGI").length;
+                const countTipis = allDisplayed.filter((s) => s.status === "KRITIS").length;
+                const countSehat = allDisplayed.filter((s) => s.status === "SEHAT").length;
+                const countEscrow = allDisplayed.filter((s) => s.escrowDiscrepancy > 0).length;
 
-                {!isExecuted && problemSkus.length > 0 && (
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    {problemSkus.map((sku) => {
-                      const isRugi = sku.status === "RUGI";
-                      return (
-                        <div
-                          key={sku.sku}
-                          onClick={traceReadyForHitl ? openHitlModal : handleRunAudit}
-                          className="rounded-[16px] border border-border-subtle bg-white overflow-hidden hover:border-border-strong hover:shadow-xs transition-all cursor-pointer"
+                const q = overviewSearch.trim().toLowerCase();
+                const overviewRows = allDisplayed
+                  .filter((s) => {
+                    if (overviewFilter === "RUGI") return s.status === "RUGI";
+                    if (overviewFilter === "KRITIS") return s.status === "KRITIS";
+                    if (overviewFilter === "SEHAT") return s.status === "SEHAT";
+                    if (overviewFilter === "escrow") return s.escrowDiscrepancy > 0;
+                    return true;
+                  })
+                  .filter((s) => {
+                    if (!q) return true;
+                    return (
+                      s.sku.toLowerCase().includes(q) ||
+                      s.name.toLowerCase().includes(q) ||
+                      s.channel.toLowerCase().includes(q)
+                    );
+                  })
+                  .slice()
+                  .sort((a, b) => {
+                    const profA = isExecuted ? a.monthlyProfitProjected : a.monthlyProfitBaseline;
+                    const profB = isExecuted ? b.monthlyProfitProjected : b.monthlyProfitBaseline;
+                    return overviewSortDir === "asc" ? profA - profB : profB - profA;
+                  });
+
+                const allVisibleSelected =
+                  overviewRows.length > 0 &&
+                  overviewRows.every((r) => selectedOverviewSkus.includes(r.sku));
+
+                const toggleSelectAllOverview = () => {
+                  if (allVisibleSelected) {
+                    setSelectedOverviewSkus([]);
+                  } else {
+                    setSelectedOverviewSkus(overviewRows.map((r) => r.sku));
+                  }
+                };
+
+                const toggleSelectRow = (skuCode: string) => {
+                  setSelectedOverviewSkus((prev) =>
+                    prev.includes(skuCode)
+                      ? prev.filter((id) => id !== skuCode)
+                      : [...prev, skuCode]
+                  );
+                };
+
+                const filterTabs: Array<{
+                  key: "all" | "RUGI" | "KRITIS" | "SEHAT" | "escrow";
+                  label: string;
+                  count: number;
+                }> = [
+                  { key: "all", label: "Semua", count: allDisplayed.length },
+                  { key: "RUGI", label: "Rugi", count: countRugi },
+                  { key: "KRITIS", label: "Margin Tipis", count: countTipis },
+                  { key: "SEHAT", label: "Sehat", count: countSehat },
+                  { key: "escrow", label: "Ada Escrow", count: countEscrow },
+                ];
+
+                return (
+                  <section className="bg-white rounded-[14px] border border-border-subtle overflow-hidden">
+                    {/* Top Header Row */}
+                    <div className="px-5 pt-4 pb-3 flex flex-wrap items-center justify-between gap-3">
+                      <div className="flex items-center gap-2.5">
+                        <span className="w-7 h-7 rounded-[7px] bg-bg-subtle border border-border-subtle text-text-secondary flex items-center justify-center shrink-0">
+                          <List className="w-3.5 h-3.5" />
+                        </span>
+                        <h2 className="text-[15px] font-semibold text-text-primary tracking-[-0.02em]">
+                          Daftar Produk &amp; Laba
+                        </h2>
+                      </div>
+
+                      <div className="flex items-center gap-2 w-full sm:w-auto">
+                        <div className="relative flex-1 sm:w-56">
+                          <Search className="w-3.5 h-3.5 text-text-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                          <input
+                            type="text"
+                            value={overviewSearch}
+                            onChange={(e) => setOverviewSearch(e.target.value)}
+                            placeholder="Cari produk atau SKU..."
+                            aria-label="Cari produk atau SKU"
+                            className="w-full h-9 rounded-[9px] border border-border-subtle bg-white pl-8 pr-7 text-xs text-text-primary placeholder:text-text-muted focus:border-accent-primary focus:outline-none transition-colors"
+                          />
+                          {overviewSearch && (
+                            <button
+                              type="button"
+                              onClick={() => setOverviewSearch("")}
+                              aria-label="Hapus pencarian"
+                              className="absolute right-2 top-1/2 -translate-y-1/2 text-text-muted hover:text-text-primary cursor-pointer"
+                            >
+                              <X className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setScreen("onboarding-2")}
+                          className="h-9 px-3.5 rounded-[9px] bg-accent-primary hover:bg-accent-primary-hover text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer shrink-0"
                         >
-                          <div
-                            className={`px-4 py-2 flex items-center justify-between gap-2 text-xs font-semibold ${
-                              isRugi
-                                ? "bg-status-pink-bg text-status-pink-text"
-                                : "bg-status-amber-bg text-status-amber-text"
+                          <span>Tambah Produk</span>
+                          <Plus className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setActiveNav("sku")}
+                          title="Buka tab Produk lengkap"
+                          aria-label="Buka tab Produk lengkap"
+                          className="w-9 h-9 rounded-[9px] border border-border-subtle bg-white hover:bg-bg-subtle text-text-secondary flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                        >
+                          <MoreVertical className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Filter Pill Tabs Row (Finora Signature) */}
+                    <div className="px-5 pb-3.5 flex items-center gap-2 overflow-x-auto">
+                      {filterTabs.map((tab) => {
+                        const active = overviewFilter === tab.key;
+                        return (
+                          <button
+                            key={tab.key}
+                            type="button"
+                            onClick={() => setOverviewFilter(tab.key)}
+                            className={`h-8 px-3 rounded-full text-xs inline-flex items-center gap-2 whitespace-nowrap transition-colors cursor-pointer ${
+                              active
+                                ? "bg-[#111814] text-[#FFFFFF] dark:bg-[#F4F5F2] dark:text-[#111814] font-semibold"
+                                : "bg-bg-subtle/75 hover:bg-bg-subtle text-text-secondary font-medium"
                             }`}
                           >
-                            <span className="font-data truncate">
-                              {sku.sku} • {sku.channel}
+                            <span>{tab.label}</span>
+                            <span
+                              className={`font-data text-[10.5px] px-1.5 py-0.5 rounded-full leading-none tabular-nums ${
+                                active
+                                  ? "bg-[#15803D]/35 text-[#4ADE80] dark:bg-[#0E5338]/15 dark:text-[#0E5338]"
+                                  : "bg-white border border-border-subtle text-text-muted"
+                              }`}
+                            >
+                              {tab.count}
                             </span>
-                            <span className="shrink-0">
-                              {isRugi ? "Rugi Bersih" : "Margin Tipis"}
-                            </span>
-                          </div>
-                          <div className="p-4 space-y-1.5">
-                            <div className="flex items-baseline justify-between gap-2">
-                              <div className="font-bold text-sm text-text-primary truncate">
-                                {sku.name}
-                              </div>
-                              <div
-                                className={`font-bold text-sm tabular-nums shrink-0 ${
-                                  isRugi ? "text-status-pink-text" : "text-status-amber-text"
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    {/* Finora Clean Data Table */}
+                    <div className="overflow-x-auto">
+                      <table className="w-full min-w-[760px] text-left text-xs tabular-nums">
+                        <thead>
+                          <tr className="bg-bg-canvas/75 border-y border-border-subtle text-[11.5px] font-medium text-text-muted">
+                            <th className="pl-5 pr-2 py-2.5 w-10">
+                              <button
+                                type="button"
+                                onClick={toggleSelectAllOverview}
+                                aria-label="Pilih semua produk"
+                                className={`w-4 h-4 rounded-[4px] border flex items-center justify-center transition-colors cursor-pointer ${
+                                  allVisibleSelected
+                                    ? "bg-accent-primary border-accent-primary text-white"
+                                    : "bg-white border-border-strong hover:border-accent-primary"
                                 }`}
                               >
-                                {formatRupiah(sku.monthlyProfitBaseline)}/bln
-                              </div>
-                            </div>
-                            <p className="text-xs text-text-secondary leading-relaxed">
-                              {isRugi
-                                ? `Total potongan & retur (${sku.effectiveTakeRatePct.toFixed(1).replace(".", ",")}%) memakan margin harga jual ${formatRupiah(sku.price)}.`
-                                : `Total potongan cukup tinggi (${sku.effectiveTakeRatePct.toFixed(1).replace(".", ",")}%) sehingga sisa laba per paket tipis.`}
-                            </p>
-                            <div className="text-[11px] font-semibold text-accent-primary-text pt-0.5">
-                              Saran: {sku.auditActionLabel}
-                            </div>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </section>
+                                {allVisibleSelected && <Check className="w-3 h-3 stroke-[2.5]" />}
+                              </button>
+                            </th>
+                            <th className="px-3 py-2.5 font-medium whitespace-nowrap">
+                              <span className="inline-flex items-center gap-1">
+                                <span>Kode SKU</span>
+                                <ArrowUpDown className="w-3 h-3 opacity-50" />
+                              </span>
+                            </th>
+                            <th className="px-3 py-2.5 font-medium whitespace-nowrap">Produk</th>
+                            <th className="px-3 py-2.5 font-medium whitespace-nowrap">
+                              Marketplace
+                            </th>
+                            <th className="px-3 py-2.5 font-medium whitespace-nowrap">Potongan</th>
+                            <th className="px-3 py-2.5 font-medium whitespace-nowrap">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setOverviewSortDir((d) => (d === "asc" ? "desc" : "asc"))
+                                }
+                                className="inline-flex items-center gap-1 font-semibold text-text-primary hover:text-accent-primary-text cursor-pointer"
+                              >
+                                <span>Laba / Bln</span>
+                                <ChevronDown
+                                  className={`w-3.5 h-3.5 transition-transform ${
+                                    overviewSortDir === "desc" ? "rotate-180" : ""
+                                  }`}
+                                />
+                              </button>
+                            </th>
+                            <th className="px-3 py-2.5 font-medium whitespace-nowrap">Escrow</th>
+                            <th className="pl-3 pr-5 py-2.5 font-medium whitespace-nowrap text-right">
+                              Status
+                            </th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-border-subtle">
+                          {overviewRows.length === 0 ? (
+                            <tr>
+                              <td
+                                colSpan={8}
+                                className="px-5 py-8 text-center text-xs text-text-muted"
+                              >
+                                Tidak ada produk yang cocok dengan filter atau pencarian ini.
+                              </td>
+                            </tr>
+                          ) : (
+                            overviewRows.map((sku) => {
+                              const selected = selectedOverviewSkus.includes(sku.sku);
+                              const profitVal = isExecuted
+                                ? sku.monthlyProfitProjected
+                                : sku.monthlyProfitBaseline;
+                              const isRugi = !isExecuted && sku.status === "RUGI";
+                              const isTipis = !isExecuted && sku.status === "KRITIS";
+                              const isShopee = sku.channel === "Shopee";
+                              const isTokped = String(sku.channel).toLowerCase().includes("tokopedia");
+                              const badgeBg = isShopee
+                                ? "bg-[#EE4D2D] text-white"
+                                : isTokped
+                                  ? "bg-[#03AC0E] text-white"
+                                  : "bg-[#111814] text-white dark:bg-[#2A332E]";
+                              const badgeText = isShopee ? "S" : isTokped ? "Tp" : "T";
+
+                              return (
+                                <tr
+                                  key={sku.sku}
+                                  className={`transition-colors ${
+                                    selected
+                                      ? "bg-[#E8F7EE]/55 dark:bg-[#15803D]/14"
+                                      : "bg-white hover:bg-bg-canvas/55"
+                                  }`}
+                                >
+                                  <td className="pl-5 pr-2 py-3.5">
+                                    <button
+                                      type="button"
+                                      onClick={() => toggleSelectRow(sku.sku)}
+                                      aria-label={`Pilih ${sku.sku}`}
+                                      className={`w-4 h-4 rounded-[4px] border flex items-center justify-center transition-colors cursor-pointer ${
+                                        selected
+                                          ? "bg-accent-primary border-accent-primary text-white"
+                                          : "bg-white border-border-strong hover:border-accent-primary"
+                                      }`}
+                                    >
+                                      {selected && <Check className="w-3 h-3 stroke-[2.5]" />}
+                                    </button>
+                                  </td>
+                                  <td className="px-3 py-3.5 whitespace-nowrap">
+                                    <span className="font-data text-xs font-medium text-text-primary">
+                                      #{sku.sku}
+                                    </span>
+                                  </td>
+                                  <td className="px-3 py-3.5">
+                                    <div className="font-medium text-text-primary truncate max-w-[210px]">
+                                      {sku.name}
+                                    </div>
+                                    <div className="text-[11px] text-text-muted">
+                                      {formatRupiah(sku.price)} · {sku.monthlyOrders} terjual/bln
+                                    </div>
+                                  </td>
+                                  <td className="px-3 py-3.5 whitespace-nowrap">
+                                    <span className="inline-flex items-center gap-2 text-text-primary font-medium">
+                                      <span
+                                        className={`w-6 h-6 rounded-[6px] text-[10px] font-bold flex items-center justify-center shrink-0 ${badgeBg}`}
+                                      >
+                                        {badgeText}
+                                      </span>
+                                      <span>{sku.channel}</span>
+                                    </span>
+                                  </td>
+                                  <td className="px-3 py-3.5 whitespace-nowrap text-text-secondary">
+                                    {sku.effectiveTakeRatePct.toFixed(1).replace(".", ",")}%
+                                  </td>
+                                  <td
+                                    className={`px-3 py-3.5 whitespace-nowrap font-semibold ${
+                                      isRugi
+                                        ? "text-status-pink-text"
+                                        : isTipis
+                                          ? "text-text-primary"
+                                          : "text-status-mint-text"
+                                    }`}
+                                  >
+                                    {profitVal >= 0 ? "+" : ""}
+                                    {formatRupiah(profitVal)}
+                                  </td>
+                                  <td className="px-3 py-3.5 whitespace-nowrap text-text-secondary">
+                                    {sku.escrowDiscrepancy > 0 && !isExecuted
+                                      ? formatRupiah(sku.escrowDiscrepancy)
+                                      : "—"}
+                                  </td>
+                                  <td className="pl-3 pr-5 py-3.5 whitespace-nowrap text-right">
+                                    <div className="inline-flex items-center justify-end gap-2">
+                                      <span
+                                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold ${
+                                          isRugi
+                                            ? "bg-status-pink-bg text-status-pink-text"
+                                            : isTipis
+                                              ? "bg-status-amber-bg text-status-amber-text"
+                                              : "bg-status-mint-bg text-status-mint-text"
+                                        }`}
+                                      >
+                                        <span
+                                          className={`w-1.5 h-1.5 rounded-full ${
+                                            isRugi
+                                              ? "bg-status-pink-text"
+                                              : isTipis
+                                                ? "bg-status-amber-text"
+                                                : "bg-status-mint-text"
+                                          }`}
+                                        />
+                                        <span>
+                                          {isRugi
+                                            ? "Rugi"
+                                            : isTipis
+                                              ? "Margin Tipis"
+                                              : "Sehat"}
+                                        </span>
+                                      </span>
+                                      <button
+                                        type="button"
+                                        onClick={
+                                          traceReadyForHitl ? openHitlModal : handleRunAudit
+                                        }
+                                        title={sku.auditActionLabel}
+                                        aria-label={`Tindak lanjuti ${sku.name}`}
+                                        className="w-7 h-7 rounded-[7px] hover:bg-bg-subtle text-text-muted hover:text-text-primary inline-flex items-center justify-center transition-colors cursor-pointer"
+                                      >
+                                        <MoreHorizontal className="w-4 h-4" />
+                                      </button>
+                                    </div>
+                                  </td>
+                                </tr>
+                              );
+                            })
+                          )}
+                        </tbody>
+                      </table>
+                    </div>
+
+                    {/* Finora Footer Pagination Strip */}
+                    <div className="px-5 py-3 border-t border-border-subtle flex flex-wrap items-center justify-between gap-3 text-xs text-text-muted">
+                      <span className="tabular-nums">
+                        Menampilkan{" "}
+                        <strong className="font-medium text-text-primary">
+                          {overviewRows.length > 0 ? `1–${overviewRows.length}` : "0"}
+                        </strong>{" "}
+                        dari {allDisplayed.length} produk
+                      </span>
+
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setActiveNav("sku")}
+                          className="text-xs font-medium text-accent-primary-text hover:underline inline-flex items-center gap-1 mr-2 cursor-pointer"
+                        >
+                          <span>Rincian Lengkap</span>
+                          <ArrowRight className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          disabled
+                          aria-label="Halaman sebelumnya"
+                          className="w-7 h-7 rounded-[7px] border border-border-subtle bg-white text-text-muted opacity-50 flex items-center justify-center"
+                        >
+                          <ChevronLeft className="w-3.5 h-3.5" />
+                        </button>
+                        <span className="w-7 h-7 rounded-[7px] bg-[#111814] text-[#FFFFFF] dark:bg-[#F4F5F2] dark:text-[#111814] text-xs font-semibold flex items-center justify-center tabular-nums">
+                          1
+                        </span>
+                        <button
+                          type="button"
+                          disabled
+                          aria-label="Halaman berikutnya"
+                          className="w-7 h-7 rounded-[7px] border border-border-subtle bg-white text-text-muted opacity-50 flex items-center justify-center"
+                        >
+                          <ChevronRight className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  </section>
+                );
+              })()}
 
               {resumeFinalText && (
                 <section className="bg-white rounded-[14px] border border-border-subtle p-5 space-y-2.5 anim-card-in">
