@@ -11,7 +11,7 @@ const plusJakartaSans = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
-  title: "KawalMargin AI — Audit Margin, Escrow & Kepatuhan Pajak UMKM 2026",
+  title: "Netto — Audit Margin, Escrow & Kepatuhan Pajak UMKM 2026",
   description:
     "Platform audit margin SKU, rekonsiliasi escrow marketplace, dan kepatuhan pajak UMKM (PMK 37/2025 & SAPA UMKM) berbasis Agen AI + Human-in-the-Loop.",
 };

@@ -83,7 +83,7 @@ export function OnboardingStep1({
         {/* Top Bar Stepper */}
         <header className="h-16 bg-white px-6 sm:px-8 border-b border-border-subtle flex items-center justify-between gap-4">
           <span className="font-bold text-lg text-text-primary">
-            KawalMargin<span className="text-accent-primary">.</span>
+            Netto<span className="text-accent-primary">.</span>
           </span>
 
           <nav aria-label="Progres setup toko" className="hidden md:flex items-center gap-3 text-xs">

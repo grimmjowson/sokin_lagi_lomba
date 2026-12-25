@@ -596,7 +596,7 @@ export function DashboardShell() {
                   <ShieldCheck className="w-4 h-4" />
                 </div>
                 <span className="font-bold text-[17px] tracking-tight text-text-primary">
-                  KawalMargin<span className="text-accent-primary">.</span>
+                  Netto<span className="text-accent-primary">.</span>
                 </span>
               </div>
               <div className="flex items-center gap-1.5">
@@ -767,7 +767,7 @@ export function DashboardShell() {
                   <ShieldCheck className="w-3.5 h-3.5" />
                 </div>
                 <span className="font-bold text-[15px] tracking-tight text-text-primary truncate">
-                  KawalMargin<span className="text-accent-primary">.</span>
+                  Netto<span className="text-accent-primary">.</span>
                 </span>
               </div>
 
@@ -1901,7 +1901,7 @@ export function DashboardShell() {
                     <ShieldCheck className="w-4 h-4" />
                   </div>
                   <span className="font-bold text-[16px] tracking-tight text-text-primary">
-                    KawalMargin<span className="text-accent-primary">.</span>
+                    Netto<span className="text-accent-primary">.</span>
                   </span>
                 </div>
                 <button

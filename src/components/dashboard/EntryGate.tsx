@@ -23,7 +23,7 @@ export function EntryGate({ onEnterDemo, onStartOnboarding }: EntryGateProps) {
               <ShieldCheck className="w-4 h-4" />
             </div>
             <span className="font-bold text-lg tracking-tight text-text-primary">
-              KawalMargin<span className="text-accent-primary">.</span>
+              Netto<span className="text-accent-primary">.</span>
             </span>
           </div>
           <div className="flex items-center gap-2.5">
@@ -140,7 +140,7 @@ export function EntryGate({ onEnterDemo, onStartOnboarding }: EntryGateProps) {
         </main>
 
         <footer className="h-12 px-8 border-t border-border-subtle bg-white flex items-center justify-between text-xs text-text-muted">
-          <span>KawalMargin AI • Tech League GDGoC IPB 2026</span>
+          <span>Netto • Tech League GDGoC IPB 2026</span>
           <span>Data diproses 100% lokal di browser</span>
         </footer>
       </div>

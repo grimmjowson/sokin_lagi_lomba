@@ -207,7 +207,7 @@ export async function generatePmk37Pdf(opts: Pmk37PdfOptions): Promise<void> {
     269
   );
   doc.text(
-    "Lampiran Huruf A PMK 37/2025 • Dicetak 100% di peramban oleh KawalMargin AI (tanpa unggah Cloud Storage).",
+    "Lampiran Huruf A PMK 37/2025 • Dicetak 100% di peramban oleh Netto (tanpa unggah Cloud Storage).",
     marginX,
     274
   );
