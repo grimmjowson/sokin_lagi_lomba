@@ -362,20 +362,20 @@ export function DashboardShell() {
         ? `Klaim Escrow ${formatRupiah(preExec.totalEscrow)}`
         : "Escrow bersih";
     const summaryText = preExec.isDefaultDemo
-      ? `ACC-JPT-01 Bundle 2-Pack ${formatRupiah(pinnedParams.accBundlePrice)} (stop Growth Xtra) • FSH-BLS-02 Repricing ${formatRupiah(pinnedParams.fshReprice)} (vol -10%) • ${escrowNote} • Siapkan PDF PMK 37/2025`
-      : `Optimasi ${skus.length} SKU (${profile.storeName}) • ${escrowNote} • Proyeksi laba ${formatCompactJuta(preExec.optimalProfit)} (+${preExec.liftPctStr}%)`;
+      ? `Paket hemat 2 pcs untuk ACC-JPT-01 (${formatRupiah(pinnedParams.accBundlePrice)}), penyesuaian harga FSH-BLS-02 (${formatRupiah(pinnedParams.fshReprice)}), ${escrowNote}, dan surat bebas pajak.`
+      : `Optimasi ${skus.length} produk (${profile.storeName}), ${escrowNote}, dengan target laba ${formatCompactJuta(preExec.optimalProfit)} (+${preExec.liftPctStr}%).`;
 
     const actionId = activeAgentRun?.actionId || `KM-2026-12-00${auditLogs.length + 1}`;
     const fallbackLog: AuditTrailEntry = {
       logId: actionId,
       actionId,
       decision: "APPROVED",
-      actor: `${profile.ownerName} • Manual HITL`,
+      actor: `${profile.ownerName} (Persetujuan Manual)`,
       summary: summaryText,
       profitDeltaProjected: preExec.lift,
       beforeTotal: formatCompactJuta(preExec.baselineProfit),
       afterTotal: formatCompactJuta(preExec.optimalProfit),
-      timestampLabel: "19 Des 2026 • 22:30",
+      timestampLabel: "19 Des 2026, 22:30",
     };
 
     setSubmittingAction("approving");
@@ -431,12 +431,12 @@ export function DashboardShell() {
       logId: actionId,
       actionId,
       decision: "REJECTED",
-      actor: `${profile.ownerName} • Manual HITL`,
-      summary: "Ditolak oleh pengguna • Nol perubahan pada database SKU & Escrow",
+      actor: `${profile.ownerName} (Persetujuan Manual)`,
+      summary: "Ditolak oleh pemilik toko. Tidak ada perubahan pada data produk dan escrow.",
       profitDeltaProjected: 0,
       beforeTotal: formatCompactJuta(defaultSummary.baselineProfit),
       afterTotal: formatCompactJuta(defaultSummary.baselineProfit),
-      timestampLabel: "19 Des 2026 • 22:31",
+      timestampLabel: "19 Des 2026, 22:31",
     };
 
     setSubmittingAction("rejecting");
@@ -556,7 +556,7 @@ export function DashboardShell() {
       marginPct,
       escrowDiscrepancy: Number.isFinite(escrowVal) && escrowVal > 0 ? escrowVal : 0,
       status,
-      auditActionLabel: status === "SEHAT" ? "Margin sehat • Siap diaudit" : "Perlu optimasi harga / biaya",
+      auditActionLabel: status === "SEHAT" ? "Margin sehat, siap diaudit" : "Perlu optimasi harga atau biaya",
     };
 
     setSkus((prev) => [...prev, added]);
@@ -680,17 +680,17 @@ export function DashboardShell() {
       desc:
         apiTrace?.[1]?.summary ||
         (rugiSkus.length > 0 || kritisSkus.length > 0
-          ? `${rugiSkus.length} produk rugi, ${kritisSkus.length} margin tipis • selisih escrow ${formatRupiah(summary.totalEscrow)}`
-          : `Seluruh ${skus.length} produk sehat • selisih escrow ${formatRupiah(summary.totalEscrow)}`),
+          ? `${rugiSkus.length} produk rugi, ${kritisSkus.length} margin tipis, dan selisih escrow ${formatRupiah(summary.totalEscrow)}.`
+          : `Seluruh ${skus.length} produk sehat dengan selisih escrow ${formatRupiah(summary.totalEscrow)}.`),
     },
     {
       label: "Cek Pajak",
-      title: "3. Cek Bebas PPh 22 & Diskon SAPA",
+      title: "3. Cek Bebas Pajak 0,5% & Diskon Admin",
       desc:
         apiTrace?.[2]?.summary ||
         (isTaxExempt
-          ? `Omzet ${formatCompactJuta(summary.ytdRevenue)} ≤ Rp500 Jt (Hemat PPh ${formatRupiah(summary.pmkSaving)}) • ${summary.sapaEligible ? "Layak SAPA 50%" : "Belum layak SAPA"}`
-          : `WP ${profile.taxpayerType} (${formatCompactJuta(summary.ytdRevenue)}) kena 0,5% • ${summary.sapaEligible ? "Layak SAPA 50%" : "Belum layak SAPA"}`),
+          ? `Penjualan ${formatCompactJuta(summary.ytdRevenue)} (di bawah Rp500 Jt, bebas pajak 0,5%) dan ${summary.sapaEligible ? "memenuhi syarat diskon admin 50%." : "belum memenuhi syarat diskon admin."}`
+          : `Penjualan ${formatCompactJuta(summary.ytdRevenue)} dikenakan pajak 0,5%, ${summary.sapaEligible ? "memenuhi syarat diskon admin 50%." : "belum memenuhi syarat diskon admin."}`),
     },
     {
       label: "Simulasi",
@@ -1078,7 +1078,7 @@ export function DashboardShell() {
                   </span>
                   <span className="leading-relaxed">
                     Model utama <code className="font-data">gemini-4-hydrogen</code> sedang
-                    padat (429/503) — otomatis dialihkan ke{" "}
+                    padat (429/503). Dialihkan otomatis ke{" "}
                     <code className="font-data font-semibold">
                       {fallbackModelUsed || "gemini-3.5-flash-lite"}
                     </code>{" "}
@@ -1242,7 +1242,7 @@ export function DashboardShell() {
                       </span>
                       <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold tabular-nums bg-white/12 text-[#4ADE80]">
                         {isExecuted
-                          ? `Diterapkan • +${summary.liftPctStr}%`
+                          ? `Diterapkan (+${summary.liftPctStr}%)`
                           : `▲ +${summary.liftPctStr}%`}
                       </span>
                     </div>
@@ -1252,7 +1252,7 @@ export function DashboardShell() {
                     <div>
                       <div className="text-base font-bold text-white tabular-nums">
                         {isExecuted
-                          ? `Eksekusi selesai • Laba naik +${formatRupiah(summary.lift)}/bln`
+                          ? `Perubahan diterapkan. Laba naik +${formatRupiah(summary.lift)}/bln.`
                           : `Potensi naik +${formatCompactIdr(summary.lift)}/bln`}
                       </div>
                       <div className="text-xs text-[#A7BDB1] mt-0.5">
@@ -1319,7 +1319,7 @@ export function DashboardShell() {
                       <div className="text-sm font-bold text-text-primary mt-0.5">
                         {formatCompactJuta(summary.ytdRevenue)}{" "}
                         <span className="text-[11px] font-normal text-text-muted">
-                          {isBadan ? "• Kena pajak 0,5%" : "/ 500 Jt"}
+                          {isBadan ? "(kena pajak 0,5%)" : "/ 500 Jt"}
                         </span>
                       </div>
                       <div className="h-1.5 bg-border-subtle rounded-full mt-1.5 overflow-hidden">
@@ -2285,13 +2285,12 @@ export function DashboardShell() {
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <h2 className="text-sm font-bold text-text-primary">
-                      Tabel Lengkap {summary.displayedSkus.length} SKU — {profile.storeName} (Des
-                      2026)
+                      Daftar Lengkap {summary.displayedSkus.length} Produk ({profile.storeName})
                     </h2>
                     <p className="text-xs text-text-muted tabular-nums mt-0.5">
                       {isExecuted
-                        ? `Total pasca-eksekusi ${formatRupiah(summary.optimalProfit)}/bln • Selisih escrow diklaim`
-                        : `Total baseline ${formatRupiah(summary.baselineProfit)}/bln • Selisih escrow tertahan ${formatRupiah(summary.totalEscrow)}`}
+                        ? `Total laba setelah diterapkan ${formatRupiah(summary.optimalProfit)}/bln. Selisih escrow sudah diajukan.`
+                        : `Total laba saat ini ${formatRupiah(summary.baselineProfit)}/bln dengan selisih escrow ${formatRupiah(summary.totalEscrow)}.`}
                     </p>
                   </div>
                 </div>
@@ -2762,7 +2761,7 @@ export function DashboardShell() {
                     {profile.storeName}
                   </div>
                   <div className="text-[11px] text-text-muted truncate">
-                    {summary.isDefaultDemo ? "Demo" : "Setup"} • {shortCity}
+                    {summary.isDefaultDemo ? "Demo" : "Toko Saya"}, {shortCity}
                   </div>
                 </div>
               </div>
@@ -3405,21 +3404,13 @@ function SkuCardsSection({
               : "xl:col-span-3"
             : "";
 
-          const stripLeft = isPostEscrow
-            ? `${sku.sku} • ${sku.channel} • Escrow Rp${Math.round(
-                sku.escrowDiscrepancy / 1000
-              )}rb diaju`
-            : isEscrowHighlight
-              ? `${sku.sku} • ${sku.channel} • Escrow Rp${Math.round(
-                  sku.escrowDiscrepancy / 1000
-                )}rb`
-              : `${sku.sku} • ${sku.channel}`;
+          const stripLeft = `${sku.sku} (${sku.channel})`;
 
           const stripRight =
             isRescuedSku || isPostEscrow
               ? "Diterapkan"
               : isEscrowHighlight
-                ? "Sehat • Klaim"
+                ? `Escrow Rp${Math.round(sku.escrowDiscrepancy / 1000)}rb`
                 : sku.status === "RUGI"
                   ? "Rugi"
                   : sku.status === "KRITIS"
@@ -3457,7 +3448,8 @@ function SkuCardsSection({
                     <strong className="text-text-primary">
                       {formatRupiah(sku.monthlyProfitBaseline)}
                     </strong>{" "}
-                    • Potongan {sku.effectiveTakeRatePct.toFixed(1).replace(".", ",")}%
+                    {" "}
+                    (Potongan {sku.effectiveTakeRatePct.toFixed(1).replace(".", ",")}%)
                   </div>
                   <div className="text-[11px] text-text-muted mt-1 leading-snug truncate">
                     {sku.auditActionLabel}
@@ -3582,7 +3574,7 @@ function AuditTrailSection({
                   <div className="font-bold text-text-primary">
                     Bundel Penyelamatan Margin (HITL){" "}
                     <span className="text-[11px] font-normal text-text-muted">
-                      • {log.timestampLabel} • {log.actor} •{" "}
+                      {log.timestampLabel}, {log.actor},{" "}
                       <span className="font-data">{log.logId}</span>
                     </span>
                   </div>

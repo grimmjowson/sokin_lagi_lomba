@@ -174,9 +174,11 @@ export function HitlApprovalCard({
                   <>
                     <tr>
                       <td className="px-4 py-3">
-                        <div className="font-semibold text-text-primary">
-                          <span className="font-data font-semibold">ACC-JPT-01</span> •{" "}
-                          {accSku?.name ?? "Jepit Rambut Mutiara Korean Style"}
+                        <div className="font-semibold text-text-primary flex flex-wrap items-center gap-1.5">
+                          <span className="font-data text-[11px] font-medium text-text-muted">
+                            ACC-JPT-01
+                          </span>
+                          <span>{accSku?.name ?? "Jepit Rambut Mutiara Korean Style"}</span>
                         </div>
                         <div className="text-[11px] text-text-muted mt-0.5">
                           {accProposal?.rationale ||
@@ -192,9 +194,11 @@ export function HitlApprovalCard({
                     </tr>
                     <tr>
                       <td className="px-4 py-3">
-                        <div className="font-semibold text-text-primary">
-                          <span className="font-data font-semibold">FSH-BLS-02</span> •{" "}
-                          {fshSku?.name ?? "Blouse Katun Lengan Puff"}
+                        <div className="font-semibold text-text-primary flex flex-wrap items-center gap-1.5">
+                          <span className="font-data text-[11px] font-medium text-text-muted">
+                            FSH-BLS-02
+                          </span>
+                          <span>{fshSku?.name ?? "Blouse Katun Lengan Puff"}</span>
                         </div>
                         <div className="text-[11px] text-text-muted mt-0.5">
                           {fshProposal?.rationale ||
@@ -248,10 +252,10 @@ export function HitlApprovalCard({
                 <tr>
                   <td className="px-4 py-3">
                     <div className="font-semibold text-text-primary">
-                      PPh 22 (PMK 37/2025) &amp; SAPA • {profile.storeName}
+                      Pajak 0,5% &amp; Diskon Admin 50% ({profile.storeName})
                     </div>
                     <div className="text-[11px] text-text-muted mt-0.5">
-                      Omzet YTD {ytdLabel} • {pmkAfter}
+                      Penjualan tahun ini {ytdLabel} ({pmkAfter})
                     </div>
                   </td>
                   <td className="px-4 py-3 text-right text-text-muted whitespace-nowrap">

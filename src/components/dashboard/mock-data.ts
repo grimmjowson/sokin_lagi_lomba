@@ -279,10 +279,10 @@ const BASELINE_SIMULATION = simulateRescue(
 
 function buildAuditActionLabel(sku: SkuItem, auditRow: (typeof BASELINE_AUDIT.skuResults)[number]): string {
   if (sku.sku === "ACC-JPT-01") {
-    return `Bundle 2-Pack Rp49.000 (stop Promo Xtra) • Klaim Escrow ${formatRupiah(auditRow.escrowDiscrepancy)}`;
+    return `Paket hemat 2 pcs Rp49.000 (stop Promo Xtra) dan klaim escrow ${formatRupiah(auditRow.escrowDiscrepancy)}`;
   }
   if (sku.sku === "FSH-BLS-02") {
-    return `Repricing Rp115.000 (vol -10%) • Klaim Escrow ${formatRupiah(auditRow.escrowDiscrepancy)}`;
+    return `Sesuaikan harga ke Rp115.000 (estimasi volume -10%) dan klaim escrow ${formatRupiah(auditRow.escrowDiscrepancy)}`;
   }
   return auditRow.recommendedAction;
 }
@@ -370,7 +370,7 @@ export const DEMO_DASHBOARD_DATA: DashboardMockPayload = {
       toolName: "propose_and_apply_rescue_bundle",
       access: "HITL-LOCKED WRITE",
       status: "paused",
-      summary: "Berhenti otomatis — menunggu verifikasi angka dan otorisasi manusia.",
+      summary: "Menunggu verifikasi angka dan persetujuan pemilik toko.",
     },
   ],
   defaultHitlParams: DEFAULT_HITL_PARAMS,
@@ -539,7 +539,7 @@ export function computeDynamicSummary(
         if (isDefaultDemo && proj) {
           const escrowNote =
             s.escrowDiscrepancy > 0
-              ? ` • Escrow ${formatCompactIdr(s.escrowDiscrepancy)} diklaim`
+              ? `, escrow ${formatCompactIdr(s.escrowDiscrepancy)} diklaim`
               : "";
           const actionText =
             s.sku === "ACC-JPT-01"
@@ -547,7 +547,7 @@ export function computeDynamicSummary(
               : s.sku === "FSH-BLS-02"
                 ? `Repricing ${formatRupiah(params.fshReprice)} aktif${escrowNote}`
                 : s.escrowDiscrepancy > 0
-                  ? `Klaim Escrow ${formatRupiah(s.escrowDiscrepancy)} diproses • Sehat`
+                  ? `Klaim escrow ${formatRupiah(s.escrowDiscrepancy)} diproses (Sehat)`
                   : s.auditActionLabel;
           return {
             ...s,
@@ -578,7 +578,7 @@ export function computeDynamicSummary(
           status: "SEHAT",
           auditActionLabel:
             s.escrowDiscrepancy > 0
-              ? `Klaim Escrow ${formatRupiah(s.escrowDiscrepancy)} diproses • Sehat`
+              ? `Klaim escrow ${formatRupiah(s.escrowDiscrepancy)} diproses (Sehat)`
               : s.auditActionLabel,
         };
       })
@@ -749,13 +749,13 @@ export function parseCsvToSkus(csvText: string): DashboardSkuRow[] {
     }
 
     const trLabel = `${effectiveTakeRatePct.toFixed(2).replace(".", ",")}%`;
-    let auditActionLabel = `Take-rate ${trLabel} • ${monthlyOrders} order/bln`;
+    let auditActionLabel = `Total potongan ${trLabel} (${monthlyOrders} terjual/bln)`;
     if (escrowDiscrepancy > 0) {
       auditActionLabel = `Klaim Selisih Escrow ${formatRupiah(escrowDiscrepancy)}`;
     } else if (status === "RUGI") {
-      auditActionLabel = `Margin negatif (${trLabel}) • Repricing / stop iklan`;
+      auditActionLabel = `Produk rugi (potongan ${trLabel}), perlu atur ulang harga atau hentikan iklan`;
     } else if (status === "KRITIS") {
-      auditActionLabel = `Margin tipis (${trLabel}) • Optimasi biaya layanan`;
+      auditActionLabel = `Margin tipis (potongan ${trLabel}), perlu optimasi biaya layanan`;
     }
 
     const grossRev = Math.max(1, price * monthlyOrders);

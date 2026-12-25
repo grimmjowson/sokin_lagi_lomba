@@ -168,8 +168,8 @@ export function ProfitWaterfallChart({
           <h3 className="text-sm font-bold text-text-primary">Simulasi Kenaikan Laba</h3>
           <p className="text-xs text-text-muted mt-0.5">
             {isExecuted
-              ? `Target ${stages[3].displayValue}/bln tercapai • Klik tahap untuk detail`
-              : `${stages[0].displayValue} → ${stages[3].displayValue} • Atur Harga, PPh 22 & SAPA 50%`}
+              ? `Target ${stages[3].displayValue} per bulan tercapai.`
+              : `Proyeksi naik dari ${stages[0].displayValue} ke ${stages[3].displayValue} per bulan.`}
           </p>
         </div>
         <button

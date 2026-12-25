@@ -112,7 +112,7 @@ export function OnboardingStep2({
         return;
       }
       onUpdateSkus(parsed);
-      const msg = `"${file.name}" (${parsed.length} SKU) diparse lokal di memori • Tabel & Dashboard disinkronkan.`;
+      const msg = `File "${file.name}" (${parsed.length} produk) berhasil dimuat ke daftar audit.`;
       setUploadStatus(msg);
       toast.success(msg);
     };
@@ -170,7 +170,7 @@ export function OnboardingStep2({
       marginPct: Number(((estProfit / gross) * 100).toFixed(2)),
       escrowDiscrepancy: escrowVal,
       status,
-      auditActionLabel: "Input manual • Siap diaudit",
+      auditActionLabel: "Input manual, siap diaudit",
     };
     onUpdateSkus([...skus, added]);
     setShowAddForm(false);
@@ -285,7 +285,7 @@ export function OnboardingStep2({
               </div>
               <div className="text-xs text-text-muted mt-0.5">
                 {uploadStatus ||
-                  "Unduh dari Shopee (Penghasilan Saya) atau TikTok Shop (Keuangan), lalu simpan sebagai .csv — diproses 100% lokal."}
+                  "Unduh laporan dari Shopee (Penghasilan Saya) atau TikTok Shop (Keuangan), lalu simpan sebagai .csv. Semua data diproses lokal di browser."}
               </div>
             </div>
           </div>
@@ -593,7 +593,7 @@ export function OnboardingStep2({
 
             <div className="h-10 px-5 bg-bg-canvas border-t border-border-subtle flex items-center justify-between text-xs text-text-muted">
               <span>
-                {skus.length} SKU aktif • {totalOrders} pesanan/bln
+                {skus.length} produk aktif, total {totalOrders} terjual bulan ini
               </span>
               <span>Komisi dasar &amp; retur COD dihitung lokal di memori browser</span>
             </div>
@@ -612,7 +612,7 @@ export function OnboardingStep2({
           </button>
 
           <span className="hidden md:block text-xs text-text-muted">
-            Langkah 2 dari 2 — Siap menjalankan audit
+            Langkah 2 dari 2. Siap menjalankan audit.
           </span>
 
           <button

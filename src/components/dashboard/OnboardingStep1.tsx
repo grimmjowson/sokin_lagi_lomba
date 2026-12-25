@@ -463,7 +463,7 @@ export function OnboardingStep1({
                     {isBadan
                       ? "Badan (CV/PT): Kena PPh 22 0,5% (Tidak Bebas Rp500 Jt)"
                       : isOverLimit
-                        ? 'Omzet > Rp500 Jt: Status "melebihi" — Kena PPh 22 0,5%'
+                        ? "Penjualan melewati Rp500 Jt (dikenakan potongan pajak 0,5%)"
                         : "WP Orang Pribadi: Bebas PPh 22 0,5% (PMK 37/2025)"}
                   </span>
                 </div>
@@ -558,7 +558,7 @@ export function OnboardingStep1({
           </button>
 
           <span className="hidden md:block text-xs text-text-muted">
-            Langkah 1 dari 2 — Data dapat diubah kapan saja
+            Langkah 1 dari 2. Data bisa diubah kapan saja.
           </span>
 
           <button
