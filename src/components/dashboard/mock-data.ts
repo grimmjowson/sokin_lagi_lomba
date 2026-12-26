@@ -398,7 +398,10 @@ export interface ComputedAuditSummary {
   isDefaultDemo: boolean;
   isBadan: boolean;
   isTaxExempt: boolean;
+  monthlySuccessGmv: number;
   ytdRevenue: number;
+  ytdSource: "demo_combined" | "period_only" | "profile_ytd";
+  ytdProvenanceLabel: string;
   remainingTaxFree: number;
   sapaEligible: boolean;
   baselineProfit: number;
@@ -424,7 +427,6 @@ export function computeDynamicSummary(
   params: EditableHitlParams,
   isExecuted: boolean
 ): ComputedAuditSummary {
-  const ytdRevenue = profile.ytdRevenue2026 ?? DEMO_DASHBOARD_DATA.summary.ytdRevenue2026;
   const isDefaultDemo =
     skus.length === DEMO_DASHBOARD_DATA.skus.length &&
     skus.every(
@@ -432,14 +434,54 @@ export function computeDynamicSummary(
         s.sku === DEMO_DASHBOARD_DATA.skus[idx].sku &&
         s.monthlyProfitBaseline === DEMO_DASHBOARD_DATA.skus[idx].monthlyProfitBaseline
     );
-  const isBadan = profile.taxpayerType === "BADAN";
+  const engineAudit = computeStoreAudit(
+    skus,
+    isDefaultDemo ? CANONICAL_SETTLEMENT_BATCHES : undefined
+  );
+  const monthlySuccessGmv = Math.round(engineAudit.totalSuccessGmv);
+
+  const demoDefaultYtd = DEMO_DASHBOARD_DATA.summary.ytdRevenue2026;
+  const rawProfileYtd = profile.ytdRevenue2026;
+  let ytdRevenue: number;
+  let ytdSource: "demo_combined" | "period_only" | "profile_ytd";
+  let ytdProvenanceLabel: string;
+
+  if (isDefaultDemo) {
+    if (rawProfileYtd === undefined || rawProfileYtd === demoDefaultYtd) {
+      ytdRevenue = demoDefaultYtd;
+      ytdSource = "demo_combined";
+      ytdProvenanceLabel = `Jan–Nov ${formatCompactJuta(profile.ytdRevenueJanNov)} + Des ${formatCompactJuta(monthlySuccessGmv)}`;
+    } else {
+      ytdRevenue = Math.max(0, rawProfileYtd);
+      ytdSource = "profile_ytd";
+      ytdProvenanceLabel = "Sesuai input Profil (online + offline)";
+    }
+  } else if (
+    rawProfileYtd === undefined ||
+    rawProfileYtd <= 0 ||
+    rawProfileYtd === demoDefaultYtd
+  ) {
+    ytdRevenue = monthlySuccessGmv;
+    ytdSource = "period_only";
+    ytdProvenanceLabel = "Baru dari data periode ini · tambah omzet sebelumnya";
+  } else {
+    ytdRevenue = Math.max(rawProfileYtd, monthlySuccessGmv);
+    ytdSource = "profile_ytd";
+    ytdProvenanceLabel = "Sesuai input Profil (gabungan online + offline)";
+  }
+
+  const effectiveProfile: StoreProfile = {
+    ...profile,
+    ytdRevenue2026: ytdRevenue,
+  };
+  const isBadan = effectiveProfile.taxpayerType === "BADAN";
   const isTaxExempt = !isBadan && ytdRevenue <= 500_000_000;
   const remainingTaxFree = isBadan ? 0 : Math.max(0, 500_000_000 - ytdRevenue);
   const sapaEligible =
-    profile.hasNib &&
-    profile.allProductsLocal &&
-    profile.businessScale !== "MENENGAH" &&
-    !profile.hasExcludedCategory;
+    effectiveProfile.hasNib &&
+    effectiveProfile.allProductsLocal &&
+    effectiveProfile.businessScale !== "MENENGAH" &&
+    !effectiveProfile.hasExcludedCategory;
 
   const baselineProfit = skus.reduce((acc, s) => acc + s.monthlyProfitBaseline, 0);
   const totalEscrow = skus.reduce((acc, s) => acc + s.escrowDiscrepancy, 0);
@@ -458,10 +500,10 @@ export function computeDynamicSummary(
   let projectedMap: Map<string, ReturnType<typeof simulateRescue>["projectedSkus"][number]> | null =
     null;
 
+  const engineCompliance = checkTaxAndSapa(effectiveProfile, engineAudit);
+
   if (isDefaultDemo) {
-    const engineAudit = computeStoreAudit(skus, CANONICAL_SETTLEMENT_BATCHES);
-    const engineCompliance = checkTaxAndSapa(profile, engineAudit);
-    const engineSim = simulateRescue(skus, profile, {
+    const engineSim = simulateRescue(skus, effectiveProfile, {
       ...params,
       generatePmk37Pdf: isTaxExempt && params.generatePmk37Pdf,
       prepareSapaChecklist: sapaEligible && params.prepareSapaChecklist,
@@ -481,15 +523,14 @@ export function computeDynamicSummary(
     optimalProfit = engineSim.stage2OptimalProfit;
     lift = engineSim.totalProfitLift;
     liftPctStr = engineSim.totalProfitLiftPct.toFixed(1).replace(".", ",");
-    returCredit = isTaxExempt
-      ? Math.abs(engineCompliance.pmk37.negativeCreditNoteTotal)
-      : 0;
+    returCredit = Math.abs(engineCompliance.pmk37.negativeCreditNoteTotal);
     waterfallSteps = engineSim.waterfallSteps;
     projectedMap = new Map(engineSim.projectedSkus.map((p) => [p.sku, p]));
   } else {
-    const monthlyGross = skus.reduce((acc, s) => acc + s.price * s.monthlyOrders, 0);
-    pmkSaving = isTaxExempt ? Math.round(monthlyGross * 0.005) : 0;
-    sapaSaving = sapaEligible ? Math.round(monthlyGross * 0.032) : 0;
+    // Gunakan kalkulator regulasi deterministik (PMK 37/2025, saldo negatif retur DJP, & SAPA Lapis 1)
+    pmkSaving = engineCompliance.pmk37.pph22MonthlySaving;
+    sapaSaving = engineCompliance.sapaUmkm.estimatedMonthlySaving;
+    returCredit = Math.abs(engineCompliance.pmk37.negativeCreditNoteTotal);
     rescueGain = Math.round(
       skus.reduce((acc, s) => {
         if (s.monthlyProfitBaseline < 0) {
@@ -510,10 +551,9 @@ export function computeDynamicSummary(
     lift = optimalProfit - baselineProfit;
     const denom = Math.abs(baselineProfit) > 0 ? Math.abs(baselineProfit) : 1;
     liftPctStr = ((lift / denom) * 100).toFixed(1).replace(".", ",");
-    returCredit = isTaxExempt ? Math.round(pmkSaving * 0.1) : 0;
     waterfallSteps = [
       {
-        name: "Baseline Des",
+        name: "Baseline",
         value: Number((baselineProfit / 1_000_000).toFixed(2)),
         isBaseline: true,
       },
@@ -590,7 +630,10 @@ export function computeDynamicSummary(
     isDefaultDemo,
     isBadan,
     isTaxExempt,
+    monthlySuccessGmv,
     ytdRevenue,
+    ytdSource,
+    ytdProvenanceLabel,
     remainingTaxFree,
     sapaEligible,
     baselineProfit,

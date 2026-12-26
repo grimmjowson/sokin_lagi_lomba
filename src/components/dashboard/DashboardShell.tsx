@@ -1510,7 +1510,19 @@ export function DashboardShell() {
 
                   <div className="grid grid-cols-2 gap-4 py-1 tabular-nums">
                     <div>
-                      <div className="text-xs text-text-muted">Penjualan Tahun Ini</div>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs text-text-muted">Penjualan Tahun Ini</span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setDraftProfile({ ...profile, ytdRevenue2026: summary.ytdRevenue });
+                            setShowProfileModal(true);
+                          }}
+                          className="text-[11px] font-medium text-accent-primary-text hover:underline cursor-pointer"
+                        >
+                          Ubah
+                        </button>
+                      </div>
                       <div className="text-sm font-semibold text-text-primary mt-1">
                         {formatCompactJuta(summary.ytdRevenue)}{" "}
                         <span className="text-xs font-normal text-text-muted">
@@ -1525,14 +1537,8 @@ export function DashboardShell() {
                           style={{ width: `${Math.min(100, ytdPct)}%` }}
                         />
                       </div>
-                      <div className="text-xs text-text-muted mt-1.5">
-                        {periodMeta.isCrossYear
-                          ? "Lintas tahun · batas Rp500 Jt per tahun kalender"
-                          : isBadan
-                            ? "CV/PT tetap kena pajak 0,5%"
-                            : isTaxExempt
-                              ? "Di bawah Rp500 Jt, bebas pajak 0,5%"
-                              : "Melewati batas bebas pajak"}
+                      <div className="text-xs text-text-muted mt-1.5 leading-snug">
+                        {summary.ytdProvenanceLabel}
                       </div>
                     </div>
 
@@ -3273,7 +3279,19 @@ export function DashboardShell() {
                   className="grid grid-cols-1 sm:grid-cols-3 gap-4 py-4 border-y border-border-subtle tabular-nums"
                 >
                   <div>
-                    <div className="text-[11px] text-text-muted">Total Penjualan Tahun Ini</div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[11px] text-text-muted">Total Penjualan Tahun Ini</span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setDraftProfile({ ...profile, ytdRevenue2026: summary.ytdRevenue });
+                          setShowProfileModal(true);
+                        }}
+                        className="text-[11px] font-medium text-accent-primary-text hover:underline cursor-pointer"
+                      >
+                        Ubah
+                      </button>
+                    </div>
                     <div className="text-base font-semibold text-text-primary mt-1">
                       {formatRupiah(summary.ytdRevenue)}
                     </div>
@@ -3283,6 +3301,9 @@ export function DashboardShell() {
                         : remainingTaxFree > 0
                           ? `Sisa batas ${formatRupiah(remainingTaxFree)}`
                           : `Melebihi +${formatRupiah(summary.ytdRevenue - 500_000_000)}`}
+                    </div>
+                    <div className="text-[11px] text-text-muted mt-1 leading-snug">
+                      {summary.ytdProvenanceLabel}
                     </div>
                   </div>
 
@@ -3836,6 +3857,10 @@ export function DashboardShell() {
                   }
                   className="w-full h-9 px-3 rounded-[9px] bg-bg-canvas border border-border-strong text-xs tabular-nums text-text-primary focus:border-accent-primary focus:outline-none"
                 />
+                <p className="text-[11px] text-text-muted leading-snug">
+                  Perkiraan omzet kumulatif Januari–sekarang (gabungan semua marketplace + offline).
+                  Jika baru punya data 1 bulan, isi 0 agar Netto otomatis memakai omzet periode aktif.
+                </p>
                 {(() => {
                   const ytd = draftProfile.ytdRevenue2026 ?? 0;
                   const draftIsBadan = draftProfile.taxpayerType === "BADAN";

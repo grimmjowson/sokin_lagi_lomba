@@ -432,6 +432,11 @@ export function OnboardingStep1({
                         : `${pctStr}% dari Rp500 Jt`}
                   </span>
                 </div>
+                <span className="block text-[11px] font-normal text-text-muted leading-snug pt-0.5">
+                  Perkiraan total penjualan Jan–sekarang (gabungan online &amp; offline) untuk cek
+                  batas bebas pajak Rp500 Jt. Jika hanya punya data 1 bulan, biarkan 0 — Netto
+                  otomatis menghitung dari CSV periode Anda.
+                </span>
               </label>
 
               {/* Reactive Regime Box */}
