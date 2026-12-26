@@ -29,6 +29,7 @@ export interface UiTraceStep {
   toolName: string;
   access: "READ" | "COMPUTE" | "HITL-LOCKED WRITE";
   status: "pending" | "running" | "done" | "paused" | "rejected";
+  durationMs?: number;
   summary: string;
 }
 
@@ -175,42 +176,80 @@ export function mapProposalToEditableParams(
 }
 
 /**
- * Mengonversi trace mentah mesin Opsi B menjadi daftar langkah ringkas untuk UI Frontend.
+ * Mengonversi trace mentah mesin Opsi B menjadi daftar langkah ringkas untuk UI Frontend,
+ * termasuk durasi eksekusi (`durationMs`), status error (`rejected`), retry, dan event fallback.
  */
 export function mapTraceStepsToUi(traceSteps: TraceStep[]): UiTraceStep[] {
-  const seen = new Map<string, UiTraceStep>();
+  const steps: UiTraceStep[] = [];
+  const callStartById = new Map<string, number>();
+  const callStartByTool = new Map<string, number>();
   let order = 1;
 
   for (const step of traceSteps) {
+    const stepMs = Date.parse(step.timestamp);
+
+    if (step.type === "tool_call" && step.toolName) {
+      if (Number.isFinite(stepMs)) {
+        if (step.callId) callStartById.set(step.callId, stepMs);
+        callStartByTool.set(step.toolName, stepMs);
+      }
+      continue;
+    }
+
+    if (step.type === "fallback") {
+      steps.push({
+        id: `step-${order}`,
+        order,
+        toolName: "model_fallback",
+        access: "COMPUTE",
+        status: "done",
+        summary:
+          step.error?.trim() ||
+          `Auto-fallback ke model cadangan (${step.model}).`,
+      });
+      order += 1;
+      continue;
+    }
+
     if (!step.toolName) continue;
     if (step.type !== "tool_result" && step.type !== "hitl_intercept") continue;
 
     const toolName = step.toolName;
     const isHitl = step.type === "hitl_intercept";
-    const status: UiTraceStep["status"] = isHitl ? "paused" : "done";
+    const status: UiTraceStep["status"] = isHitl
+      ? "paused"
+      : step.error
+        ? "rejected"
+        : "done";
     const summary = step.error
       ? `Error: ${step.error}`
       : (TOOL_SUMMARY_MAP[toolName] ?? `Menjalankan ${toolName}.`);
 
-    const existing = seen.get(toolName);
-    if (existing) {
-      existing.status = status;
-      existing.summary = summary;
-      continue;
+    let durationMs: number | undefined;
+    if (!isHitl && Number.isFinite(stepMs)) {
+      const startMs =
+        (step.callId ? callStartById.get(step.callId) : undefined) ??
+        callStartByTool.get(toolName);
+      if (startMs !== undefined && Number.isFinite(startMs)) {
+        durationMs = Math.max(0, stepMs - startMs);
+      }
     }
 
-    seen.set(toolName, {
+    steps.push({
       id: `step-${order}`,
       order,
       toolName,
-      access: TOOL_ACCESS_MAP[toolName] ?? (isHitl ? "HITL-LOCKED WRITE" : "COMPUTE"),
+      access:
+        TOOL_ACCESS_MAP[toolName] ??
+        (isHitl ? "HITL-LOCKED WRITE" : "COMPUTE"),
       status,
+      ...(durationMs !== undefined ? { durationMs } : {}),
       summary,
     });
     order += 1;
   }
 
-  return Array.from(seen.values());
+  return steps;
 }
 
 /**
