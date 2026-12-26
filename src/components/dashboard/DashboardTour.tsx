@@ -441,11 +441,16 @@ export function DashboardTour({
           />
         </svg>
 
-        {/* Floating Coachmark Popover (Smooth Position Glide + Clean Content Fade) */}
+        {/* Floating Coachmark Popover (GPU translate3d Glide + Clean Content Fade) */}
         <div
           onClick={(e) => e.stopPropagation()}
-          style={{ top: cardTop, left: cardLeft, width: cardWidth }}
-          className="fixed rounded-[16px] bg-bg-surface border border-border-strong shadow-[0_24px_60px_-14px_rgba(0,0,0,0.42)] p-4.5 space-y-3.5 transition-[top,left] duration-200 ease-out"
+          style={{
+            top: 0,
+            left: 0,
+            width: cardWidth,
+            transform: `translate3d(${Math.round(cardLeft)}px, ${Math.round(cardTop)}px, 0)`,
+          }}
+          className="fixed rounded-2xl bg-bg-surface border border-border-strong shadow-[0_24px_60px_-14px_rgba(0,0,0,0.42)] p-5 space-y-3 transition-transform duration-200 ease-out will-change-transform"
         >
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
@@ -627,9 +632,9 @@ export function TourGuideMenu({
         aria-haspopup="menu"
         aria-label="Buka panduan interaktif"
         title="Panduan Interaktif"
-        className="w-8 h-8 rounded-[8px] bg-bg-surface border border-border-subtle text-text-secondary hover:text-text-primary flex items-center justify-center cursor-pointer transition-colors"
+        className="w-9 h-9 rounded-lg bg-bg-surface border border-border-subtle hover:border-border-strong text-text-secondary hover:text-text-primary flex items-center justify-center cursor-pointer transition-colors"
       >
-        <HelpCircle className="w-3.5 h-3.5" />
+        <HelpCircle className="w-4 h-4" strokeWidth={1.75} />
       </button>
 
       {open && (
@@ -637,12 +642,12 @@ export function TourGuideMenu({
           role="menu"
           className={`absolute ${
             align === "right" ? "right-0" : "left-0"
-          } mt-2 w-[268px] rounded-[12px] border border-border-strong bg-bg-surface shadow-[0_22px_50px_-12px_rgba(0,0,0,0.34)] p-2 z-[65] space-y-1 anim-dropdown-in`}
+          } mt-2 w-[268px] rounded-2xl border border-border-strong bg-bg-surface shadow-[0_22px_50px_-12px_rgba(0,0,0,0.34)] p-2 z-[65] space-y-1 anim-dropdown-in`}
         >
           <div className="px-2.5 py-1.5 border-b border-border-subtle">
             <div className="text-xs font-semibold text-text-primary">Panduan Interaktif Netto</div>
-            <div className="text-[11px] text-text-muted">
-              Pilih halaman untuk sorot fungsi tiap fitur.
+            <div className="text-xs text-text-muted">
+              Pilih halaman untuk sorot fungsi tiap fitur
             </div>
           </div>
 

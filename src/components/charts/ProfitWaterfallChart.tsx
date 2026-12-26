@@ -164,14 +164,14 @@ export function ProfitWaterfallChart({
   const tooltipX = Math.min(Math.max(activeColCenter, axisLeft + 128), svgWidth - 128);
 
   return (
-    <div className="bg-bg-surface rounded-[14px] border border-border-subtle p-5 flex flex-col justify-between">
+    <div className="bg-bg-surface rounded-2xl border border-border-subtle p-5 flex flex-col justify-between">
       <div className="flex items-start justify-between gap-2 mb-2">
         <div>
-          <h3 className="text-sm font-bold text-text-primary">Simulasi Kenaikan Laba</h3>
+          <h3 className="text-sm font-semibold text-text-primary">Simulasi Kenaikan Laba</h3>
           <p className="text-xs text-text-muted mt-0.5">
             {isExecuted
-              ? `Target ${stages[3].displayValue} tercapai${periodLabel ? ` (${periodLabel})` : ""}.`
-              : `Proyeksi naik dari ${stages[0].displayValue} ke ${stages[3].displayValue}${periodLabel ? ` (${periodLabel})` : ""}.`}
+              ? `Target ${stages[3].displayValue} tercapai${periodLabel ? ` (${periodLabel})` : ""}`
+              : `Proyeksi ${stages[0].displayValue} menuju ${stages[3].displayValue}${periodLabel ? ` (${periodLabel})` : ""}`}
           </p>
         </div>
         <button
@@ -179,7 +179,7 @@ export function ProfitWaterfallChart({
           onClick={() => setActiveIdx((prev) => (prev + 1) % stages.length)}
           title="Lihat tahap progresi laba berikutnya"
           aria-label="Lihat tahap progresi laba berikutnya"
-          className="h-7 px-2.5 rounded-[8px] border border-border-subtle hover:bg-bg-subtle text-text-secondary hover:text-text-primary text-[11px] font-medium inline-flex items-center gap-1 shrink-0 cursor-pointer transition-colors tabular-nums"
+          className="h-8 px-2.5 rounded-lg border border-border-subtle hover:bg-bg-subtle text-text-secondary hover:text-text-primary text-xs font-medium inline-flex items-center gap-1 shrink-0 cursor-pointer transition-colors tabular-nums"
         >
           <span>
             Tahap {activeIdx + 1}/{stages.length}

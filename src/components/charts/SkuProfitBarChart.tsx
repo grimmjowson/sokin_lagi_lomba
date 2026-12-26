@@ -3,13 +3,10 @@
 import { useState } from "react";
 import { formatRupiah, type DashboardSkuRow } from "@/components/dashboard/mock-data";
 
-const HATCH_GRADIENTS = {
-  green:
-    "repeating-linear-gradient(-45deg, rgba(255,255,255,0.20) 0 3px, transparent 3px 7px), linear-gradient(90deg, #0E5338 0%, #15803D 100%)",
-  blue:
-    "repeating-linear-gradient(-45deg, rgba(255,255,255,0.22) 0 3px, transparent 3px 7px), linear-gradient(90deg, #D97706 0%, #F59E0B 100%)",
-  pink:
-    "repeating-linear-gradient(-45deg, rgba(255,255,255,0.22) 0 3px, transparent 3px 7px), linear-gradient(90deg, #DC2626 0%, #EF4444 100%)",
+const BAR_FILLS = {
+  green: "#0E5338",
+  amber: "#D97706",
+  red: "#DC2626",
 } as const;
 
 interface SkuProfitBarChartProps {
@@ -40,30 +37,30 @@ export function SkuProfitBarChart({
   )[0];
 
   return (
-    <div className="bg-bg-surface rounded-[14px] border border-border-subtle p-5 flex flex-col justify-between">
+    <div className="bg-bg-surface rounded-2xl border border-border-subtle p-5 flex flex-col justify-between">
       <div>
         <div className="flex flex-wrap items-start justify-between gap-2 mb-4">
           <div>
-            <h3 className="text-sm font-bold text-text-primary">
-              Laba Bersih vs Total Potongan ({skus.length} SKU)
+            <h3 className="text-sm font-semibold text-text-primary">
+              Peringkat Laba per Produk
             </h3>
             <p className="text-xs text-text-muted mt-0.5">
               {isSimulated
-                ? `Seluruh ${skus.length} produk sehat${periodLabel ? ` (${periodLabel})` : ""}.`
-                : `${rugiCount} produk rugi dan ${kritisCount} margin tipis${periodLabel ? ` pada ${periodLabel}` : ""}.`}
+                ? `Seluruh ${skus.length} produk sehat${periodLabel ? ` (${periodLabel})` : ""}`
+                : `${rugiCount} rugi dan ${kritisCount} margin tipis${periodLabel ? ` pada ${periodLabel}` : ""}`}
             </p>
           </div>
-          <div className="flex items-center gap-3 text-[11px] font-medium text-text-secondary">
+          <div className="flex items-center gap-3 text-xs font-normal text-text-muted">
             <span className="inline-flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-[#0E5338]" /> Sehat
+              <span className="w-2 h-2 rounded-xs bg-[#0E5338]" /> Sehat
             </span>
             {!isSimulated && (
               <>
                 <span className="inline-flex items-center gap-1.5">
-                  <span className="w-2 h-2 rounded-full bg-[#D97706]" /> Tipis
+                  <span className="w-2 h-2 rounded-xs bg-[#D97706]" /> Tipis
                 </span>
                 <span className="inline-flex items-center gap-1.5">
-                  <span className="w-2 h-2 rounded-full bg-[#DC2626]" /> Rugi
+                  <span className="w-2 h-2 rounded-xs bg-[#DC2626]" /> Rugi
                 </span>
               </>
             )}
@@ -71,7 +68,7 @@ export function SkuProfitBarChart({
         </div>
 
         <div
-          className="space-y-3.5"
+          className="space-y-3"
           role="img"
           aria-label="Grafik Laba Bersih dan Total Potongan 5 SKU"
         >
@@ -80,10 +77,10 @@ export function SkuProfitBarChart({
             const status = isSimulated ? "SEHAT" : s.status;
             const pct =
               profit < 0
-                ? 15
+                ? 14
                 : Math.min(96, Math.max(18, Math.round((profit / maxProfit) * 96)));
             const variant =
-              status === "RUGI" ? "pink" : status === "KRITIS" ? "blue" : "green";
+              status === "RUGI" ? "red" : status === "KRITIS" ? "amber" : "green";
             const isHovered = hoveredCode === s.sku;
             const takeRateText = `${s.effectiveTakeRatePct.toFixed(1).replace(".", ",")}%`;
 
@@ -92,20 +89,20 @@ export function SkuProfitBarChart({
                 key={s.sku}
                 onMouseEnter={() => setHoveredCode(s.sku)}
                 onMouseLeave={() => setHoveredCode(null)}
-                className="group rounded-[10px] px-1.5 py-1 -mx-1.5 transition-colors duration-150 hover:bg-bg-subtle/60"
+                className="group rounded-lg px-2 py-1.5 -mx-2 transition-colors duration-150 hover:bg-bg-subtle/60"
               >
                 <div className="flex items-baseline justify-between gap-2 mb-1.5 tabular-nums">
-                  <div className="min-w-0 flex items-center gap-1.5 truncate">
-                    <span className="text-[12px] font-medium text-text-secondary truncate">
+                  <div className="min-w-0 flex items-center gap-2 truncate">
+                    <span className="text-xs font-medium text-text-primary truncate">
                       {s.name}
                     </span>
-                    <span className="font-data text-[10px] font-semibold text-text-muted bg-bg-subtle px-1.5 py-0.5 rounded shrink-0">
+                    <span className="font-data text-[11px] font-normal text-text-muted shrink-0">
                       {s.sku}
                     </span>
                   </div>
-                  <div className="flex items-baseline gap-1.5 shrink-0">
+                  <div className="flex items-baseline gap-2 shrink-0">
                     <span
-                      className={`text-[12.5px] font-bold ${
+                      className={`text-xs font-semibold ${
                         profit < 0
                           ? "text-status-pink-text"
                           : isSimulated && (s.sku === "ACC-JPT-01" || s.sku === "FSH-BLS-02")
@@ -115,20 +112,20 @@ export function SkuProfitBarChart({
                     >
                       {formatRupiah(profit)}
                     </span>
-                    <span className="text-[10.5px] font-medium text-text-muted w-11 text-right">
+                    <span className="font-data text-[11px] text-text-muted w-11 text-right">
                       {takeRateText}
                     </span>
                   </div>
                 </div>
 
-                <div className="w-full h-3.5 rounded-full bg-bg-subtle overflow-hidden p-[1px]">
+                <div className="w-full h-2 rounded-full bg-bg-subtle overflow-hidden">
                   <div
-                    className={`h-full rounded-full transition-all duration-500 ease-out ${
-                      isHovered ? "brightness-110 shadow-xs" : ""
+                    className={`h-full rounded-full transition-[width,opacity] duration-300 ease-out ${
+                      isHovered ? "opacity-90" : "opacity-100"
                     }`}
                     style={{
                       width: `${pct}%`,
-                      background: HATCH_GRADIENTS[variant],
+                      backgroundColor: BAR_FILLS[variant],
                     }}
                   />
                 </div>
@@ -138,16 +135,18 @@ export function SkuProfitBarChart({
         </div>
       </div>
 
-      <div className="mt-4 pt-3 border-t border-border-subtle flex items-center justify-between text-[11px] text-text-muted">
+      <div className="mt-4 pt-3 border-t border-border-subtle flex items-center justify-between text-xs text-text-muted">
         <span>
-          Potongan marketplace tertinggi:{" "}
-          {topTakeRateSku
-            ? `${topTakeRateSku.sku} (${topTakeRateSku.effectiveTakeRatePct
-                .toFixed(1)
-                .replace(".", ",")}%)`
-            : "-"}
+          Potongan tertinggi:{" "}
+          <span className="font-data text-text-secondary">
+            {topTakeRateSku
+              ? `${topTakeRateSku.sku} (${topTakeRateSku.effectiveTakeRatePct
+                  .toFixed(1)
+                  .replace(".", ",")}%)`
+              : "-"}
+          </span>
         </span>
-        <span className="font-medium text-accent-primary-text">{skus.length} SKU aktif</span>
+        <span className="font-data text-text-secondary">{skus.length} SKU aktif</span>
       </div>
     </div>
   );

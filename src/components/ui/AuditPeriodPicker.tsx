@@ -266,12 +266,12 @@ export function AuditPeriodPicker({
         aria-haspopup="dialog"
         aria-label={`Ubah periode audit: ${meta.shortLabel} (${meta.days} hari)`}
         className={`${
-          compact ? "h-8 px-2.5 text-[11.5px]" : "h-9 px-3.5 text-xs"
-        } rounded-[10px] bg-bg-surface hover:bg-bg-subtle border border-border-subtle hover:border-border-strong text-text-primary font-medium inline-flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap`}
+          compact ? "h-8 px-2.5 text-xs" : "h-9 px-3 text-xs"
+        } rounded-lg bg-bg-surface hover:bg-bg-subtle border border-border-subtle hover:border-border-strong text-text-primary font-medium inline-flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap`}
       >
-        <Calendar className="w-3.5 h-3.5 text-accent-primary-text shrink-0" />
+        <Calendar className="w-4 h-4 text-text-muted shrink-0" strokeWidth={1.75} />
         <span className="truncate max-w-[180px] sm:max-w-none">{meta.shortLabel}</span>
-        <span className="font-data text-[10.5px] px-1.5 py-0.5 rounded-full bg-bg-subtle text-text-secondary shrink-0">
+        <span className="font-data text-[11px] text-text-muted shrink-0">
           {meta.days} hr
         </span>
         <ChevronDown
@@ -287,7 +287,7 @@ export function AuditPeriodPicker({
           aria-label="Pilih rentang tanggal audit"
           className={`absolute ${
             align === "right" ? "right-0" : "left-0"
-          } mt-2 w-[310px] sm:w-[340px] rounded-[14px] border border-border-subtle bg-bg-surface shadow-[0_18px_48px_-12px_rgba(0,0,0,0.28)] p-4 z-40 space-y-3.5 anim-dropdown-in`}
+          } mt-2 w-[320px] sm:w-[340px] rounded-2xl border border-border-subtle bg-bg-surface shadow-[0_18px_48px_-12px_rgba(0,0,0,0.28)] p-4 z-40 space-y-3 anim-dropdown-in`}
         >
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-semibold text-text-primary">
