@@ -191,14 +191,15 @@ export function HitlApprovalCard({
                         </div>
                         <div className="text-[11px] text-text-muted mt-0.5">
                           {accProposal?.rationale ||
-                            `Bundle 2-Pack ${formatRupiah(params.accBundlePrice)}, stop Promo Xtra`}
+                            `Paket hemat isi 2 (${formatRupiah(params.accBundlePrice)}), nonaktifkan Promo Xtra`}
                         </div>
                       </td>
                       <td className="px-4 py-3 text-right font-semibold text-status-pink-text whitespace-nowrap">
                         {formatRupiah(accSku?.monthlyProfitBaseline ?? -315_945)}
                       </td>
                       <td className="px-4 py-3 text-right font-bold text-status-mint-text whitespace-nowrap">
-                        {formatRupiah(summary.accProfitEst, true)} / bln
+                        {formatRupiah(summary.accProfitEst, true)}
+                        {periodUnitSuffix}
                       </td>
                     </tr>
                     <tr>
@@ -211,14 +212,15 @@ export function HitlApprovalCard({
                         </div>
                         <div className="text-[11px] text-text-muted mt-0.5">
                           {fshProposal?.rationale ||
-                            `Repricing ${formatRupiah(params.fshReprice)} (asumsi volume -10%)`}
+                            `Sesuaikan harga ke ${formatRupiah(params.fshReprice)} (estimasi volume -10%)`}
                         </div>
                       </td>
                       <td className="px-4 py-3 text-right font-medium text-text-secondary whitespace-nowrap">
                         {formatRupiah(fshSku?.monthlyProfitBaseline ?? 272_868)}
                       </td>
                       <td className="px-4 py-3 text-right font-bold text-status-mint-text whitespace-nowrap">
-                        {formatRupiah(summary.fshProfitEst)} / bln
+                        {formatRupiah(summary.fshProfitEst)}
+                        {periodUnitSuffix}
                       </td>
                     </tr>
                   </>
@@ -226,11 +228,10 @@ export function HitlApprovalCard({
                   <tr>
                     <td className="px-4 py-3">
                       <div className="font-semibold text-text-primary">
-                        Optimasi {riskySkus.length || summary.displayedSkus.length} SKU Prioritas
-                        (CSV)
+                        Optimasi {riskySkus.length || summary.displayedSkus.length} Produk Prioritas
                       </div>
                       <div className="text-[11px] text-text-muted mt-0.5">
-                        Repricing &amp; pangkas biaya promo SKU margin rendah
+                        Penyesuaian harga &amp; pangkas biaya promo produk bermargin tipis
                       </div>
                     </td>
                     <td className="px-4 py-3 text-right font-semibold text-status-amber-text whitespace-nowrap">
@@ -300,7 +301,7 @@ export function HitlApprovalCard({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <label className="block space-y-1">
                   <span className="text-[11.5px] font-medium text-text-secondary">
-                    ACC-JPT-01 (Bundle 2-Pack)
+                    ACC-JPT-01 (Paket Isi 2)
                   </span>
                   <div className="flex items-center h-9 rounded-lg bg-bg-surface border border-border-strong focus-within:border-accent-primary px-3 gap-2">
                     <span className="text-xs font-semibold text-text-muted">Rp</span>
@@ -321,7 +322,7 @@ export function HitlApprovalCard({
 
                 <label className="block space-y-1">
                   <span className="text-[11.5px] font-medium text-text-secondary">
-                    FSH-BLS-02 (Repricing)
+                    FSH-BLS-02 (Harga Baru)
                   </span>
                   <div className="flex items-center h-9 rounded-lg bg-bg-surface border border-border-strong focus-within:border-accent-primary px-3 gap-2">
                     <span className="text-xs font-semibold text-text-muted">Rp</span>
@@ -367,7 +368,7 @@ export function HitlApprovalCard({
               onClick={() => setEditing((v) => !v)}
               className="h-9 px-3.5 sm:px-4 rounded-lg bg-bg-surface hover:bg-bg-subtle border border-border-strong text-xs font-semibold text-text-primary disabled:opacity-50 disabled:cursor-not-allowed transition-colors cursor-pointer"
             >
-              {editing ? "Tutup Edit" : "Edit Parameter"}
+              {editing ? "Tutup Edit" : "Ubah Harga"}
             </button>
             <button
               type="button"
@@ -381,7 +382,7 @@ export function HitlApprovalCard({
               <span>
                 {submittingAction === "approving"
                   ? "Menyimpan..."
-                  : "Setujui & Eksekusi"}
+                  : "Setujui & Terapkan"}
               </span>
             </button>
           </div>

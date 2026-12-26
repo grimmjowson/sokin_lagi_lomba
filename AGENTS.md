@@ -18,7 +18,7 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 
 ---
 
-## KawalMargin AI — Project Constitution (Tech League GDGoC IPB 2026)
+## Netto — Project Constitution (Tech League GDGoC IPB 2026)
 
 ### 1. Zero-Cost Architecture & Hard Constraints
 - **Rp0 Infrastructure:** Firebase Spark Plan (Cloud Firestore + Firebase Auth ONLY) + Vercel Hobby Plan.

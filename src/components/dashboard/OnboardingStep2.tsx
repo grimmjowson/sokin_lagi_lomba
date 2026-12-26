@@ -610,7 +610,7 @@ export function OnboardingStep2({
 
             <div className="h-10 px-5 bg-bg-canvas border-t border-border-subtle flex items-center justify-between text-xs text-text-muted">
               <span>
-                {skus.length} produk aktif, total {totalOrders} terjual bulan ini
+                {skus.length} produk aktif, total {totalOrders} terjual ({periodMeta.days} hari)
               </span>
               <span>Komisi dasar &amp; retur COD dihitung lokal di memori browser</span>
             </div>

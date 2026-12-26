@@ -17,6 +17,7 @@ import {
   PMK37_EXEMPT_THRESHOLD_IDR,
   checkTaxAndSapa,
   computeStoreAudit,
+  getNextFridayCutoffIso,
   simulateRescue,
   type SkuAuditStatus as EngineSkuAuditStatus,
 } from "@/lib/engine";
@@ -391,8 +392,18 @@ function buildRealRoutePorts(uid: string, requestedStoreId: string): AgentPorts 
           },
           sapaMonthlySavingBaseline: compliance.sapaUmkm.estimatedMonthlySaving,
           sapaMonthlySavingPostSku: fullSim.sapaPostRescueGain,
-          nextFridayCutoff:
-            state.taxLedger.sapaEligibility?.nextFridayCutoff || "2026-12-25",
+          nextFridayCutoff: (() => {
+            const stored = state.taxLedger.sapaEligibility?.nextFridayCutoff;
+            const todayIso = new Intl.DateTimeFormat("en-CA", {
+              timeZone: "Asia/Jakarta",
+              year: "numeric",
+              month: "2-digit",
+              day: "2-digit",
+            }).format(new Date());
+            return stored && stored >= todayIso
+              ? stored
+              : getNextFridayCutoffIso();
+          })(),
         };
       },
 

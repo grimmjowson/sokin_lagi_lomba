@@ -1,9 +1,18 @@
 import type { StoreProfile } from "@/types/schema";
 
+export function formatIndonesianSigningDate(date = new Date()): string {
+  return new Intl.DateTimeFormat("id-ID", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "Asia/Jakarta",
+  }).format(date);
+}
+
 export interface Pmk37PdfOptions {
   profile: StoreProfile;
   ytdRevenue: number;
-  signingDateLabel?: string; // contoh: "18 Desember 2026"
+  signingDateLabel?: string; // default otomatis tanggal hari ini (WIB)
   isProxy?: boolean;
   proxyInfo?: {
     name: string;
@@ -29,7 +38,7 @@ export async function generatePmk37Pdf(opts: Pmk37PdfOptions): Promise<void> {
   const colonX = 64;
   const valueX = 68;
   const rightColX = 120;
-  const signingDate = opts.signingDateLabel || "18 Desember 2026";
+  const signingDate = opts.signingDateLabel || formatIndonesianSigningDate();
   const cityShort = (opts.profile.city.split(",")[0] || opts.profile.city).trim();
 
   // Judul resmi Lampiran Huruf A PMK 37/2025

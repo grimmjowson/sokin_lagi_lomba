@@ -75,9 +75,8 @@ Seluruh dokumen terisolasi di `sessions/{uid}/{collectionName}/{docId}`:
 ## Catatan Penyelarasan Terbuka (Wajib Dikunci Sebelum Code Freeze 2 Jan 2027)
 
 - [x] Penyelarasan struktur 6 koleksi, isolasi `sessions/{uid}/` (Anonymous Auth), penulisan enum *case-sensitive*, dan nama produk **Netto** terhadap `specs/SCHEMA.md` (23 Des 2026).
-- [ ] Kunci final parameter granular 5 SKU & baseline laba pada `data/demo-seed.json` bersama Backend Lead (Ahmad Wildan Ahsani) — pastikan output `computeStoreAudit()` menjadi satu sumber kebenaran untuk UI, Proposal, Poster, dan Video.
-- [ ] Pencegahan *double-counting* PPh 22 (+Rp97.945) & selisih pembulatan (-Rp1.125 / Rp4.375) pada output `computeStoreAudit()`.
+- [x] Kunci final parameter granular 5 SKU & baseline laba deterministik pada `src/lib/engine/` (`Rp8.012.556/bln` → optimal `Rp12.834.680/bln`, `+Rp4.822.124/bln` / `+60,2%`) sebagai satu sumber kebenaran untuk UI, `README.md`, Proposal, Poster, dan Video.
+- [x] Perbarui nama produk lama (`KawalMargin AI`) menjadi **Netto** pada dokumen kontrak lain (`specs/SCHEMA.md`, `specs/CONTRACTS.md`, `specs/TOOLS.md`, `AGENTS.md`, `docs/AI_AND_LICENSES_LOG.md`, dan `README.md`).
 - [ ] Verifikasi batas setor/lapor & redaksi eksak 9 kolom Lampiran PMK 37/2025 via riset primer (termasuk pengingat pembaruan Surat Pernyataan Omzet WP OP sebelum 1 Jan 2027).
-- [ ] Konfirmasi batas waktu verifikasi SAPA UMKM (10 hari kalender vs 10 hari kerja), nilai `sapaEligibility.nextFridayCutoff` (termasuk libur Natal 25 Des 2026), & penyesuaian tarif TikTok Shop/Tokopedia yang berlaku sejak 22 Desember 2026.
-- [ ] Perbarui nama produk lama (`KawalMargin AI`) menjadi **Netto** pada dokumen kontrak lain (`specs/SCHEMA.md`, `specs/CONTRACTS.md`, `specs/TOOLS.md`, `AGENTS.md`, `docs/AI_AND_LICENSES_LOG.md`, dan `docs/CODE_OWNERSHIP_NOTES.md`).
+- [ ] Finalisasi berkas Preliminary (Proposal maks 10 hal, Poster 4:5 + QR, Video Demo One-Take, Surat Orisinalitas) sebelum unggah awal 5 Jan 2027.
 

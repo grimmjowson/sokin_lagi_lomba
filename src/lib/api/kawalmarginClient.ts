@@ -89,9 +89,25 @@ async function buildAuthHeaders(withJsonContentType = true): Promise<Record<stri
   return headers;
 }
 
+const DEFAULT_API_TIMEOUT_MS = 15_000;
+
+async function fetchWithTimeout(
+  url: string,
+  init: RequestInit,
+  timeoutMs = DEFAULT_API_TIMEOUT_MS
+): Promise<Response> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...init, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /**
  * Call backend Agent endpoint (`POST /api/agent/run`).
- * Returns `source: "local"` gracefully if backend/agent API routes are not yet mounted or fail.
+ * Returns `source: "local"` gracefully if backend/agent API routes are not yet mounted, time out, or fail.
  */
 export async function runAgentAuditRequest(
   storeId: string,
@@ -99,7 +115,7 @@ export async function runAgentAuditRequest(
 ): Promise<AgentRunApiResult> {
   try {
     const headers = await buildAuthHeaders(true);
-    const res = await fetch("/api/agent/run", {
+    const res = await fetchWithTimeout("/api/agent/run", {
       method: "POST",
       headers,
       body: JSON.stringify({ storeId, period }),
@@ -131,21 +147,25 @@ export async function runAgentAuditRequest(
       proposal: json.proposal,
       finalText: json.finalText,
     };
-  } catch {
-    return { source: "local" };
+  } catch (err) {
+    const isTimeout = err instanceof Error && err.name === "AbortError";
+    return {
+      source: "local",
+      code: isTimeout ? "CLIENT_TIMEOUT" : undefined,
+    };
   }
 }
 
 /**
  * Call HITL decision endpoint (`POST /api/actions/[id]/decision`).
- * Falls back cleanly to deterministic client ledger state if backend route is unavailable.
+ * Falls back cleanly to deterministic client ledger state if backend route is unavailable or times out.
  */
 export async function submitHitlDecisionRequest(
   payload: HitlDecisionApiPayload
 ): Promise<HitlDecisionApiResult> {
   try {
     const headers = await buildAuthHeaders(true);
-    const res = await fetch(
+    const res = await fetchWithTimeout(
       `/api/actions/${encodeURIComponent(payload.actionId)}/decision`,
       {
         method: "POST",
@@ -175,8 +195,12 @@ export async function submitHitlDecisionRequest(
       modelUsed: json.modelUsed,
       fallbackTriggered: Boolean(json.fallbackTriggered ?? json.fallbackUsed),
     };
-  } catch {
-    return { source: "local" };
+  } catch (err) {
+    const isTimeout = err instanceof Error && err.name === "AbortError";
+    return {
+      source: "local",
+      code: isTimeout ? "CLIENT_TIMEOUT" : undefined,
+    };
   }
 }
 
