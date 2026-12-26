@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { getAdminAuth, getAdminDb } from "@/lib/firebase/admin";
@@ -51,13 +52,62 @@ const DEFAULT_YTD_PERIOD_LABEL = "Jan–Nov 2026";
 const DEFAULT_MARGIN_THRESHOLD_PCT = 10;
 const DEFAULT_ACC_BUNDLE_PRICE = 49_000;
 const DEFAULT_FSH_REPRICE = 115_000;
+const SAFE_IDENTIFIER_REGEX = /^[A-Za-z0-9_-]{1,64}$/;
+const RATE_LIMIT_WINDOW_MS = 60_000;
+const RATE_LIMIT_MAX_REQUESTS = 5;
+
+// shortcut: in-memory per-instance rate limit for Rp0 Spark/Hobby tier, upgrade to Redis/Firestore counter if scaling multi-instance.
+const rateLimitBuckets = new Map<string, number[]>();
 
 const RunAgentRequestSchema = z.object({
-  storeId: z.string().trim().min(1).optional(),
-  period: z.string().trim().min(1).optional(),
-  userPrompt: z.string().trim().min(1).max(2000).optional(),
+  storeId: z
+    .string()
+    .trim()
+    .regex(SAFE_IDENTIFIER_REGEX, "storeId hanya boleh berisi huruf, angka, '-', atau '_'.")
+    .optional(),
+  period: z
+    .string()
+    .trim()
+    .regex(SAFE_IDENTIFIER_REGEX, "period hanya boleh berisi huruf, angka, '-', atau '_'.")
+    .optional(),
   simulateRateLimit: z.boolean().optional(),
 });
+
+function checkRateLimit(key: string): { allowed: boolean; retryAfterSeconds: number } {
+  const now = Date.now();
+  const windowStart = now - RATE_LIMIT_WINDOW_MS;
+  const recent = (rateLimitBuckets.get(key) ?? []).filter((ts) => ts > windowStart);
+
+  if (recent.length >= RATE_LIMIT_MAX_REQUESTS) {
+    const oldest = recent[0];
+    const retryAfterSeconds = Math.max(
+      1,
+      Math.ceil((oldest + RATE_LIMIT_WINDOW_MS - now) / 1000),
+    );
+    rateLimitBuckets.set(key, recent);
+    return { allowed: false, retryAfterSeconds };
+  }
+
+  recent.push(now);
+  rateLimitBuckets.set(key, recent);
+  if (rateLimitBuckets.size > 500) {
+    for (const [bucketKey, timestamps] of rateLimitBuckets.entries()) {
+      if (timestamps.every((ts) => ts <= windowStart)) {
+        rateLimitBuckets.delete(bucketKey);
+      }
+    }
+  }
+  return { allowed: true, retryAfterSeconds: 0 };
+}
+
+function getClientIp(req: NextRequest): string {
+  const forwarded = req.headers.get("x-forwarded-for");
+  if (forwarded) {
+    const first = forwarded.split(",")[0]?.trim();
+    if (first) return first;
+  }
+  return req.headers.get("x-real-ip")?.trim() || "unknown";
+}
 
 interface LoadedSessionState {
   storeId: string;
@@ -130,10 +180,11 @@ function buildRealRoutePorts(uid: string, requestedStoreId: string): AgentPorts 
   const firestoreEnabled = hasFirebaseAdminConfig();
   const actionsCache = new Map<string, PendingActionRecord>();
   const auditTrailsCache: AuditTrailRecord[] = [];
-  let cachedStatePromise: Promise<LoadedSessionState> | null = null;
+  const stateCache = new Map<string, Promise<LoadedSessionState>>();
 
   const loadSessionState = async (storeId?: string): Promise<LoadedSessionState> => {
     const targetStoreId = resolveStoreId(storeId ?? requestedStoreId);
+    let cachedStatePromise = stateCache.get(targetStoreId);
 
     if (!cachedStatePromise) {
       cachedStatePromise = (async () => {
@@ -195,6 +246,7 @@ function buildRealRoutePorts(uid: string, requestedStoreId: string): AgentPorts 
           };
         }
       })();
+      stateCache.set(targetStoreId, cachedStatePromise);
     }
 
     return cachedStatePromise;
@@ -248,7 +300,11 @@ function buildRealRoutePorts(uid: string, requestedStoreId: string): AgentPorts 
         for (const update of updates ?? []) {
           const target = state.skus.find((item) => item.sku === update.sku);
           if (!target) continue;
-          if (typeof update.newPrice === "number" && Number.isFinite(update.newPrice)) {
+          if (
+            typeof update.newPrice === "number" &&
+            Number.isFinite(update.newPrice) &&
+            update.newPrice > 0
+          ) {
             target.price = update.newPrice;
           }
           if (typeof update.isBundled === "boolean") {
@@ -503,7 +559,7 @@ function buildRealRoutePorts(uid: string, requestedStoreId: string): AgentPorts 
 
     actionStore: {
       async savePendingAction(input: SavePendingActionInput): Promise<PendingActionRecord> {
-        const actionId = input.actionId ?? `ACT-${Date.now()}`;
+        const actionId = input.actionId ?? `ACT-${randomUUID()}`;
         const record: PendingActionRecord = {
           actionId,
           interactionId: input.interactionId,
@@ -611,7 +667,7 @@ function buildRealRoutePorts(uid: string, requestedStoreId: string): AgentPorts 
 
       async appendAuditTrail(entry: AppendAuditTrailInput): Promise<AuditTrailRecord> {
         const record: AuditTrailRecord = {
-          logId: `LOG-${Date.now()}`,
+          logId: `LOG-${randomUUID()}`,
           actionId: entry.actionId,
           actor: entry.actor,
           decision: entry.decision,
@@ -641,16 +697,6 @@ function buildRealRoutePorts(uid: string, requestedStoreId: string): AgentPorts 
 }
 
 export async function POST(req: NextRequest) {
-  if (!process.env.GEMINI_API_KEY) {
-    return NextResponse.json(
-      {
-        error: "GEMINI_API_KEY belum dikonfigurasi di environment server.",
-        code: "MISSING_API_KEY",
-      },
-      { status: 503 },
-    );
-  }
-
   let uid: string;
   try {
     uid = await resolveUid(req);
@@ -667,6 +713,33 @@ export async function POST(req: NextRequest) {
     return NextResponse.json(
       { error: "Gagal memverifikasi sesi pengguna.", code: "INVALID_AUTH_TOKEN" },
       { status: 401 },
+    );
+  }
+
+  if (!process.env.GEMINI_API_KEY) {
+    return NextResponse.json(
+      {
+        error: "Layanan AI Agent belum dikonfigurasi pada server.",
+        code: "MISSING_API_KEY",
+      },
+      { status: 503 },
+    );
+  }
+
+  const rateLimitKey =
+    uid !== DEMO_FALLBACK_UID ? `uid:${uid}` : `ip:${getClientIp(req)}`;
+  const rateLimit = checkRateLimit(rateLimitKey);
+  if (!rateLimit.allowed) {
+    return NextResponse.json(
+      {
+        error: "Terlalu banyak permintaan audit dalam 1 menit. Silakan coba lagi sebentar.",
+        code: "RATE_LIMITED",
+        retryAfterSeconds: rateLimit.retryAfterSeconds,
+      },
+      {
+        status: 429,
+        headers: { "Retry-After": String(rateLimit.retryAfterSeconds) },
+      },
     );
   }
 
@@ -698,14 +771,18 @@ export async function POST(req: NextRequest) {
   try {
     const storeId = parsed.data.storeId ?? CANONICAL_STORE_ID;
     const period = parsed.data.period ?? DEFAULT_AUDIT_PERIOD;
+    const allowSimulateRateLimit =
+      process.env.NODE_ENV !== "production" ||
+      process.env.ALLOW_SIMULATE_RATE_LIMIT === "true";
     const ports = buildRealRoutePorts(uid, storeId);
 
     const result = await runKawalMarginAudit({
       ports,
       storeId,
       period,
-      userPrompt: parsed.data.userPrompt,
-      simulateRateLimit: parsed.data.simulateRateLimit,
+      simulateRateLimit: allowSimulateRateLimit
+        ? parsed.data.simulateRateLimit
+        : false,
     });
 
     return NextResponse.json({
@@ -714,10 +791,12 @@ export async function POST(req: NextRequest) {
       ...result,
     });
   } catch (err) {
-    const message =
-      err instanceof Error ? err.message : "Gagal menjalankan audit AI Agent.";
+    console.error("[api/agent/run] Gagal menjalankan audit AI Agent:", err);
     return NextResponse.json(
-      { error: message, code: "AGENT_RUN_FAILED" },
+      {
+        error: "Terjadi kesalahan internal saat menjalankan audit AI Agent.",
+        code: "AGENT_RUN_FAILED",
+      },
       { status: 500 },
     );
   }
