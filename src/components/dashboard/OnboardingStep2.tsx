@@ -473,20 +473,23 @@ export function OnboardingStep2({
           )}
 
           {/* Table Card */}
-          <div className="bg-bg-surface rounded-[8px] border border-border-subtle overflow-hidden">
-            <div className="px-5 py-3 border-b border-border-subtle flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-2.5">
-                <h2 className="text-sm font-medium text-text-primary">
+          <div className="bg-bg-surface rounded-[14px] border border-border-subtle overflow-hidden">
+            <div className="px-5 py-3.5 border-b border-border-subtle flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="text-sm font-semibold text-text-primary">
                   Daftar {skus.length} Produk Siap Diaudit
                 </h2>
-                <span className="font-data text-[11px] text-status-amber-text font-medium bg-status-amber-bg border border-status-amber-text/20 px-2 py-0.5 rounded-[4px] tabular-nums">
-                  Selisih Escrow: {formatRupiah(totalEscrow)}
-                </span>
+                <p className="text-xs text-text-muted tabular-nums mt-0.5">
+                  Total selisih escrow:{" "}
+                  <strong className="font-medium text-text-primary">
+                    {formatRupiah(totalEscrow)}
+                  </strong>
+                </p>
               </div>
               <button
                 type="button"
                 onClick={() => setShowAddForm(true)}
-                className="h-8 px-3 rounded-[6px] bg-bg-subtle hover:bg-bg-canvas border border-border-strong text-xs font-medium text-text-primary inline-flex items-center gap-1.5 cursor-pointer"
+                className="h-8 px-3 rounded-[9px] bg-bg-subtle hover:bg-bg-canvas border border-border-strong text-xs font-medium text-text-primary inline-flex items-center gap-1.5 cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5 text-accent-primary-text" />
                 <span>Tambah Produk Manual</span>
