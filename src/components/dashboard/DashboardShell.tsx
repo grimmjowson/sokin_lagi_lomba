@@ -42,12 +42,24 @@ import { toast } from "sonner";
 import { AnimatePresence, m, useReducedMotion } from "motion/react";
 import { AgentMarkdown } from "@/components/dashboard/AgentMarkdown";
 import {
+  AnimatedDisclosure,
   MOTION_EASE,
   MOTION_SPRING,
   OpticalView,
   SlidingPill,
   StaggerSection,
 } from "@/components/motion/MotionPrimitives";
+import {
+  AnimatedBellIcon,
+  AnimatedGridIcon,
+  AnimatedHistoryIcon,
+  AnimatedLandmarkIcon,
+  AnimatedPackageIcon,
+} from "@/components/motion/AnimatedNavIcons";
+import {
+  RollingCompactJuta,
+  RollingPercent,
+} from "@/components/motion/RollingNumbers";
 import {
   DashboardTour,
   TourGuideMenu,
@@ -220,6 +232,8 @@ export function DashboardShell() {
   const [fallbackModelUsed, setFallbackModelUsed] = useState<string | null>(null);
   const [signedInEmail, setSignedInEmail] = useState<string | null>(null);
   const [activeTourModule, setActiveTourModule] = useState<TourModuleId | null>(null);
+  const [hoveredNav, setHoveredNav] = useState<NavTab | null>(null);
+  const [bellHovered, setBellHovered] = useState(false);
   const prefersReduced = useReducedMotion();
 
   const traceTimersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
@@ -887,6 +901,8 @@ export function DashboardShell() {
                 <ThemeToggle variant="icon" />
                 <button
                   type="button"
+                  onMouseEnter={() => setBellHovered(true)}
+                  onMouseLeave={() => setBellHovered(false)}
                   onClick={() =>
                     toast.info("Pengingat Toko", {
                       description: `${
@@ -904,7 +920,7 @@ export function DashboardShell() {
                   title="Notifikasi"
                   className="w-8 h-8 rounded-lg bg-bg-surface border border-border-subtle text-text-secondary hover:text-text-primary flex items-center justify-center cursor-pointer transition-colors"
                 >
-                  <Bell className="w-4 h-4" strokeWidth={1.75} />
+                  <AnimatedBellIcon hovered={bellHovered} className="w-4 h-4" />
                 </button>
               </div>
             </div>
@@ -941,6 +957,8 @@ export function DashboardShell() {
               <nav className="space-y-1" aria-label="Menu utama">
                 <button
                   type="button"
+                  onMouseEnter={() => setHoveredNav("overview")}
+                  onMouseLeave={() => setHoveredNav(null)}
                   onClick={() => setActiveNav("overview")}
                   className={`relative w-full h-9 px-3 rounded-lg text-[13px] flex items-center gap-2.5 whitespace-nowrap transition-colors duration-150 cursor-pointer border border-transparent ${
                     activeNav === "overview"
@@ -954,15 +972,18 @@ export function DashboardShell() {
                       className="absolute inset-0 rounded-lg bg-bg-sidebar-active border border-border-subtle shadow-[0_1px_2px_rgba(17,24,20,0.04)]"
                     />
                   )}
-                  <LayoutGrid
+                  <AnimatedGridIcon
+                    active={activeNav === "overview"}
+                    hovered={hoveredNav === "overview"}
                     className={`relative z-10 w-4 h-4 shrink-0 transition-colors duration-150 ${activeNav === "overview" ? "text-accent-primary-text" : "text-text-muted"}`}
-                    strokeWidth={1.75}
                   />
                   <span className="relative z-10">Ringkasan</span>
                 </button>
 
                 <button
                   type="button"
+                  onMouseEnter={() => setHoveredNav("sku")}
+                  onMouseLeave={() => setHoveredNav(null)}
                   onClick={() => setActiveNav("sku")}
                   className={`relative w-full h-9 px-3 rounded-lg text-[13px] flex items-center justify-between whitespace-nowrap transition-colors duration-150 cursor-pointer border border-transparent ${
                     activeNav === "sku"
@@ -977,9 +998,10 @@ export function DashboardShell() {
                     />
                   )}
                   <span className="relative z-10 flex items-center gap-2.5">
-                    <Package
+                    <AnimatedPackageIcon
+                      active={activeNav === "sku"}
+                      hovered={hoveredNav === "sku"}
                       className={`w-4 h-4 shrink-0 transition-colors duration-150 ${activeNav === "sku" ? "text-accent-primary-text" : "text-text-muted"}`}
-                      strokeWidth={1.75}
                     />
                     <span>Produk</span>
                   </span>
@@ -990,6 +1012,8 @@ export function DashboardShell() {
 
                 <button
                   type="button"
+                  onMouseEnter={() => setHoveredNav("tax")}
+                  onMouseLeave={() => setHoveredNav(null)}
                   onClick={() => setActiveNav("tax")}
                   className={`relative w-full h-9 px-3 rounded-lg text-[13px] flex items-center gap-2.5 whitespace-nowrap transition-colors duration-150 cursor-pointer border border-transparent ${
                     activeNav === "tax"
@@ -1003,15 +1027,18 @@ export function DashboardShell() {
                       className="absolute inset-0 rounded-lg bg-bg-sidebar-active border border-border-subtle shadow-[0_1px_2px_rgba(17,24,20,0.04)]"
                     />
                   )}
-                  <Landmark
+                  <AnimatedLandmarkIcon
+                    active={activeNav === "tax"}
+                    hovered={hoveredNav === "tax"}
                     className={`relative z-10 w-4 h-4 shrink-0 transition-colors duration-150 ${activeNav === "tax" ? "text-accent-primary-text" : "text-text-muted"}`}
-                    strokeWidth={1.75}
                   />
                   <span className="relative z-10">Hemat Pajak &amp; Admin</span>
                 </button>
 
                 <button
                   type="button"
+                  onMouseEnter={() => setHoveredNav("audit")}
+                  onMouseLeave={() => setHoveredNav(null)}
                   onClick={() => setActiveNav("audit")}
                   className={`relative w-full h-9 px-3 rounded-lg text-[13px] flex items-center justify-between whitespace-nowrap transition-colors duration-150 cursor-pointer border border-transparent ${
                     activeNav === "audit"
@@ -1026,9 +1053,10 @@ export function DashboardShell() {
                     />
                   )}
                   <span className="relative z-10 flex items-center gap-2.5">
-                    <FileClock
+                    <AnimatedHistoryIcon
+                      active={activeNav === "audit"}
+                      hovered={hoveredNav === "audit"}
                       className={`w-4 h-4 shrink-0 transition-colors duration-150 ${activeNav === "audit" ? "text-accent-primary-text" : "text-text-muted"}`}
-                      strokeWidth={1.75}
                     />
                     <span>Riwayat</span>
                   </span>
@@ -1448,17 +1476,17 @@ export function DashboardShell() {
                       <div className="text-3xl sm:text-[32px] font-semibold tracking-[-0.025em] text-white mt-1.5 tabular-nums leading-none">
                         {isExecuted ? (
                           <>
-                            {formatCompactJuta(displayHeroProfit)}{" "}
+                            <RollingCompactJuta value={summary.optimalProfit} />{" "}
                             <span className="text-sm font-medium text-[#4ADE80]">
                               {periodMeta.unitSuffix}
                             </span>
                           </>
                         ) : (
                           <>
-                            {formatCompactJuta(summary.baselineProfit)}{" "}
+                            <RollingCompactJuta value={summary.baselineProfit} />{" "}
                             <span className="text-[#7E9689] font-normal text-2xl">→</span>{" "}
                             <span className="text-[#4ADE80]">
-                              {formatCompactJuta(summary.optimalProfit)}
+                              <RollingCompactJuta value={summary.optimalProfit} />
                             </span>
                           </>
                         )}
@@ -1487,9 +1515,10 @@ export function DashboardShell() {
                         Sekarang → Estimasi Baru
                       </span>
                       <span className="font-data inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-medium tabular-nums bg-white/12 text-[#4ADE80]">
-                        {isExecuted
-                          ? `Diterapkan +${summary.liftPctStr}%`
-                          : `+${summary.liftPctStr}%`}
+                        <RollingPercent
+                          value={Number(summary.liftPctStr.replace(",", ".")) || 0}
+                          prefix={isExecuted ? "Diterapkan +" : "+"}
+                        />
                       </span>
                     </div>
                   </div>
@@ -1796,7 +1825,7 @@ export function DashboardShell() {
                   </div>
                   <div className="tabular-nums">
                     <div className="text-2xl font-semibold tracking-[-0.02em] text-text-primary">
-                      +{formatCompactIdr(summary.sapaSaving)}
+                      <RollingCompactJuta value={summary.sapaSaving} withPlus />
                       <span className="text-xs font-normal text-text-muted">
                         {periodMeta.unitSuffix}
                       </span>
@@ -4989,15 +5018,14 @@ function AuditTrailSection({
                   </ul>
 
                   {log.agentNarrative && (
-                    <details className="pt-1 group">
-                      <summary className="text-xs font-medium text-accent-primary-text hover:underline cursor-pointer select-none list-none inline-flex items-center gap-1">
-                        <span>Lihat catatan lengkap agen</span>
-                        <ChevronDown className="w-3.5 h-3.5 transition-transform duration-150 group-open:rotate-180" />
-                      </summary>
-                      <div className="mt-2.5 pt-2.5 border-t border-border-subtle/70">
-                        <AgentMarkdown content={log.agentNarrative} />
-                      </div>
-                    </details>
+                    <AnimatedDisclosure
+                      label="Lihat catatan lengkap agen"
+                      openLabel="Sembunyikan catatan agen"
+                      className="pt-1"
+                      contentClassName="mt-2.5 pt-2.5 border-t border-border-subtle/70"
+                    >
+                      <AgentMarkdown content={log.agentNarrative} />
+                    </AnimatedDisclosure>
                   )}
                 </div>
 

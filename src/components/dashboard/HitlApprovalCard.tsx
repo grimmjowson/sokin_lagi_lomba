@@ -9,6 +9,10 @@ import {
   MOTION_SPRING,
 } from "@/components/motion/MotionPrimitives";
 import {
+  RollingCompactJuta,
+  RollingPercent,
+} from "@/components/motion/RollingNumbers";
+import {
   formatCompactJuta,
   formatRupiah,
   type ComputedAuditSummary,
@@ -143,16 +147,23 @@ export function HitlApprovalCard({
               </div>
               <div className="flex items-baseline gap-2 mt-1 tabular-nums">
                 <span className="text-xl sm:text-2xl font-bold text-text-muted">
-                  {formatCompactJuta(summary.baselineProfit)}
+                  <RollingCompactJuta value={summary.baselineProfit} />
                 </span>
                 <span className="text-base text-text-muted">→</span>
                 <span className="text-2xl sm:text-[26px] font-bold tracking-tight text-text-primary">
-                  {formatCompactJuta(summary.optimalProfit)}
+                  <RollingCompactJuta value={summary.optimalProfit} />
                 </span>
               </div>
             </div>
-            <span className="inline-flex items-center px-3 py-1 rounded-full bg-status-mint-bg text-status-mint-text text-xs font-bold tabular-nums">
-              +{formatCompactJuta(summary.lift)} (+{summary.liftPctStr}%)
+            <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-status-mint-bg text-status-mint-text text-xs font-bold tabular-nums">
+              <RollingCompactJuta value={summary.lift} withPlus />
+              <span>
+                (
+                <RollingPercent
+                  value={Number(summary.liftPctStr.replace(",", ".")) || 0}
+                />
+                )
+              </span>
             </span>
           </div>
 

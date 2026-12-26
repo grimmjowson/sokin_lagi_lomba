@@ -1,7 +1,9 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
+import { ChevronDown } from "lucide-react";
 import {
+  AnimatePresence,
   LazyMotion,
   MotionConfig,
   domAnimation,
@@ -175,5 +177,88 @@ export function SlidingPill({ layoutId, className }: SlidingPillProps) {
       }
       className={className}
     />
+  );
+}
+
+interface AnimatedDisclosureProps {
+  label: string;
+  openLabel?: string;
+  children: ReactNode;
+  className?: string;
+  triggerClassName?: string;
+  contentClassName?: string;
+  defaultOpen?: boolean;
+}
+
+/**
+ * Smooth progressive-disclosure panel inspired by ibelick/motion-primitives.
+ * Interruptible height/opacity reveal with chevron rotation and reduced-motion support.
+ */
+export function AnimatedDisclosure({
+  label,
+  openLabel,
+  children,
+  className,
+  triggerClassName,
+  contentClassName,
+  defaultOpen = false,
+}: AnimatedDisclosureProps) {
+  const [open, setOpen] = useState(defaultOpen);
+  const prefersReduced = useReducedMotion();
+
+  return (
+    <div className={className}>
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen((v) => !v)}
+        className={
+          triggerClassName ??
+          "text-xs font-medium text-accent-primary-text hover:underline cursor-pointer inline-flex items-center gap-1"
+        }
+      >
+        <span>{open && openLabel ? openLabel : label}</span>
+        <ChevronDown
+          className={`w-3.5 h-3.5 transition-transform duration-150 ${
+            open ? "rotate-180" : ""
+          }`}
+        />
+      </button>
+
+      <AnimatePresence initial={false}>
+        {open && (
+          <m.div
+            key="disclosure-panel"
+            initial={
+              prefersReduced
+                ? { opacity: 0 }
+                : { opacity: 0, height: 0, y: -4 }
+            }
+            animate={
+              prefersReduced
+                ? { opacity: 1 }
+                : { opacity: 1, height: "auto", y: 0 }
+            }
+            exit={
+              prefersReduced
+                ? { opacity: 0, transition: { duration: 0.1 } }
+                : {
+                    opacity: 0,
+                    height: 0,
+                    y: -3,
+                    transition: { duration: 0.16, ease: MOTION_EASE.exit },
+                  }
+            }
+            transition={{
+              duration: prefersReduced ? 0.12 : 0.22,
+              ease: MOTION_EASE.out,
+            }}
+            className="overflow-hidden"
+          >
+            <div className={contentClassName}>{children}</div>
+          </m.div>
+        )}
+      </AnimatePresence>
+    </div>
   );
 }
