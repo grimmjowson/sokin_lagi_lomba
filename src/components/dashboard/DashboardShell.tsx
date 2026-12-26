@@ -65,7 +65,7 @@ import {
 } from "@/lib/api/kawalmarginClient";
 import { getClientAuth, logoutSession } from "@/lib/firebase/client";
 import { generatePmk37Pdf } from "@/lib/pdf/generatePmk37Pdf";
-import type { MarketplaceChannel, ScreenState, StoreProfile } from "@/types/schema";
+import type { BusinessScale, MarketplaceChannel, ScreenState, StoreProfile } from "@/types/schema";
 
 function ChartSkeleton() {
   return (
@@ -143,6 +143,8 @@ export function DashboardShell() {
   const [overviewMenuOpen, setOverviewMenuOpen] = useState(false);
   const [selectedOverviewSkus, setSelectedOverviewSkus] = useState<string[]>([]);
   const [detailSkuCode, setDetailSkuCode] = useState<string | null>(null);
+  const [showProfileModal, setShowProfileModal] = useState(false);
+  const [draftProfile, setDraftProfile] = useState<StoreProfile>(DEMO_DASHBOARD_DATA.storeProfile);
   const [showAddProductModal, setShowAddProductModal] = useState(false);
   const [addProductTab, setAddProductTab] = useState<"manual" | "csv">("manual");
   const [quickNewSku, setQuickNewSku] = useState({
@@ -794,11 +796,14 @@ export function DashboardShell() {
               </div>
             </div>
 
-            {/* Workspace Switcher Card (Clickable to Edit Store Profile) */}
+            {/* Workspace Switcher Card (Opens In-Place Profile Modal) */}
             <button
               type="button"
-              onClick={() => setScreen("onboarding-1")}
-              title="Ubah profil & data toko"
+              onClick={() => {
+                setDraftProfile({ ...profile });
+                setShowProfileModal(true);
+              }}
+              title="Ubah profil & legalitas toko"
               className="w-full text-left rounded-[10px] bg-bg-surface hover:bg-bg-subtle/60 border border-border-subtle hover:border-border-strong px-3 py-2 flex items-center gap-2.5 shadow-[0_1px_2px_rgba(17,24,20,0.03)] transition-colors cursor-pointer"
             >
               <div className="w-7 h-7 rounded-[8px] bg-status-sky-bg text-accent-primary-text font-data font-bold text-[11px] flex items-center justify-center shrink-0">
@@ -812,6 +817,7 @@ export function DashboardShell() {
                   {summary.isDefaultDemo ? "Mode Demo" : "Toko Saya"} · {shortCity}
                 </div>
               </div>
+              <ChevronDown className="w-3.5 h-3.5 text-text-muted shrink-0" />
             </button>
 
             <div className="space-y-1 pt-1">
@@ -2824,6 +2830,231 @@ export function DashboardShell() {
               </div>
             </div>
           </aside>
+        </div>
+      )}
+
+      {/* In-Place Store Profile Modal (No Redirect Back to Onboarding) */}
+      {showProfileModal && (
+        <div
+          className="fixed inset-0 z-50 bg-black/55 backdrop-blur-[2px] flex items-center justify-center p-4 anim-backdrop-in"
+          onClick={() => setShowProfileModal(false)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Profil dan Legalitas Toko"
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-[540px] max-h-[90vh] overflow-y-auto bg-bg-surface border border-border-subtle rounded-[16px] shadow-[0_24px_60px_-12px_rgba(0,0,0,0.35)] anim-modal-in"
+          >
+            <div className="px-5 py-4 border-b border-border-subtle flex items-center justify-between gap-3 sticky top-0 bg-bg-surface z-10">
+              <div>
+                <h3 className="text-base font-semibold text-text-primary tracking-[-0.01em]">
+                  Profil &amp; Legalitas Toko
+                </h3>
+                <p className="text-xs text-text-muted mt-0.5">
+                  Perubahan langsung memperbarui hitungan pajak 0,5% dan diskon admin 50%.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowProfileModal(false)}
+                aria-label="Tutup profil toko"
+                className="w-8 h-8 rounded-[8px] hover:bg-bg-subtle text-text-muted hover:text-text-primary flex items-center justify-center shrink-0 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!draftProfile.storeName.trim() || !draftProfile.ownerName.trim()) {
+                  toast.error("Nama toko dan nama pemilik tidak boleh kosong.");
+                  return;
+                }
+                setProfile({
+                  ...draftProfile,
+                  storeName: draftProfile.storeName.trim(),
+                  ownerName: draftProfile.ownerName.trim(),
+                  city: draftProfile.city.trim() || profile.city,
+                });
+                setShowProfileModal(false);
+                toast.success("Profil toko diperbarui", {
+                  description: `Dashboard dan status pajak ${draftProfile.storeName.trim()} disinkronkan.`,
+                });
+              }}
+              className="p-5 space-y-4"
+            >
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <label className="text-[11px] font-medium text-text-secondary">Nama Toko *</label>
+                  <input
+                    type="text"
+                    required
+                    value={draftProfile.storeName}
+                    onChange={(e) => setDraftProfile({ ...draftProfile, storeName: e.target.value })}
+                    className="w-full h-9 px-3 rounded-[9px] bg-bg-canvas border border-border-strong text-xs text-text-primary focus:border-accent-primary focus:outline-none"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-[11px] font-medium text-text-secondary">
+                    Nama Pemilik (KTP) *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={draftProfile.ownerName}
+                    onChange={(e) => setDraftProfile({ ...draftProfile, ownerName: e.target.value })}
+                    className="w-full h-9 px-3 rounded-[9px] bg-bg-canvas border border-border-strong text-xs text-text-primary focus:border-accent-primary focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <label className="text-[11px] font-medium text-text-secondary">
+                    NIK / NPWP (16 Digit)
+                  </label>
+                  <input
+                    type="text"
+                    value={draftProfile.nikNpwp16}
+                    onChange={(e) =>
+                      setDraftProfile({
+                        ...draftProfile,
+                        nikNpwp16: e.target.value.replace(/\D/g, "").slice(0, 16),
+                      })
+                    }
+                    className="w-full h-9 px-3 rounded-[9px] bg-bg-canvas border border-border-strong text-xs font-data text-text-primary focus:border-accent-primary focus:outline-none"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-[11px] font-medium text-text-secondary">Kota</label>
+                  <input
+                    type="text"
+                    value={draftProfile.city}
+                    onChange={(e) => setDraftProfile({ ...draftProfile, city: e.target.value })}
+                    className="w-full h-9 px-3 rounded-[9px] bg-bg-canvas border border-border-strong text-xs text-text-primary focus:border-accent-primary focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <label className="text-[11px] font-medium text-text-secondary">
+                    Jenis Usaha
+                  </label>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    {(["OP", "BADAN"] as const).map((t) => (
+                      <button
+                        key={t}
+                        type="button"
+                        onClick={() => setDraftProfile({ ...draftProfile, taxpayerType: t })}
+                        className={`h-9 rounded-[9px] text-xs font-semibold border transition-colors cursor-pointer ${
+                          draftProfile.taxpayerType === t
+                            ? "bg-accent-primary text-white border-accent-primary"
+                            : "bg-bg-canvas text-text-secondary border-border-strong hover:text-text-primary"
+                        }`}
+                      >
+                        {t === "OP" ? "Perorangan" : "CV / PT"}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div className="space-y-1">
+                  <label className="text-[11px] font-medium text-text-secondary">
+                    Skala Usaha
+                  </label>
+                  <select
+                    value={draftProfile.businessScale}
+                    onChange={(e) =>
+                      setDraftProfile({
+                        ...draftProfile,
+                        businessScale: e.target.value as BusinessScale,
+                      })
+                    }
+                    className="w-full h-9 px-3 rounded-[9px] bg-bg-canvas border border-border-strong text-xs text-text-primary focus:border-accent-primary focus:outline-none"
+                  >
+                    <option value="MIKRO">Mikro (≤ Rp2 Miliar/thn)</option>
+                    <option value="KECIL">Kecil (Rp2–15 Miliar/thn)</option>
+                    <option value="MENENGAH">Menengah (&gt; Rp15 Miliar/thn)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-[11px] font-medium text-text-secondary">
+                  Total Penjualan Tahun Ini (Rp)
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  value={draftProfile.ytdRevenue2026 ?? 0}
+                  onChange={(e) =>
+                    setDraftProfile({
+                      ...draftProfile,
+                      ytdRevenue2026: Math.max(0, Number(e.target.value) || 0),
+                    })
+                  }
+                  className="w-full h-9 px-3 rounded-[9px] bg-bg-canvas border border-border-strong text-xs tabular-nums text-text-primary focus:border-accent-primary focus:outline-none"
+                />
+                <p className="text-[11px] text-text-muted">
+                  Batas bebas pajak 0,5% (PMK 37/2025) adalah Rp500.000.000 untuk usaha perorangan.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setDraftProfile({ ...draftProfile, hasNib: !draftProfile.hasNib })}
+                  className={`px-3 py-2.5 rounded-[10px] border text-left flex items-center justify-between text-xs cursor-pointer transition-colors ${
+                    draftProfile.hasNib
+                      ? "bg-status-mint-bg/50 border-status-mint-text/30 text-text-primary font-medium"
+                      : "bg-bg-canvas border-border-subtle text-text-secondary"
+                  }`}
+                >
+                  <span>Punya Izin Usaha (NIB)</span>
+                  <span className="text-[11px] font-semibold">
+                    {draftProfile.hasNib ? "Aktif" : "Belum"}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setDraftProfile({
+                      ...draftProfile,
+                      allProductsLocal: !draftProfile.allProductsLocal,
+                    })
+                  }
+                  className={`px-3 py-2.5 rounded-[10px] border text-left flex items-center justify-between text-xs cursor-pointer transition-colors ${
+                    draftProfile.allProductsLocal
+                      ? "bg-status-mint-bg/50 border-status-mint-text/30 text-text-primary font-medium"
+                      : "bg-bg-canvas border-border-subtle text-text-secondary"
+                  }`}
+                >
+                  <span>100% Produk Lokal</span>
+                  <span className="text-[11px] font-semibold">
+                    {draftProfile.allProductsLocal ? "Ya" : "Tidak"}
+                  </span>
+                </button>
+              </div>
+
+              <div className="pt-3 border-t border-border-subtle flex items-center justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowProfileModal(false)}
+                  className="h-9 px-4 rounded-[9px] bg-bg-subtle hover:bg-border-subtle text-xs font-medium text-text-primary cursor-pointer"
+                >
+                  Batal
+                </button>
+                <button
+                  type="submit"
+                  className="h-9 px-4 rounded-[9px] bg-accent-primary hover:bg-accent-primary-hover text-white text-xs font-semibold cursor-pointer"
+                >
+                  Simpan Perubahan
+                </button>
+              </div>
+            </form>
+          </div>
         </div>
       )}
 
