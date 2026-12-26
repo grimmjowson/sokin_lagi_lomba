@@ -40,6 +40,11 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { AgentMarkdown } from "@/components/dashboard/AgentMarkdown";
+import {
+  DashboardTour,
+  TourGuideMenu,
+  type TourModuleId,
+} from "@/components/dashboard/DashboardTour";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import {
   analyzeAuditPeriod,
@@ -188,6 +193,7 @@ export function DashboardShell() {
   const [resumeFinalText, setResumeFinalText] = useState<string | null>(null);
   const [fallbackModelUsed, setFallbackModelUsed] = useState<string | null>(null);
   const [signedInEmail, setSignedInEmail] = useState<string | null>(null);
+  const [activeTourModule, setActiveTourModule] = useState<TourModuleId | null>(null);
 
   const traceTimersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
   const auditInFlightRef = useRef(false);
@@ -808,6 +814,14 @@ export function DashboardShell() {
               </div>
               <div className="flex items-center gap-1">
                 <ThemeToggle variant="icon" />
+                <TourGuideMenu
+                  activeTab={activeNav}
+                  onSelectModule={(mod) => {
+                    setActiveNav(mod);
+                    setActiveTourModule(mod);
+                  }}
+                  align="left"
+                />
                 <button
                   type="button"
                   onClick={() =>
@@ -835,6 +849,7 @@ export function DashboardShell() {
             {/* Workspace Switcher Card (Opens In-Place Profile Modal) */}
             <button
               type="button"
+              data-tour="tour-profile"
               onClick={() => {
                 setDraftProfile({ ...profile });
                 setShowProfileModal(true);
@@ -969,7 +984,7 @@ export function DashboardShell() {
               </button>
             </div>
 
-            <div className="space-y-0.5 pt-2 border-t border-border-subtle">
+            <div data-tour="tour-sidebar-footer" className="space-y-0.5 pt-2 border-t border-border-subtle">
               {signedInEmail ? (
                 <button
                   type="button"
@@ -1055,6 +1070,14 @@ export function DashboardShell() {
 
               <div className="flex items-center gap-1.5 shrink-0">
                 <ThemeToggle variant="icon" />
+                <TourGuideMenu
+                  activeTab={activeNav}
+                  onSelectModule={(mod) => {
+                    setActiveNav(mod);
+                    setActiveTourModule(mod);
+                  }}
+                  align="right"
+                />
                 <button
                   type="button"
                   disabled={isRunningAudit}
@@ -1114,11 +1137,13 @@ export function DashboardShell() {
               </p>
             </div>
             <div className="flex items-center gap-2.5 shrink-0">
-              <AuditPeriodPicker
-                range={auditPeriodRange}
-                onChange={setAuditPeriodRange}
-                align="right"
-              />
+              <div data-tour="tour-period">
+                <AuditPeriodPicker
+                  range={auditPeriodRange}
+                  onChange={setAuditPeriodRange}
+                  align="right"
+                />
+              </div>
               {summary.isDefaultDemo && (
                 <button
                   type="button"
@@ -1314,6 +1339,7 @@ export function DashboardShell() {
               {/* Top Row: Hero + Tax/SAPA Schedule */}
               <section className="grid grid-cols-1 xl:grid-cols-12 gap-5">
                 <div
+                  data-tour="tour-hero"
                   className={`xl:col-span-7 ${
                     isExecuted ? "hero-mint-wash" : "hero-cyan-wash"
                   } ${
@@ -1427,7 +1453,10 @@ export function DashboardShell() {
                 </div>
 
                 {/* Tax & Admin Discount Summary Card */}
-                <div className="xl:col-span-5 bg-white rounded-[14px] border border-border-subtle p-5 flex flex-col justify-between gap-4">
+                <div
+                  data-tour="tour-tax-summary"
+                  className="xl:col-span-5 bg-white rounded-[14px] border border-border-subtle p-5 flex flex-col justify-between gap-4"
+                >
                   <div className="flex items-center justify-between">
                     <h2 className="text-sm font-bold text-text-primary">
                       Pajak &amp; Uang Tertahan
@@ -1755,7 +1784,7 @@ export function DashboardShell() {
               </section>
 
               {/* Charts Row */}
-              <section className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+              <section data-tour="tour-charts" className="grid grid-cols-1 lg:grid-cols-2 gap-5">
                 <SkuProfitBarChart
                   skus={summary.displayedSkus}
                   isSimulated={isExecuted}
@@ -1885,7 +1914,10 @@ export function DashboardShell() {
                 ];
 
                 return (
-                  <section className="bg-white rounded-[14px] border border-border-subtle overflow-hidden">
+                  <section
+                    data-tour="tour-overview-table"
+                    className="bg-white rounded-[14px] border border-border-subtle overflow-hidden"
+                  >
                     {/* Top Header Row */}
                     <div className="px-5 pt-4 pb-3 flex flex-wrap items-center justify-between gap-3">
                       <div className="flex items-center gap-2.5">
@@ -2558,7 +2590,10 @@ export function DashboardShell() {
                 return (
                   <div className="space-y-4">
                     {/* 4-KPI Summary Strip for Produk Page */}
-                    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 tabular-nums">
+                    <div
+                      data-tour="tour-sku-kpi"
+                      className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 tabular-nums"
+                    >
                       <div className="bg-white rounded-[14px] border border-border-subtle p-4">
                         <div className="text-[11px] font-medium text-text-muted">Total Produk</div>
                         <div className="text-xl font-bold text-text-primary mt-1">
@@ -2612,9 +2647,15 @@ export function DashboardShell() {
                     </div>
 
                     {/* Full-Featured Finora Product Ledger */}
-                    <section className="bg-white rounded-[14px] border border-border-subtle overflow-hidden">
+                    <section
+                      data-tour="tour-sku-table"
+                      className="bg-white rounded-[14px] border border-border-subtle overflow-hidden"
+                    >
                       {/* Header Toolbar */}
-                      <div className="px-5 pt-4 pb-3 flex flex-wrap items-center justify-between gap-3">
+                      <div
+                        data-tour="tour-sku-toolbar"
+                        className="px-5 pt-4 pb-3 flex flex-wrap items-center justify-between gap-3"
+                      >
                         <div className="flex items-center gap-2.5">
                           <span className="w-7 h-7 rounded-[7px] bg-bg-subtle border border-border-subtle text-text-secondary flex items-center justify-center shrink-0">
                             <List className="w-3.5 h-3.5" />
@@ -3218,7 +3259,10 @@ export function DashboardShell() {
                 </div>
 
                 {/* 3 Crisp Metric Columns separated by subtle hairlines */}
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 py-4 border-y border-border-subtle tabular-nums">
+                <div
+                  data-tour="tour-tax-limit"
+                  className="grid grid-cols-1 sm:grid-cols-3 gap-4 py-4 border-y border-border-subtle tabular-nums"
+                >
                   <div>
                     <div className="text-[11px] text-text-muted">Total Penjualan Tahun Ini</div>
                     <div className="text-base font-semibold text-text-primary mt-1">
@@ -3261,7 +3305,7 @@ export function DashboardShell() {
                 </div>
 
                 {/* Single Flat Editorial Document Preview (No Nested Boxes) */}
-                <div className="space-y-3 text-xs">
+                <div data-tour="tour-tax-pdf" className="space-y-3 text-xs">
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-semibold text-text-primary">
                       Pratinjau Isi Surat Pernyataan
@@ -3313,7 +3357,7 @@ export function DashboardShell() {
                 </div>
               </div>
 
-              <div className="lg:col-span-5 space-y-5">
+              <div data-tour="tour-tax-sapa" className="lg:col-span-5 space-y-5">
                 <div className="bg-white rounded-[14px] border border-border-subtle p-5 space-y-4">
                   <div className="flex items-start justify-between gap-3">
                     <div>
@@ -4347,6 +4391,20 @@ export function DashboardShell() {
         );
       })()}
 
+      {/* Contextual Interactive Spotlight Product Tour (4 Modules, 15 Steps) */}
+      <DashboardTour
+        activeTab={activeNav}
+        activeTourModule={activeTourModule}
+        onStartModule={(mod) => {
+          setActiveNav(mod);
+          setActiveTourModule(mod);
+        }}
+        onCloseTour={() => setActiveTourModule(null)}
+        isBlockedByModal={
+          isHitl || showProfileModal || showAddProductModal || detailSkuCode !== null
+        }
+      />
+
       {/* HITL Modal */}
       {isHitl && (
         <HitlApprovalCard
@@ -4393,7 +4451,10 @@ function SkuCardsSection({
   const useFiveGrid = filteredSkus.length === 5;
 
   return (
-    <section className="bg-white rounded-[14px] border border-border-subtle p-5 space-y-4">
+    <section
+      data-tour="tour-sku-cards"
+      className="bg-white rounded-[14px] border border-border-subtle p-5 space-y-4"
+    >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-base font-bold text-text-primary">
@@ -4605,7 +4666,10 @@ function AuditTrailSection({
 }) {
   const latestLabel = auditLogs[0]?.decision === "APPROVED" ? "Diterapkan" : "Ditolak";
   return (
-    <section className="bg-white rounded-[14px] border border-border-subtle p-5 space-y-3">
+    <section
+      data-tour="tour-audit-log"
+      className="bg-white rounded-[14px] border border-border-subtle p-5 space-y-3"
+    >
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-base font-bold text-text-primary">Riwayat Persetujuan</h2>
         <span
