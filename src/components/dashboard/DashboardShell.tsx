@@ -81,7 +81,7 @@ import type { BusinessScale, MarketplaceChannel, ScreenState, StoreProfile } fro
 
 function ChartSkeleton() {
   return (
-    <div className="h-[346px] w-full animate-pulse rounded-[18px] border border-border-subtle bg-white p-5 shadow-[0_6px_24px_rgba(15,23,42,0.04)]">
+    <div className="h-[346px] w-full animate-pulse rounded-[18px] border border-border-subtle bg-bg-surface p-5 shadow-[0_6px_24px_rgba(15,23,42,0.04)]">
       <div className="mb-2 h-4 w-52 rounded bg-bg-subtle" />
       <div className="mb-4 h-3.5 w-72 rounded bg-bg-subtle" />
       <div className="h-[250px] w-full rounded-xl bg-bg-canvas" />
@@ -403,13 +403,21 @@ export function DashboardShell() {
         setActiveAgentRun({ source: "local" });
       }
 
-      toast.warning("Audit selesai, siap ditinjau", {
-        description: "Cek saran perbaikan harga & klaim escrow sebelum diterapkan.",
-        action: {
-          label: "Tinjau",
-          onClick: () => openHitlModal(),
-        },
-      });
+      toast.warning(
+        res.code === "CLIENT_TIMEOUT"
+          ? "Audit selesai (mode cepat lokal)"
+          : "Audit selesai, siap ditinjau",
+        {
+          description:
+            res.code === "CLIENT_TIMEOUT"
+              ? "Server AI sedang padat (>15 dtk). Hasil dihitung dengan engine lokal & siap ditinjau."
+              : "Cek saran perbaikan harga & klaim escrow sebelum diterapkan.",
+          action: {
+            label: "Tinjau",
+            onClick: () => openHitlModal(),
+          },
+        }
+      );
     } finally {
       auditInFlightRef.current = false;
       setIsRunningAudit(false);
@@ -1041,7 +1049,7 @@ export function DashboardShell() {
         {/* Main Column Wrapper (Sticky Mobile Bar + Content) */}
         <div className="min-w-0 flex flex-col">
           {/* Compact Sticky Mobile/Tablet Header (< lg) */}
-          <header className="lg:hidden sticky top-0 z-30 bg-white/95 backdrop-blur-xs border-b border-border-subtle px-4 py-2.5 space-y-2">
+          <header className="lg:hidden sticky top-0 z-30 bg-bg-surface/95 backdrop-blur-xs border-b border-border-subtle px-4 py-2.5 space-y-2">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2.5 min-w-0">
                 <button
@@ -3278,7 +3286,9 @@ export function DashboardShell() {
                   </div>
 
                   <div className="sm:border-l sm:border-border-subtle sm:pl-4">
-                    <div className="text-[11px] text-text-muted">Hemat Pajak / Bulan</div>
+                    <div className="text-[11px] text-text-muted">
+                      Hemat Pajak ({periodMeta.isFullCalendarMonth ? "Bulanan" : `${periodMeta.days} hr`})
+                    </div>
                     <div className="text-base font-semibold text-text-primary mt-1">
                       {formatRupiah(summary.pmkSaving)}
                     </div>
@@ -3373,7 +3383,9 @@ export function DashboardShell() {
                       <div className="text-sm font-semibold text-text-primary">
                         +{formatCompactIdr(summary.sapaSaving)}
                       </div>
-                      <div className="text-[11px] text-text-muted">per bulan</div>
+                      <div className="text-[11px] text-text-muted">
+                        {periodMeta.isFullCalendarMonth ? "per bulan" : `per ${periodMeta.days} hari`}
+                      </div>
                     </div>
                   </div>
 
@@ -3514,16 +3526,16 @@ export function DashboardShell() {
               <nav className="space-y-1.5" aria-label="Menu mobile">
                 {(
                   [
-                    { id: "overview", label: "Overview Audit", icon: LayoutGrid },
+                    { id: "overview", label: "Ringkasan", icon: LayoutGrid },
                     {
                       id: "sku",
-                      label: `Rincian ${summary.displayedSkus.length} SKU`,
+                      label: `Produk (${summary.displayedSkus.length})`,
                       icon: Package,
                     },
                     { id: "tax", label: "Hemat Pajak & Admin", icon: Landmark },
                     {
                       id: "audit",
-                      label: `Audit Trail (${auditLogs.length})`,
+                      label: `Riwayat (${auditLogs.length})`,
                       icon: FileClock,
                     },
                   ] as const
@@ -3551,7 +3563,35 @@ export function DashboardShell() {
               </nav>
             </div>
 
-            <div className="space-y-2.5 border-t border-border-subtle pt-4">
+            <div className="space-y-2 border-t border-border-subtle pt-4">
+              {signedInEmail ? (
+                <button
+                  type="button"
+                  onClick={async () => {
+                    try {
+                      await logoutSession();
+                      setSignedInEmail(null);
+                      setMobileDrawerOpen(false);
+                      toast.info("Anda telah keluar dari akun");
+                    } catch {
+                      toast.error("Gagal keluar dari sesi");
+                    }
+                  }}
+                  className="w-full px-3 py-2 rounded-lg text-xs font-medium text-text-secondary hover:text-status-pink-text flex items-center justify-between gap-2 cursor-pointer"
+                >
+                  <span className="truncate">{signedInEmail}</span>
+                  <span className="text-[11px] font-semibold shrink-0">Keluar</span>
+                </button>
+              ) : (
+                <Link
+                  href="/login"
+                  onClick={() => setMobileDrawerOpen(false)}
+                  className="w-full px-3 py-2 rounded-lg text-xs font-medium text-accent-primary-text hover:bg-bg-subtle flex items-center gap-2.5 transition-colors"
+                >
+                  <Lock className="w-3.5 h-3.5" />
+                  <span>Masuk / Daftar Akun</span>
+                </Link>
+              )}
               <button
                 type="button"
                 onClick={handleResetDemo}
@@ -3569,7 +3609,7 @@ export function DashboardShell() {
                 className="w-full px-3 py-2 rounded-lg text-xs font-medium text-text-secondary hover:text-text-primary flex items-center gap-2.5 cursor-pointer"
               >
                 <LogOut className="w-3.5 h-3.5" />
-                <span>Kembali ke Gerbang</span>
+                <span>Kembali ke Beranda</span>
               </button>
               <details className="pt-1.5 mt-1 border-t border-border-subtle/70">
                 <summary className="px-3 py-1 text-[11px] font-medium text-text-muted hover:text-text-secondary cursor-pointer select-none list-none flex items-center justify-between">
@@ -3582,26 +3622,35 @@ export function DashboardShell() {
                     setShow429((v) => !v);
                     setMobileDrawerOpen(false);
                   }}
-                  className="mt-1 w-full px-3 py-2 rounded-lg text-xs font-medium text-text-muted hover:text-[#991B1B] hover:bg-bg-subtle flex items-center gap-2.5 cursor-pointer"
+                  className="mt-1 w-full px-3 py-2 rounded-lg text-xs font-medium text-text-muted hover:text-status-pink-text hover:bg-bg-subtle flex items-center gap-2.5 cursor-pointer"
                 >
                   <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
                   <span>{show429 ? "Tutup Simulasi 429" : "Uji Fallback 429"}</span>
                 </button>
               </details>
 
-              <div className="pt-2 border-t border-border-subtle flex items-center gap-2.5 min-w-0">
-                <div className="w-8 h-8 rounded-full bg-bg-sidebar-active text-accent-primary-text font-bold text-xs flex items-center justify-center shrink-0">
+              <button
+                type="button"
+                onClick={() => {
+                  setDraftProfile({ ...profile });
+                  setMobileDrawerOpen(false);
+                  setShowProfileModal(true);
+                }}
+                className="w-full text-left pt-2.5 border-t border-border-subtle flex items-center gap-2.5 min-w-0 hover:opacity-85 transition-opacity cursor-pointer"
+              >
+                <div className="w-8 h-8 rounded-[8px] bg-bg-sidebar-active text-accent-primary-text font-data font-bold text-xs flex items-center justify-center shrink-0">
                   {storeInitials}
                 </div>
-                <div className="min-w-0">
+                <div className="min-w-0 flex-1">
                   <div className="text-xs font-bold text-text-primary truncate">
                     {profile.storeName}
                   </div>
                   <div className="text-[11px] text-text-muted truncate">
-                    {summary.isDefaultDemo ? "Demo" : "Toko Saya"}, {shortCity}
+                    {summary.isDefaultDemo ? "Mode Demo" : "Toko Saya"} · {shortCity}
                   </div>
                 </div>
-              </div>
+                <ChevronDown className="w-3.5 h-3.5 text-text-muted shrink-0" />
+              </button>
             </div>
           </aside>
         </div>

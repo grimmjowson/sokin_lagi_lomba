@@ -191,14 +191,15 @@ export function HitlApprovalCard({
                         </div>
                         <div className="text-[11px] text-text-muted mt-0.5">
                           {accProposal?.rationale ||
-                            `Bundle 2-Pack ${formatRupiah(params.accBundlePrice)}, stop Promo Xtra`}
+                            `Paket hemat isi 2 (${formatRupiah(params.accBundlePrice)}), nonaktifkan Promo Xtra`}
                         </div>
                       </td>
                       <td className="px-4 py-3 text-right font-semibold text-status-pink-text whitespace-nowrap">
                         {formatRupiah(accSku?.monthlyProfitBaseline ?? -315_945)}
                       </td>
                       <td className="px-4 py-3 text-right font-bold text-status-mint-text whitespace-nowrap">
-                        {formatRupiah(summary.accProfitEst, true)} / bln
+                        {formatRupiah(summary.accProfitEst, true)}
+                        {periodUnitSuffix}
                       </td>
                     </tr>
                     <tr>
@@ -211,14 +212,15 @@ export function HitlApprovalCard({
                         </div>
                         <div className="text-[11px] text-text-muted mt-0.5">
                           {fshProposal?.rationale ||
-                            `Repricing ${formatRupiah(params.fshReprice)} (asumsi volume -10%)`}
+                            `Sesuaikan harga ke ${formatRupiah(params.fshReprice)} (estimasi volume -10%)`}
                         </div>
                       </td>
                       <td className="px-4 py-3 text-right font-medium text-text-secondary whitespace-nowrap">
                         {formatRupiah(fshSku?.monthlyProfitBaseline ?? 272_868)}
                       </td>
                       <td className="px-4 py-3 text-right font-bold text-status-mint-text whitespace-nowrap">
-                        {formatRupiah(summary.fshProfitEst)} / bln
+                        {formatRupiah(summary.fshProfitEst)}
+                        {periodUnitSuffix}
                       </td>
                     </tr>
                   </>
@@ -226,11 +228,10 @@ export function HitlApprovalCard({
                   <tr>
                     <td className="px-4 py-3">
                       <div className="font-semibold text-text-primary">
-                        Optimasi {riskySkus.length || summary.displayedSkus.length} SKU Prioritas
-                        (CSV)
+                        Optimasi {riskySkus.length || summary.displayedSkus.length} Produk Prioritas
                       </div>
                       <div className="text-[11px] text-text-muted mt-0.5">
-                        Repricing &amp; pangkas biaya promo SKU margin rendah
+                        Penyesuaian harga &amp; pangkas biaya promo produk bermargin tipis
                       </div>
                     </td>
                     <td className="px-4 py-3 text-right font-semibold text-status-amber-text whitespace-nowrap">
