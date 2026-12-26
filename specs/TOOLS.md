@@ -116,6 +116,10 @@ Menjalankan simulasi deterministik Before vs After untuk skenario penyelamatan S
   "parameters": {
     "type": "object",
     "properties": {
+      "storeId": {
+        "type": "string",
+        "description": "ID toko yang disimulasikan (opsional, default toko aktif)."
+      },
       "skuIds": {
         "type": "array",
         "items": { "type": "string" },

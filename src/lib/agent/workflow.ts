@@ -1,7 +1,10 @@
 import { resumeAgent, runAgent } from "./engine";
-import { createMockPorts } from "./mockAdapter";
 import type { AgentPorts } from "./ports";
-import { createKawalMarginTools, type ProposeRescueBundleArgs } from "./tools";
+import {
+  createKawalMarginHitlTools,
+  createKawalMarginTools,
+  type ProposeRescueBundleArgs,
+} from "./tools";
 import type {
   GatheredToolResult,
   HitlDecision,
@@ -124,6 +127,7 @@ export function buildDefaultAuditPrompt(storeId: string, period: string): string
  */
 export function mapProposalToEditableParams(
   proposedArgs: Record<string, unknown>,
+  gatheredResults?: GatheredToolResult[],
 ): EditableHitlParamsView {
   const skuUpdates = Array.isArray(proposedArgs.skuUpdates)
     ? (proposedArgs.skuUpdates as Array<Record<string, unknown>>)
@@ -135,17 +139,38 @@ export function mapProposalToEditableParams(
   const accPrice = Number(accUpdate?.newPrice);
   const fshPrice = Number(fshUpdate?.newPrice);
 
+  let pmk37Eligible: boolean | undefined;
+  let sapaEligible: boolean | undefined;
+  if (Array.isArray(gatheredResults)) {
+    for (let i = gatheredResults.length - 1; i >= 0; i--) {
+      const entry = gatheredResults[i];
+      if (
+        entry.toolName === "evaluate_tax_and_sapa_compliance" &&
+        !entry.isError &&
+        entry.result &&
+        typeof entry.result === "object"
+      ) {
+        const rec = entry.result as Record<string, unknown>;
+        if (typeof rec.pmk37ExemptEligible === "boolean") {
+          pmk37Eligible = rec.pmk37ExemptEligible;
+        }
+        if (typeof rec.sapaEligible === "boolean") {
+          sapaEligible = rec.sapaEligible;
+        }
+        break;
+      }
+    }
+  }
+
+  // Fail-closed: only enable tax/SAPA flags when explicitly true AND not ruled ineligible by engine.
+  const proposedPmk37 = proposedArgs.generatePmk37Pdf === true;
+  const proposedSapa = proposedArgs.prepareSapaChecklist === true;
+
   return {
     accBundlePrice: Number.isFinite(accPrice) && accPrice > 0 ? accPrice : 49_000,
     fshReprice: Number.isFinite(fshPrice) && fshPrice > 0 ? fshPrice : 115_000,
-    generatePmk37Pdf:
-      typeof proposedArgs.generatePmk37Pdf === "boolean"
-        ? proposedArgs.generatePmk37Pdf
-        : true,
-    prepareSapaChecklist:
-      typeof proposedArgs.prepareSapaChecklist === "boolean"
-        ? proposedArgs.prepareSapaChecklist
-        : true,
+    generatePmk37Pdf: pmk37Eligible === false ? false : proposedPmk37,
+    prepareSapaChecklist: sapaEligible === false ? false : proposedSapa,
   };
 }
 
@@ -235,7 +260,10 @@ export async function runKawalMarginAudit(
       toolName: runResult.toolName,
       proposal: proposedArgs,
       proposedArgs,
-      editableParams: mapProposalToEditableParams(runResult.proposedArgs),
+      editableParams: mapProposalToEditableParams(
+        runResult.proposedArgs,
+        runResult.gatheredResults,
+      ),
       traceSteps: uiTraceSteps,
       rawTraceSteps: runResult.traceSteps,
       gatheredResults: runResult.gatheredResults,
@@ -265,10 +293,7 @@ export async function runKawalMarginAudit(
 export async function resumeKawalMarginAudit(
   input: ResumeKawalMarginAuditInput,
 ): Promise<ResumeAgentResult> {
-  const ports = input.ports ?? createMockPorts();
-  const hitlTools = createKawalMarginTools(ports).filter(
-    (tool) => tool.mode === "hitl_gate",
-  );
+  const hitlTools = createKawalMarginHitlTools();
 
   return resumeAgent({
     interactionId: input.interactionId,
