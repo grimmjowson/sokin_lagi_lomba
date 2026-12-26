@@ -1,4 +1,4 @@
-﻿# Unified System Contracts — KawalMargin AI
+﻿# Unified System Contracts — Netto
 
 Dokumen ini menjadi kontrak resmi bersama antara **Backend** (`feat/backend-engine`), **Frontend** (`feat/frontend-ui`), dan **AI Agent** (`feat/agent`).
 
@@ -38,7 +38,7 @@ Dokumen ini menjadi kontrak resmi bersama antara **Backend** (`feat/backend-engi
 - **Response `200 OK`:**
   - `source`: `"api"`
   - `status`: `"completed" | "awaiting_approval"`
-  - `auditEntry`: `{ logId, actionId, decision, actor, summary, profitDeltaProjected, beforeTotal?, afterTotal?, timestampLabel }`
+  - `auditEntry`: `{ logId, actionId, decision, actor, summary, changes?, profitDeltaProjected, beforeTotal?, afterTotal?, timestampLabel, timestampIso? }`
   - `finalText?`: `string` *(Markdown hasil `resumeAgent()`)*
   - `modelUsed?`: `string`
   - `fallbackTriggered?`: `boolean`

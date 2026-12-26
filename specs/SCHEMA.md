@@ -1,4 +1,4 @@
-# KawalMargin AI — Cloud Firestore Schema (`feat/backend-engine`)
+# Netto — Cloud Firestore Schema (`feat/backend-engine`)
 
 ## 1. Isolasi Data per Sesi (Anonymous Auth)
 Untuk mencegah data saling timpa saat beberapa juri menguji URL Vercel secara bersamaan (tanpa form login), seluruh data diisolasi di bawah dokumen sesi milik `uid` Firebase Anonymous Auth:

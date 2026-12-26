@@ -5,6 +5,25 @@ export const PMK37_EXEMPT_THRESHOLD_IDR = 500_000_000;
 export const PMK37_RATE = 0.005;
 export const SAPA_TIER1_DISCOUNT_RATE = 0.5;
 
+/**
+ * Menghitung tanggal Jumat terdekat berikutnya (format YYYY-MM-DD, zona Asia/Jakarta)
+ * sebagai jadwal tarik data mingguan SAPA UMKM agar tidak pernah kadaluarsa.
+ */
+export function getNextFridayCutoffIso(referenceDate = new Date()): string {
+  const jakartaDateStr = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Jakarta",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(referenceDate);
+  const [y, m, d] = jakartaDateStr.split("-").map(Number);
+  const utcDay = new Date(Date.UTC(y, m - 1, d));
+  const dow = utcDay.getUTCDay(); // 0=Min ... 5=Jum, 6=Sab
+  const daysUntilFriday = (5 - dow + 7) % 7 || 7;
+  utcDay.setUTCDate(utcDay.getUTCDate() + daysUntilFriday);
+  return utcDay.toISOString().slice(0, 10);
+}
+
 export type ComplianceProfileInput = Omit<StoreProfile, "id"> & { id?: string };
 
 export interface TaxAndSapaComplianceResult {

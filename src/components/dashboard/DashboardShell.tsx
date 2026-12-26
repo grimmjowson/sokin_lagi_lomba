@@ -618,7 +618,6 @@ export function DashboardShell() {
     await generatePmk37Pdf({
       profile,
       ytdRevenue: summary.ytdRevenue,
-      signingDateLabel: "18 Desember 2026",
     });
     toast.success(
       isBadan
@@ -3354,7 +3353,16 @@ export function DashboardShell() {
                     </div>
                     <div className="pt-2.5 pb-1 flex flex-wrap items-center justify-between gap-3">
                       <div className="text-[11px] text-text-muted">
-                        {shortCity}, 18 Des 2026 · {profile.ownerName}
+                        {shortCity},{" "}
+                        <time suppressHydrationWarning>
+                          {new Intl.DateTimeFormat("id-ID", {
+                            day: "2-digit",
+                            month: "short",
+                            year: "numeric",
+                            timeZone: "Asia/Jakarta",
+                          }).format(new Date())}
+                        </time>{" "}
+                        · {profile.ownerName}
                       </div>
                       <span className="text-[11px] text-text-muted border border-dashed border-border-strong rounded-[6px] px-2.5 py-1">
                         Meterai Rp10.000 / e-Meterai

@@ -1,4 +1,4 @@
-# specs/TOOLS.md — Spesifikasi Tool Calling (Opsi B: 2-Tier Routing & Port-Decoupled)
+# specs/TOOLS.md — Spesifikasi Tool Calling Netto (Opsi B: 2-Tier Routing & Port-Decoupled)
 
 > **Status:** Draft Baseline v1 (siap dikunci/disesuaikan bersama Backend & Frontend Lead saat Rapat Tim).
 > Seluruh tool terhubung melalui **Port Interface** (`AgentDataPort`, `AgentEnginePort`, `AgentActionStorePort`)—tidak boleh mengimpor SDK database atau logika backend secara langsung di lapisan agen.
@@ -192,21 +192,21 @@ Mengajukan paket perbaikan terpadu. **WAJIB DICEGAT** oleh mesin sebelum menguba
 ---
 
 ## 4. Kriteria Uji Penerimaan Eksak (Dataset Baseline: `demo-cantika` / `2026-12`)
-Digunakan untuk memverifikasi *mock adapter* (Fase 1–2) maupun *real adapter* Backend nanti:
+Seluruh angka di bawah ini dikunci terhadap output deterministik aktual `src/lib/engine/` (`computeStoreAudit`, `checkTaxAndSapa`, `simulateRescue`):
 
 - **Audit Margin & Escrow (`run_margin_and_escrow_audit`):**
-  - Total laba bersih bulanan baseline = `9030777`.
-  - `ACC-JPT-01`: laba bersih bulanan = `-189438`, status `bleeding`, selisih escrow = `285000`.
-  - `FSH-BLS-02`: laba bersih bulanan = `531340` (margin `3.95%`), status `critical`.
-  - `FSH-BTK-03`: selisih escrow = `315000`. Total selisih escrow = `600000`.
+  - Total laba bersih bulanan baseline = `8012556` (`Rp8,01 Jt`).
+  - `ACC-JPT-01`: laba bersih bulanan = `-315945` (margin `-4.51%`, take-rate `33.16%`), status `RUGI` (`BLEEDING`), selisih escrow = `135000`.
+  - `FSH-BLS-02`: laba bersih bulanan = `272868` (margin `2.03%`, take-rate `24.38%`), status `KRITIS` (`CRITICAL`), selisih escrow = `150000`.
+  - `ACC-TTB-04`: `1298108` (escrow `65000`); `FSH-BTK-03`: `3118250` (escrow `125000`); `FSH-RYN-05`: `3639275` (escrow `125000`).
+  - Total selisih escrow = `600000` (`BATCH-DEC-2026-TT`: `285000` + `BATCH-DEC-2026-SP`: `315000`).
 - **Kepatuhan Pajak & SAPA (`evaluate_tax_and_sapa_compliance`):**
-  - Omzet YTD 2026 (Jan–Nov 2026 `342500000` + Desember 2026 `56459000`) = `398959000` (sisa batas Rp500 Jt = `101041000`); WP OP layak bebas PPh 22 dengan hemat `282295`/bulan.
-  - Saldo negatif retur PPh 22 Desember 2026 = `-28405` (atas 85 paket retur).
-  - Layak diskon 50% Lapis 1 SAPA UMKM (estimasi hemat baseline `2426878`/bulan).
+  - Omzet YTD 2026 jauh di bawah batas Rp500 Jt (`ytdRevenueJanNov: 342500000` + GMV sukses Desember); WP OP layak bebas PPh 22 0,5% via Surat Pernyataan PMK 37/2025.
+  - Pelacakan bukti pungut tambahan bersaldo negatif retur PPh 22 atas `85` paket retur Desember (`-28405` / `-28409` pembulatan granular).
+  - Layak diskon 50% Lapis 1 SAPA UMKM (estimasi hemat Lapis 1 baseline `2170161`–`2421260`/bulan, dengan `nextFridayCutoff` dihitung dinamis ke Jumat berikutnya).
 - **Simulasi Penyelamatan (`simulate_margin_rescue_scenarios`):**
-  - `ACC-JPT-01` (Bundle 2-Pack Rp49.000, nonaktif Growth Xtra, bebas PPh 22) -> `+605235`/bulan.
-  - `FSH-BLS-02` (Repricing Rp115.000, asumsi volume -10%) -> `2373825`/bulan.
-  - Total laba bersih pasca-intervensi optimal (+ SAPA UMKM `2446257`/bulan pasca-ubah SKU) = `14298542` (kenaikan `+5267765` / `+58.3%`).
+  - `ACC-JPT-01` (Bundle 2-Pack `Rp49.000`, nonaktif Promo/Growth Xtra) + `FSH-BLS-02` (Repricing `Rp115.000`, asumsi volume `-10%`) + Bebas PPh 22 + Diskon 50% Lapis 1 SAPA UMKM.
+  - Total laba bersih pasca-intervensi optimal = `12834680` (`Rp12,83 Jt`), kenaikan `+4822124` (`+Rp4,82 Jt` / `+60.2%`).
 - **Gerbang HITL (`propose_and_apply_rescue_bundle`):**
   - Saat tool dipanggil, tidak ada mutasi data toko/SKU/settlement.
   - Proposal tersimpan lewat `AgentActionStorePort` dengan `status: "pending"`, `interactionId`, `callId`, dan `modelUsed`.

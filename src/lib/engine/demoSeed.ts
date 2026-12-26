@@ -4,6 +4,7 @@ import type {
   StoreProfile,
   TaxComplianceLedger,
 } from "@/lib/firebase/types";
+import { getNextFridayCutoffIso } from "./compliance";
 
 export const CANONICAL_STORE_ID = "demo-cantika";
 export const DEMO_FALLBACK_UID = "demo-fallback";
@@ -222,6 +223,6 @@ export const CANONICAL_TAX_LEDGER: TaxComplianceLedger = {
   sapaEligibility: {
     eligible: true,
     estimatedMonthlySaving: 2_421_260,
-    nextFridayCutoff: "2026-12-25",
+    nextFridayCutoff: getNextFridayCutoffIso(),
   },
 };
