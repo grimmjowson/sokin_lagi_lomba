@@ -45,6 +45,7 @@ import {
   AnimatedDisclosure,
   MOTION_EASE,
   MOTION_SPRING,
+  MaterializeCard,
   OpticalView,
   SlidingPill,
   StaggerSection,
@@ -59,6 +60,7 @@ import {
 import {
   RollingCompactJuta,
   RollingPercent,
+  RollingRupiah,
 } from "@/components/motion/RollingNumbers";
 import {
   DashboardTour,
@@ -1386,10 +1388,11 @@ export function DashboardShell() {
           {activeNav === "overview" && (
             <OpticalView key="tab-overview" className="space-y-5">
               {/* Quiet Single-Surface 3-Step Hairline Stepper */}
-              <StaggerSection index={0}>
-              <section
+              <MaterializeCard
+                index={0}
+                hoverLift={false}
                 aria-label="Panduan 3 langkah audit"
-                className="bg-bg-surface rounded-2xl border border-border-subtle overflow-hidden"
+                className="bg-bg-surface rounded-2xl border border-border-subtle"
               >
                 <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-border-subtle">
                   <div className="flex items-center gap-3 px-4 py-3">
@@ -1454,13 +1457,13 @@ export function DashboardShell() {
                     </div>
                   </div>
                 </div>
-              </section>
-              </StaggerSection>
+              </MaterializeCard>
 
               {/* Top Row: Hero Moment + Tax/Escrow Summary */}
-              <StaggerSection index={1}>
               <section className="grid grid-cols-1 xl:grid-cols-12 gap-5">
-                <div
+                <MaterializeCard
+                  index={1}
+                  veilTone="dark"
                   data-tour="tour-hero"
                   className={`xl:col-span-7 ${
                     isExecuted ? "hero-mint-wash" : "hero-cyan-wash"
@@ -1476,17 +1479,17 @@ export function DashboardShell() {
                       <div className="text-3xl sm:text-[32px] font-semibold tracking-[-0.025em] text-white mt-1.5 tabular-nums leading-none">
                         {isExecuted ? (
                           <>
-                            <RollingCompactJuta value={summary.optimalProfit} />{" "}
+                            <RollingCompactJuta value={summary.optimalProfit} delayMs={160} />{" "}
                             <span className="text-sm font-medium text-[#4ADE80]">
                               {periodMeta.unitSuffix}
                             </span>
                           </>
                         ) : (
                           <>
-                            <RollingCompactJuta value={summary.baselineProfit} />{" "}
+                            <RollingCompactJuta value={summary.baselineProfit} delayMs={160} />{" "}
                             <span className="text-[#7E9689] font-normal text-2xl">→</span>{" "}
                             <span className="text-[#4ADE80]">
-                              <RollingCompactJuta value={summary.optimalProfit} />
+                              <RollingCompactJuta value={summary.optimalProfit} delayMs={250} />
                             </span>
                           </>
                         )}
@@ -1518,6 +1521,7 @@ export function DashboardShell() {
                         <RollingPercent
                           value={Number(summary.liftPctStr.replace(",", ".")) || 0}
                           prefix={isExecuted ? "Diterapkan +" : "+"}
+                          delayMs={310}
                         />
                       </span>
                     </div>
@@ -1573,12 +1577,13 @@ export function DashboardShell() {
                       </button>
                     )}
                   </div>
-                </div>
+                </MaterializeCard>
 
                 {/* Tax & Admin Discount Summary Card (Flattened Hairline — No Nested Boxes) */}
-                <div
+                <MaterializeCard
+                  index={2}
                   data-tour="tour-tax-summary"
-                  className="xl:col-span-5 bg-bg-surface rounded-2xl border border-border-subtle p-5 flex flex-col justify-between gap-4 card-hover-lift"
+                  className="xl:col-span-5 bg-bg-surface rounded-2xl border border-border-subtle p-5 flex flex-col justify-between gap-4"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <h2 className="text-sm font-semibold text-text-primary">
@@ -1593,17 +1598,23 @@ export function DashboardShell() {
                     <div>
                       <div className="text-xs text-text-muted">Penjualan Tahun Ini</div>
                       <div className="text-sm font-semibold text-text-primary mt-1">
-                        {formatCompactJuta(summary.ytdRevenue)}{" "}
+                        <RollingCompactJuta value={summary.ytdRevenue} delayMs={240} />{" "}
                         <span className="text-xs font-normal text-text-muted">
                           {isBadan ? "(kena 0,5%)" : "/ 500 Jt"}
                         </span>
                       </div>
                       <div className="h-1.5 bg-bg-subtle rounded-full mt-2 overflow-hidden">
-                        <div
-                          className={`h-full rounded-full transition-[width] duration-300 ${
+                        <m.div
+                          initial={prefersReduced ? false : { scaleX: 0 }}
+                          animate={{ scaleX: Math.min(100, ytdPct) / 100 }}
+                          transition={{
+                            duration: 0.65,
+                            delay: prefersReduced ? 0 : 0.28,
+                            ease: MOTION_EASE.out,
+                          }}
+                          className={`h-full w-full origin-left rounded-full ${
                             isTaxExempt ? "bg-accent-primary" : "bg-[#D97706]"
                           }`}
-                          style={{ width: `${Math.min(100, ytdPct)}%` }}
                         />
                       </div>
                       <div className="text-xs text-text-muted mt-1.5">
@@ -1620,7 +1631,7 @@ export function DashboardShell() {
                     <div className="border-l border-border-subtle pl-4">
                       <div className="text-xs text-text-muted">Uang Tertahan</div>
                       <div className="text-sm font-semibold text-status-amber-text mt-1">
-                        {formatRupiah(summary.heldTotal)}
+                        <RollingRupiah value={summary.heldTotal} delayMs={320} />
                       </div>
                       <div className="text-xs text-text-muted mt-1.5 space-y-0.5 leading-snug">
                         <div>
@@ -1661,15 +1672,16 @@ export function DashboardShell() {
                       </div>
                     </div>
                   </div>
-                </div>
+                </MaterializeCard>
               </section>
-              </StaggerSection>
 
               {/* Middle 3-Card Row */}
-              <StaggerSection index={2}>
               <section className="grid grid-cols-1 md:grid-cols-3 gap-5">
                 {/* Card 1: Progres Audit Otomatis */}
-                <div className="bg-bg-surface rounded-2xl border border-border-subtle p-5 flex flex-col justify-between gap-3 card-hover-lift">
+                <MaterializeCard
+                  index={3}
+                  className="bg-bg-surface rounded-2xl border border-border-subtle p-5 flex flex-col justify-between gap-3"
+                >
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-semibold text-text-primary">
                       Progres Audit Otomatis
@@ -1805,10 +1817,13 @@ export function DashboardShell() {
                       )}
                     </div>
                   </div>
-                </div>
+                </MaterializeCard>
 
                 {/* Card 2: Diskon Admin 50% Summary (Numbers-first, No Decorative Circle) */}
-                <div className="bg-bg-surface rounded-2xl border border-border-subtle p-5 flex flex-col justify-between gap-3 card-hover-lift">
+                <MaterializeCard
+                  index={4}
+                  className="bg-bg-surface rounded-2xl border border-border-subtle p-5 flex flex-col justify-between gap-3"
+                >
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-semibold text-text-primary">
                       Diskon Biaya Admin 50%
@@ -1825,7 +1840,7 @@ export function DashboardShell() {
                   </div>
                   <div className="tabular-nums">
                     <div className="text-2xl font-semibold tracking-[-0.02em] text-text-primary">
-                      <RollingCompactJuta value={summary.sapaSaving} withPlus />
+                      <RollingCompactJuta value={summary.sapaSaving} withPlus delayMs={390} />
                       <span className="text-xs font-normal text-text-muted">
                         {periodMeta.unitSuffix}
                       </span>
@@ -1849,10 +1864,13 @@ export function DashboardShell() {
                           : "Usaha Menengah"}
                     </span>
                   </div>
-                </div>
+                </MaterializeCard>
 
                 {/* Card 3: Quick Action Surat Bebas Pajak (Unified Control Radius rounded-lg) */}
-                <div className="bg-bg-surface rounded-2xl border border-border-subtle p-5 flex flex-col justify-between gap-3 card-hover-lift">
+                <MaterializeCard
+                  index={5}
+                  className="bg-bg-surface rounded-2xl border border-border-subtle p-5 flex flex-col justify-between gap-3"
+                >
                   <div>
                     <div className="text-xs font-semibold text-text-primary">
                       Surat Bebas Pajak 0,5% (PDF)
@@ -1903,12 +1921,10 @@ export function DashboardShell() {
                       {isExecuted ? "Siap unduh" : "Langkah 3"}
                     </span>
                   </div>
-                </div>
+                </MaterializeCard>
               </section>
-              </StaggerSection>
 
               {/* Asymmetric Charts Row: Main Waterfall Moment (7 cols) + Ranked SKU Companion (5 cols) */}
-              <StaggerSection index={3}>
               <section
                 data-tour="tour-charts"
                 className="grid grid-cols-1 lg:grid-cols-12 gap-5"
@@ -1929,7 +1945,6 @@ export function DashboardShell() {
                   />
                 </div>
               </section>
-              </StaggerSection>
 
               {/* Finora-Style Bottom Product Audit Table */}
               <StaggerSection index={4}>
@@ -3304,7 +3319,11 @@ export function DashboardShell() {
           {/* HEMAT PAJAK & DISKON ADMIN TAB */}
           {activeNav === "tax" && (
             <OpticalView key="tab-tax" className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-              <div className="lg:col-span-7 bg-white rounded-[14px] border border-border-subtle p-6 space-y-5">
+              <MaterializeCard
+                index={0}
+                hoverLift={false}
+                className="lg:col-span-7 bg-white rounded-[14px] border border-border-subtle p-6 space-y-5"
+              >
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="space-y-1.5 max-w-[440px]">
                     <div className="flex items-center gap-2 text-[11px] font-medium text-text-muted">
@@ -3374,7 +3393,7 @@ export function DashboardShell() {
                   <div>
                     <div className="text-[11px] text-text-muted">Total Penjualan Tahun Ini</div>
                     <div className="text-base font-semibold text-text-primary mt-1">
-                      {formatRupiah(summary.ytdRevenue)}
+                      <RollingRupiah value={summary.ytdRevenue} delayMs={180} />
                     </div>
                     <div className="text-[11px] text-text-secondary mt-0.5">
                       {isBadan
@@ -3390,7 +3409,7 @@ export function DashboardShell() {
                       Hemat Pajak ({periodMeta.isFullCalendarMonth ? "Bulanan" : `${periodMeta.days} hr`})
                     </div>
                     <div className="text-base font-semibold text-text-primary mt-1">
-                      {formatRupiah(summary.pmkSaving)}
+                      <RollingRupiah value={summary.pmkSaving} delayMs={260} />
                     </div>
                     <div className="text-[11px] text-text-secondary mt-0.5">
                       {isBadan
@@ -3406,7 +3425,7 @@ export function DashboardShell() {
                       Pajak Retur ({totalReturnedOrders} Paket)
                     </div>
                     <div className="text-base font-semibold text-text-primary mt-1">
-                      -{formatRupiah(summary.returCredit)}
+                      <RollingRupiah value={-summary.returCredit} delayMs={340} />
                     </div>
                     <div className="text-[11px] text-text-secondary mt-0.5">
                       Dikurangkan bulan depan
@@ -3474,10 +3493,13 @@ export function DashboardShell() {
                     melewati Rp500 Jt, perbarui surat paling lambat akhir bulan.
                   </p>
                 </div>
-              </div>
+              </MaterializeCard>
 
               <div data-tour="tour-tax-sapa" className="lg:col-span-5 space-y-5">
-                <div className="bg-white rounded-[14px] border border-border-subtle p-5 space-y-4">
+                <MaterializeCard
+                  index={1}
+                  className="bg-white rounded-[14px] border border-border-subtle p-5 space-y-4"
+                >
                   <div className="flex items-start justify-between gap-3">
                     <div>
                       <h2 className="text-sm font-semibold text-text-primary tracking-[-0.01em]">
@@ -3490,7 +3512,7 @@ export function DashboardShell() {
                     </div>
                     <div className="text-right shrink-0 tabular-nums">
                       <div className="text-sm font-semibold text-text-primary">
-                        +{formatCompactIdr(summary.sapaSaving)}
+                        <RollingCompactJuta value={summary.sapaSaving} withPlus delayMs={280} />
                       </div>
                       <div className="text-[11px] text-text-muted">
                         {periodMeta.isFullCalendarMonth ? "per bulan" : `per ${periodMeta.days} hari`}
@@ -3561,9 +3583,12 @@ export function DashboardShell() {
                         : `Salin Daftar ${skus.length} Produk untuk Daftar`}
                     </span>
                   </button>
-                </div>
+                </MaterializeCard>
 
-                <div className="bg-white rounded-[14px] border border-border-subtle p-5 space-y-3">
+                <MaterializeCard
+                  index={2}
+                  className="bg-white rounded-[14px] border border-border-subtle p-5 space-y-3"
+                >
                   <h3 className="text-sm font-semibold text-text-primary tracking-[-0.01em]">
                     Cara Unggah Surat ke Marketplace
                   </h3>
@@ -3584,7 +3609,7 @@ export function DashboardShell() {
                       </div>
                     </div>
                   </div>
-                </div>
+                </MaterializeCard>
               </div>
             </OpticalView>
           )}
@@ -4755,17 +4780,11 @@ function SkuCardsSection({
                     : "Sehat";
 
           return (
-            <m.div
+            <MaterializeCard
               key={sku.sku}
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{
-                duration: 0.24,
-                delay: Math.min(idx * 0.04, 0.16),
-                ease: MOTION_EASE.out,
-              }}
+              index={idx}
               onClick={() => onInspectSku(sku.sku)}
-              className={`${spanCls} rounded-2xl border border-border-subtle bg-bg-surface overflow-hidden card-hover-lift cursor-pointer`}
+              className={`${spanCls} rounded-2xl border border-border-subtle bg-bg-surface cursor-pointer`}
             >
               <div
                 className={`${stripCls} px-4 py-2 flex items-center justify-between gap-2 text-xs font-semibold`}
@@ -4790,7 +4809,7 @@ function SkuCardsSection({
                   <div className="font-bold text-[15px] text-text-primary truncate">{sku.name}</div>
                   <div className="text-xs text-text-secondary mt-0.5 tabular-nums">
                     <strong className="text-text-primary">
-                      {formatRupiah(sku.monthlyProfitBaseline)}
+                      <RollingRupiah value={sku.monthlyProfitBaseline} delayMs={160 + idx * 80} />
                     </strong>{" "}
                     {" "}
                     (Potongan {sku.effectiveTakeRatePct.toFixed(1).replace(".", ",")}%)
@@ -4837,7 +4856,7 @@ function SkuCardsSection({
                   </span>
                 )}
               </div>
-            </m.div>
+            </MaterializeCard>
           );
         })}
         </div>
@@ -4938,16 +4957,10 @@ function AuditTrailSection({
               .trim();
 
             return (
-              <m.article
+              <MaterializeCard
                 key={log.logId}
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{
-                  duration: 0.22,
-                  delay: Math.min(idx * 0.04, 0.16),
-                  ease: MOTION_EASE.out,
-                }}
-                className="rounded-xl border border-border-subtle bg-bg-canvas/60 p-4 sm:p-5 space-y-4 card-hover-lift"
+                index={idx}
+                className="rounded-xl border border-border-subtle bg-bg-canvas/60 p-4 sm:p-5 space-y-4"
               >
                 {/* Tier 1 (Primary Highlight): Timestamp + Status & Profit Delta */}
                 <div className="flex flex-wrap items-start justify-between gap-3">
@@ -4981,7 +4994,18 @@ function AuditTrailSection({
                         isExec ? "text-status-mint-text" : "text-text-secondary"
                       }`}
                     >
-                      {isExec ? `${formatRupiah(log.profitDeltaProjected, true)}/bln` : "Rp0/bln"}
+                      {isExec ? (
+                        <>
+                          <RollingRupiah
+                            value={log.profitDeltaProjected}
+                            withPlus
+                            delayMs={180 + idx * 80}
+                          />
+                          /bln
+                        </>
+                      ) : (
+                        "Rp0/bln"
+                      )}
                     </div>
                     {log.beforeTotal && log.afterTotal && (
                       <div className="text-xs text-text-muted mt-0.5">
@@ -5037,7 +5061,7 @@ function AuditTrailSection({
                   </span>
                   <span className="font-data text-[11px]">{log.logId}</span>
                 </div>
-              </m.article>
+              </MaterializeCard>
             );
           })}
         </div>

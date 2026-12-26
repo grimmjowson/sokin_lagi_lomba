@@ -12,25 +12,33 @@ import {
 } from "motion/react";
 
 /**
- * Centralized motion tokens derived from the CRM Dashboard V10 reference
- * and refined for Netto's Operate-mode financial dashboard (impeccable + unslop).
+ * Centralized motion tokens calibrated directly to the Glassy Dashboard V2 reference:
+ * 4-beat progressive materialization (dissolve -> frosted shell cascade ->
+ * domino 0-to-target rolling numbers -> sequential chart bar wave + -5px hover lift).
  */
 export const MOTION_EASE = {
-  /** Confident exponential ease-out for entrances and chart reveals */
+  /** Confident exponential ease-out for materialization & chart waves */
   out: [0.16, 1, 0.3, 1] as const,
-  /** Faster deceleration for exits so navigation never feels sluggish */
+  /** Fast, crisp exit dissolve when switching views */
   exit: [0.4, 0, 1, 1] as const,
 };
 
 export const MOTION_SPRING = {
-  /** Crisp shared-element sliding indicator (sidebar nav & filter pills) */
+  /** Shared-element sliding indicator (sidebar nav & filter pills) */
   pill: {
     type: "spring" as const,
     stiffness: 430,
     damping: 34,
     mass: 0.78,
   },
-  /** Responsive dialog & modal spring (non-bouncy, interruptible) */
+  /** Tactile card float on hover (whileHover y: -5) */
+  hover: {
+    type: "spring" as const,
+    stiffness: 420,
+    damping: 28,
+    mass: 0.75,
+  },
+  /** Responsive dialog & modal spring */
   modal: {
     type: "spring" as const,
     stiffness: 390,
@@ -55,10 +63,11 @@ export const MOTION_SPRING = {
 
 export const MOTION_DURATION = {
   fast: 0.14,
-  viewEnter: 0.24,
-  viewExit: 0.11,
-  section: 0.26,
-  chartBar: 0.42,
+  viewEnter: 0.28,
+  viewExit: 0.15,
+  cardMaterialize: 0.48,
+  section: 0.36,
+  chartBar: 0.62,
 };
 
 export function AppMotionProvider({ children }: { children: ReactNode }) {
@@ -75,9 +84,9 @@ interface OpticalViewProps {
 }
 
 /**
- * Signature "Editorial Optical Resolve" view transition:
- * Subtle upward glide + bounded 3px de-blur on enter, crisp fast fade on exit.
- * Preserves pure opacity transition when prefers-reduced-motion is active.
+ * Beat 0 -> Beat 1 View Transition:
+ * Dissolves outgoing view softly (blur + micro scale down) and prepares
+ * the incoming view for its diagonal frosted card materialization wave.
  */
 export function OpticalView({ children, className }: OpticalViewProps) {
   const prefersReduced = useReducedMotion();
@@ -98,12 +107,12 @@ export function OpticalView({ children, className }: OpticalViewProps) {
 
   return (
     <m.div
-      initial={{ opacity: 0, y: 8, filter: "blur(3px)" }}
-      animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+      initial={{ opacity: 0, scale: 0.99 }}
+      animate={{ opacity: 1, scale: 1 }}
       exit={{
         opacity: 0,
-        y: -4,
-        filter: "blur(2px)",
+        scale: 0.985,
+        filter: "blur(6px)",
         transition: { duration: MOTION_DURATION.viewExit, ease: MOTION_EASE.exit },
       }}
       transition={{
@@ -117,6 +126,85 @@ export function OpticalView({ children, className }: OpticalViewProps) {
   );
 }
 
+interface MaterializeCardProps {
+  children: ReactNode;
+  index?: number;
+  hoverLift?: boolean;
+  veilTone?: "surface" | "dark";
+  className?: string;
+  onClick?: () => void;
+  "data-tour"?: string;
+  "aria-label"?: string;
+}
+
+/**
+ * Signature Glassy Dashboard V2 Card Materialization:
+ * 1. Enters in a diagonal left-to-right stagger (blur 8px -> 0, y 16 -> 0, scale 0.965 -> 1)
+ * 2. Brief frosted veil overlay resolves smoothly into crisp card content
+ * 3. Tactile whileHover y: -5 spring elevation matching the reference snippet
+ */
+export function MaterializeCard({
+  children,
+  index = 0,
+  hoverLift = true,
+  veilTone = "surface",
+  className = "",
+  onClick,
+  "data-tour": dataTour,
+  "aria-label": ariaLabel,
+}: MaterializeCardProps) {
+  const prefersReduced = useReducedMotion();
+  const delay = Math.min(index * 0.075, 0.45);
+
+  if (prefersReduced) {
+    return (
+      <div
+        data-tour={dataTour}
+        aria-label={ariaLabel}
+        onClick={onClick}
+        className={className}
+      >
+        {children}
+      </div>
+    );
+  }
+
+  return (
+    <m.div
+      data-tour={dataTour}
+      aria-label={ariaLabel}
+      onClick={onClick}
+      initial={{ opacity: 0, y: 16, scale: 0.965, filter: "blur(8px)" }}
+      animate={{ opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }}
+      whileHover={hoverLift ? { y: -5 } : undefined}
+      transition={{
+        duration: MOTION_DURATION.cardMaterialize,
+        delay,
+        ease: MOTION_EASE.out,
+        y: MOTION_SPRING.hover,
+      }}
+      className={`relative overflow-hidden ${className}`}
+    >
+      {children}
+      <m.div
+        aria-hidden="true"
+        initial={{ opacity: 0.78 }}
+        animate={{ opacity: 0 }}
+        transition={{
+          duration: 0.38,
+          delay: delay + 0.08,
+          ease: MOTION_EASE.out,
+        }}
+        className={`pointer-events-none absolute inset-0 rounded-[inherit] z-20 ${
+          veilTone === "dark"
+            ? "bg-gradient-to-br from-white/14 via-white/5 to-transparent backdrop-blur-[4px]"
+            : "bg-gradient-to-br from-bg-surface/85 via-bg-subtle/60 to-bg-surface/35 backdrop-blur-[4px]"
+        }`}
+      />
+    </m.div>
+  );
+}
+
 interface StaggerSectionProps {
   children: ReactNode;
   index?: number;
@@ -124,8 +212,7 @@ interface StaggerSectionProps {
 }
 
 /**
- * Top-to-bottom dashboard block cascade with capped stagger (<= 180ms)
- * so Operate-mode dashboards stay snappy on repeated tab visits.
+ * Section container stagger wrapper for rows that contain multiple MaterializeCards.
  */
 export function StaggerSection({
   children,
@@ -133,7 +220,7 @@ export function StaggerSection({
   className,
 }: StaggerSectionProps) {
   const prefersReduced = useReducedMotion();
-  const delay = Math.min(index * 0.045, 0.18);
+  const delay = Math.min(index * 0.06, 0.24);
 
   if (prefersReduced) {
     return <div className={className}>{children}</div>;
@@ -141,7 +228,7 @@ export function StaggerSection({
 
   return (
     <m.div
-      initial={{ opacity: 0, y: 8 }}
+      initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{
         duration: MOTION_DURATION.section,
@@ -170,11 +257,7 @@ export function SlidingPill({ layoutId, className }: SlidingPillProps) {
     <m.span
       layoutId={layoutId}
       aria-hidden="true"
-      transition={
-        prefersReduced
-          ? { duration: 0.01 }
-          : MOTION_SPRING.pill
-      }
+      transition={prefersReduced ? { duration: 0.01 } : MOTION_SPRING.pill}
       className={className}
     />
   );
@@ -192,7 +275,6 @@ interface AnimatedDisclosureProps {
 
 /**
  * Smooth progressive-disclosure panel inspired by ibelick/motion-primitives.
- * Interruptible height/opacity reveal with chevron rotation and reduced-motion support.
  */
 export function AnimatedDisclosure({
   label,

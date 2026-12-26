@@ -7,6 +7,7 @@ import {
   MOTION_DURATION,
   MOTION_EASE,
   MOTION_SPRING,
+  MaterializeCard,
 } from "@/components/motion/MotionPrimitives";
 import {
   formatCompactJuta,
@@ -171,7 +172,11 @@ export function ProfitWaterfallChart({
   const tooltipX = Math.min(Math.max(activeColCenter, axisLeft + 128), svgWidth - 128);
 
   return (
-    <div className="bg-bg-surface rounded-2xl border border-border-subtle p-5 flex flex-col justify-between card-hover-lift">
+    <MaterializeCard
+      index={5}
+      hoverLift={false}
+      className="bg-bg-surface rounded-2xl border border-border-subtle p-5 flex flex-col justify-between"
+    >
       <div className="flex items-start justify-between gap-2 mb-2">
         <div>
           <h3 className="text-sm font-semibold text-text-primary">Simulasi Kenaikan Laba</h3>
@@ -306,8 +311,8 @@ export function ProfitWaterfallChart({
                 initial={prefersReduced ? false : { opacity: 0 }}
                 animate={{ opacity: 1 }}
                 transition={{
-                  duration: 0.34,
-                  delay: prefersReduced ? 0 : 0.14 + idx * 0.05,
+                  duration: 0.42,
+                  delay: prefersReduced ? 0 : 0.42 + idx * 0.095,
                   ease: MOTION_EASE.out,
                 }}
               />
@@ -401,7 +406,7 @@ export function ProfitWaterfallChart({
                     animate={{ scaleY: 1 }}
                     transition={{
                       duration: MOTION_DURATION.chartBar,
-                      delay: prefersReduced ? 0 : idx * 0.055,
+                      delay: prefersReduced ? 0 : 0.32 + idx * 0.095,
                       ease: MOTION_EASE.out,
                     }}
                   />
@@ -412,7 +417,7 @@ export function ProfitWaterfallChart({
                     animate={{ scaleY: 1 }}
                     transition={{
                       duration: MOTION_DURATION.chartBar,
-                      delay: prefersReduced ? 0 : idx * 0.055,
+                      delay: prefersReduced ? 0 : 0.32 + idx * 0.095,
                       ease: MOTION_EASE.out,
                     }}
                   >
@@ -451,12 +456,20 @@ export function ProfitWaterfallChart({
           })}
 
           <m.g
-            initial={false}
+            initial={prefersReduced ? false : { opacity: 0, x: tooltipX, y: Math.max(60, getBarTopY(activeStage.amount) - 34) }}
             animate={{
+              opacity: 1,
               x: tooltipX,
               y: Math.max(60, getBarTopY(activeStage.amount) - 42),
             }}
-            transition={prefersReduced ? { duration: 0.01 } : MOTION_SPRING.popover}
+            transition={
+              prefersReduced
+                ? { duration: 0.01 }
+                : {
+                    ...MOTION_SPRING.popover,
+                    opacity: { duration: 0.3, delay: 0.56, ease: MOTION_EASE.out },
+                  }
+            }
             filter="url(#wf-pill-shadow)"
           >
             <rect
@@ -498,6 +511,6 @@ export function ProfitWaterfallChart({
           </m.g>
         </svg>
       </div>
-    </div>
+    </MaterializeCard>
   );
 }
