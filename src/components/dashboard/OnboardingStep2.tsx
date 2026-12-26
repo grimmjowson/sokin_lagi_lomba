@@ -37,6 +37,7 @@ export function OnboardingStep2({
 }: OnboardingStep2Props) {
   const periodMeta = analyzeAuditPeriod(auditPeriodRange);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [auditPeriod, setAuditPeriod] = useState("Desember 2026");
   const [uploadStatus, setUploadStatus] = useState<string | null>(null);
   const [showAddForm, setShowAddForm] = useState(false);
   const [newSku, setNewSku] = useState({
