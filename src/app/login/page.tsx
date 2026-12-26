@@ -124,15 +124,20 @@ export default function LoginPage() {
         toast.success("Berhasil masuk", {
           description: `Selamat datang kembali, ${trimmedEmail}.`,
         });
+        router.push("/?demo=1");
       } else {
         await registerWithEmail(trimmedEmail, password);
+        const trimmedStore = storeName.trim();
+        if (trimmedStore && typeof window !== "undefined") {
+          window.sessionStorage.setItem("netto_onboarding_store", trimmedStore);
+        }
         toast.success("Akun berhasil dibuat", {
-          description: storeName.trim()
-            ? `Toko ${storeName.trim()} siap diaudit.`
-            : "Anda akan diarahkan ke dashboard Netto.",
+          description: trimmedStore
+            ? `Lanjutkan lengkapi profil ${trimmedStore} untuk mulai audit.`
+            : "Lanjutkan lengkapi profil toko Anda untuk mulai audit.",
         });
+        router.push("/?onboarding=1");
       }
-      router.push("/?demo=1");
     } catch (err) {
       const friendly = mapFirebaseAuthError(err);
       setErrorMsg(friendly);

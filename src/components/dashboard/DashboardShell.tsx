@@ -142,13 +142,17 @@ export function DashboardShell() {
   const [overviewSortDir, setOverviewSortDir] = useState<"asc" | "desc">("asc");
   const [overviewPage, setOverviewPage] = useState(1);
   const [overviewMenuOpen, setOverviewMenuOpen] = useState(false);
-  const [skuChannelFilter, setSkuChannelFilter] = useState<"all" | "Shopee" | "TikTok Shop">("all");
+  const [auditPeriod, setAuditPeriod] = useState("Desember 2026");
+  const [skuChannelFilter, setSkuChannelFilter] = useState<
+    "all" | "Shopee" | "Tokopedia" | "TikTok Shop"
+  >("all");
   const [skuSortBy, setSkuSortBy] = useState<"profit" | "sku" | "takeRate">("profit");
   const [skuSortDir, setSkuSortDir] = useState<"asc" | "desc">("asc");
   const [skuPage, setSkuPage] = useState(1);
   const [skuMenuOpen, setSkuMenuOpen] = useState(false);
   const [selectedOverviewSkus, setSelectedOverviewSkus] = useState<string[]>([]);
   const [detailSkuCode, setDetailSkuCode] = useState<string | null>(null);
+  const [editingSkuCode, setEditingSkuCode] = useState<string | null>(null);
   const [showProfileModal, setShowProfileModal] = useState(false);
   const [draftProfile, setDraftProfile] = useState<StoreProfile>(DEMO_DASHBOARD_DATA.storeProfile);
   const [showAddProductModal, setShowAddProductModal] = useState(false);
@@ -156,7 +160,7 @@ export function DashboardShell() {
   const [quickNewSku, setQuickNewSku] = useState({
     sku: "",
     name: "",
-    channel: "Shopee" as MarketplaceChannel,
+    channel: "Shopee" as MarketplaceChannel | "Tokopedia",
     price: "",
     hpp: "",
     monthlyOrders: "",
@@ -202,7 +206,14 @@ export function DashboardShell() {
   useEffect(() => {
     if (typeof window !== "undefined") {
       const params = new URLSearchParams(window.location.search);
-      if (params.get("demo") === "1") {
+      if (params.get("onboarding") === "1") {
+        const pendingStore = window.sessionStorage.getItem("netto_onboarding_store");
+        if (pendingStore) {
+          setProfile((prev) => ({ ...prev, storeName: pendingStore }));
+          window.sessionStorage.removeItem("netto_onboarding_store");
+        }
+        setScreen("onboarding-1");
+      } else if (params.get("demo") === "1") {
         setScreen("dashboard-idle");
       }
     }
@@ -572,7 +583,7 @@ export function DashboardShell() {
       name: trimmedName,
       category: "UMKM",
       origin: "local",
-      channel: quickNewSku.channel,
+      channel: quickNewSku.channel as MarketplaceChannel,
       price: priceVal,
       hpp: Number.isFinite(hppVal) ? hppVal : 0,
       packaging: 2_000,
@@ -598,7 +609,20 @@ export function DashboardShell() {
       auditActionLabel: status === "SEHAT" ? "Margin sehat, siap diaudit" : "Perlu optimasi harga atau biaya",
     };
 
-    setSkus((prev) => [...prev, added]);
+    if (editingSkuCode) {
+      setSkus((prev) => prev.map((item) => (item.sku === editingSkuCode ? added : item)));
+      setEditingSkuCode(null);
+      setShowAddProductModal(false);
+      toast.success(`Produk "${added.name}" diperbarui`, {
+        description: `Rincian laba & potongan langsung dihitung ulang (#${added.sku}).`,
+      });
+    } else {
+      setSkus((prev) => [...prev, added]);
+      setShowAddProductModal(false);
+      toast.success(`Produk "${added.name}" ditambahkan`, {
+        description: `Tabel & grafik laba langsung diperbarui (#${added.sku}).`,
+      });
+    }
     setQuickNewSku({
       sku: "",
       name: "",
@@ -607,10 +631,6 @@ export function DashboardShell() {
       hpp: "",
       monthlyOrders: "",
       escrowDiscrepancy: "",
-    });
-    setShowAddProductModal(false);
-    toast.success(`Produk "${added.name}" ditambahkan`, {
-      description: `Tabel & grafik laba langsung diperbarui (#${added.sku}).`,
     });
   };
 
@@ -671,6 +691,8 @@ export function DashboardShell() {
     return (
       <OnboardingStep2
         skus={skus}
+        auditPeriod={auditPeriod}
+        onChangePeriod={setAuditPeriod}
         onUpdateSkus={(nextSkus) => {
           setSkus(nextSkus);
           setHitlParams(DEMO_DASHBOARD_DATA.defaultHitlParams);
@@ -1048,10 +1070,10 @@ export function DashboardShell() {
             >
               {(
                 [
-                  { id: "overview", label: "Overview" },
-                  { id: "sku", label: `SKU (${summary.displayedSkus.length})` },
+                  { id: "overview", label: "Ringkasan" },
+                  { id: "sku", label: `Produk (${summary.displayedSkus.length})` },
                   { id: "tax", label: "Hemat Pajak" },
-                  { id: "audit", label: `Audit Trail (${auditLogs.length})` },
+                  { id: "audit", label: `Riwayat (${auditLogs.length})` },
                 ] as { id: NavTab; label: string }[]
               ).map((tab) => (
                 <button
@@ -1086,7 +1108,7 @@ export function DashboardShell() {
             </div>
             <div className="flex items-center gap-2.5 shrink-0">
               <span className="h-9 px-3.5 rounded-[10px] bg-bg-surface border border-border-subtle text-xs font-medium text-text-secondary inline-flex items-center">
-                Des 1 – 31, 2026
+                {auditPeriod}
               </span>
               {summary.isDefaultDemo && (
                 <button
@@ -1377,7 +1399,7 @@ export function DashboardShell() {
                       Pajak &amp; Uang Tertahan
                     </h2>
                     <span className="text-xs font-semibold text-text-secondary bg-bg-canvas border border-border-subtle px-2.5 py-1 rounded-full">
-                      Desember 2026
+                      {auditPeriod}
                     </span>
                   </div>
 
@@ -1647,7 +1669,7 @@ export function DashboardShell() {
                     </div>
                     <div className="text-xs text-text-secondary mt-0.5">
                       {isExecuted
-                        ? "Siap diunggah ke Shopee & TikTok Shop (format resmi A4)"
+                        ? "Siap diunggah ke Shopee, Tokopedia, & TikTok Shop (format resmi A4)"
                         : traceReadyForHitl
                           ? "Setujui rekomendasi audit untuk membuka unduhan surat"
                           : "Unggah ke marketplace agar tidak dipotong pajak 0,5%"}
@@ -2599,7 +2621,7 @@ export function DashboardShell() {
                             value={skuChannelFilter}
                             onChange={(e) => {
                               setSkuChannelFilter(
-                                e.target.value as "all" | "Shopee" | "TikTok Shop"
+                                e.target.value as "all" | "Shopee" | "Tokopedia" | "TikTok Shop"
                               );
                               setSkuPage(1);
                             }}
@@ -2607,6 +2629,7 @@ export function DashboardShell() {
                           >
                             <option value="all">Semua Kanal</option>
                             <option value="Shopee">Shopee</option>
+                            <option value="Tokopedia">Tokopedia</option>
                             <option value="TikTok Shop">TikTok Shop</option>
                           </select>
 
@@ -3769,59 +3792,69 @@ export function DashboardShell() {
       {showAddProductModal && (
         <div
           className="fixed inset-0 z-50 bg-black/55 backdrop-blur-[2px] flex items-center justify-center p-4 anim-backdrop-in"
-          onClick={() => setShowAddProductModal(false)}
+          onClick={() => {
+            setShowAddProductModal(false);
+            setEditingSkuCode(null);
+          }}
         >
           <div
             role="dialog"
             aria-modal="true"
-            aria-label="Tambah Produk Baru"
+            aria-label={editingSkuCode ? "Edit Data Produk" : "Tambah Produk Baru"}
             onClick={(e) => e.stopPropagation()}
             className="w-full max-w-[540px] bg-bg-surface border border-border-subtle rounded-[16px] shadow-[0_24px_60px_-12px_rgba(0,0,0,0.35)] overflow-hidden anim-modal-in"
           >
             <div className="px-5 py-4 border-b border-border-subtle flex items-center justify-between gap-3">
               <div>
                 <h3 className="text-base font-semibold text-text-primary tracking-[-0.01em]">
-                  Tambah Produk ke Daftar Audit
+                  {editingSkuCode ? `Edit Produk #${editingSkuCode}` : "Tambah Produk ke Daftar Audit"}
                 </h3>
                 <p className="text-xs text-text-muted mt-0.5">
-                  Langsung masuk ke tabel &amp; grafik tanpa keluar dari dashboard.
+                  {editingSkuCode
+                    ? "Perubahan harga, modal, atau volume langsung memperbarui hitungan laba."
+                    : "Langsung masuk ke tabel & grafik tanpa keluar dari dashboard."}
                 </p>
               </div>
               <button
                 type="button"
-                onClick={() => setShowAddProductModal(false)}
-                aria-label="Tutup modal tambah produk"
+                onClick={() => {
+                  setShowAddProductModal(false);
+                  setEditingSkuCode(null);
+                }}
+                aria-label="Tutup modal produk"
                 className="w-8 h-8 rounded-[8px] hover:bg-bg-subtle text-text-muted hover:text-text-primary flex items-center justify-center shrink-0 cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            {/* Mode Switcher: Manual vs CSV */}
-            <div className="px-5 pt-4 flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setAddProductTab("manual")}
-                className={`h-8 px-3.5 rounded-[8px] text-xs font-semibold transition-colors cursor-pointer ${
-                  addProductTab === "manual"
-                    ? "bg-[#111814] text-[#FFFFFF] dark:bg-[#F5F6F5] dark:text-[#0A0B0A]"
-                    : "bg-bg-subtle text-text-secondary hover:text-text-primary"
-                }`}
-              >
-                Input Manual
-              </button>
-              <button
-                type="button"
-                onClick={() => setAddProductTab("csv")}
-                className={`h-8 px-3.5 rounded-[8px] text-xs font-semibold transition-colors cursor-pointer ${
-                  addProductTab === "csv"
-                    ? "bg-[#111814] text-[#FFFFFF] dark:bg-[#F5F6F5] dark:text-[#0A0B0A]"
-                    : "bg-bg-subtle text-text-secondary hover:text-text-primary"
-                }`}
-              >
-                Unggah File CSV
-              </button>
-            </div>
+            {/* Mode Switcher: Manual vs CSV (only when adding new product) */}
+            {!editingSkuCode && (
+              <div className="px-5 pt-4 flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setAddProductTab("manual")}
+                  className={`h-8 px-3.5 rounded-[8px] text-xs font-semibold transition-colors cursor-pointer ${
+                    addProductTab === "manual"
+                      ? "bg-[#111814] text-[#FFFFFF] dark:bg-[#F5F6F5] dark:text-[#0A0B0A]"
+                      : "bg-bg-subtle text-text-secondary hover:text-text-primary"
+                  }`}
+                >
+                  Input Manual
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setAddProductTab("csv")}
+                  className={`h-8 px-3.5 rounded-[8px] text-xs font-semibold transition-colors cursor-pointer ${
+                    addProductTab === "csv"
+                      ? "bg-[#111814] text-[#FFFFFF] dark:bg-[#F5F6F5] dark:text-[#0A0B0A]"
+                      : "bg-bg-subtle text-text-secondary hover:text-text-primary"
+                  }`}
+                >
+                  Unggah File CSV
+                </button>
+              </div>
+            )}
 
             {addProductTab === "manual" ? (
               <form onSubmit={handleQuickAddSku} className="p-5 space-y-3.5">
@@ -3863,12 +3896,13 @@ export function DashboardShell() {
                       onChange={(e) =>
                         setQuickNewSku({
                           ...quickNewSku,
-                          channel: e.target.value as MarketplaceChannel,
+                          channel: e.target.value as MarketplaceChannel | "Tokopedia",
                         })
                       }
                       className="w-full h-9 px-3 rounded-[9px] bg-bg-canvas border border-border-strong text-xs text-text-primary focus:border-accent-primary focus:outline-none"
                     >
                       <option value="Shopee">Shopee</option>
+                      <option value="Tokopedia">Tokopedia</option>
                       <option value="TikTok Shop">TikTok Shop</option>
                     </select>
                   </div>
@@ -3943,7 +3977,10 @@ export function DashboardShell() {
                 <div className="pt-2 border-t border-border-subtle flex items-center justify-end gap-2">
                   <button
                     type="button"
-                    onClick={() => setShowAddProductModal(false)}
+                    onClick={() => {
+                      setShowAddProductModal(false);
+                      setEditingSkuCode(null);
+                    }}
                     className="h-9 px-4 rounded-[9px] bg-bg-subtle hover:bg-border-subtle text-xs font-medium text-text-primary cursor-pointer transition-colors"
                   >
                     Batal
@@ -3952,7 +3989,7 @@ export function DashboardShell() {
                     type="submit"
                     className="h-9 px-4 rounded-[9px] bg-accent-primary hover:bg-accent-primary-hover text-white text-xs font-semibold cursor-pointer transition-colors"
                   >
-                    Simpan Produk
+                    {editingSkuCode ? "Simpan Perubahan" : "Simpan Produk"}
                   </button>
                 </div>
               </form>
@@ -4214,8 +4251,19 @@ export function DashboardShell() {
                 <button
                   type="button"
                   onClick={() => {
+                    setEditingSkuCode(sku.sku);
+                    setQuickNewSku({
+                      sku: sku.sku,
+                      name: sku.name,
+                      channel: sku.channel,
+                      price: String(sku.price),
+                      hpp: String(sku.hpp),
+                      monthlyOrders: String(sku.monthlyOrders),
+                      escrowDiscrepancy: sku.escrowDiscrepancy > 0 ? String(sku.escrowDiscrepancy) : "",
+                    });
+                    setAddProductTab("manual");
                     setDetailSkuCode(null);
-                    setScreen("onboarding-2");
+                    setShowAddProductModal(true);
                   }}
                   className="h-9 px-3.5 rounded-[9px] border border-border-strong bg-bg-surface hover:bg-bg-subtle text-xs font-medium text-text-primary cursor-pointer transition-colors"
                 >
@@ -4468,11 +4516,11 @@ function SkuCardsSection({
                     type="button"
                     onClick={(e) => {
                       e.stopPropagation();
-                      onOpenHitl();
+                      onInspectSku(sku.sku);
                     }}
                     className="h-8 px-3.5 rounded-full bg-accent-primary hover:bg-accent-primary-hover text-white text-[11px] font-semibold shrink-0 cursor-pointer transition-colors"
                   >
-                    Klaim Escrow
+                    Cek Escrow
                   </button>
                 ) : (
                   <span
@@ -4507,11 +4555,11 @@ function AuditTrailSection({
   onRunAudit: () => void;
   isRunningAudit: boolean;
 }) {
-  const latestLabel = auditLogs[0]?.decision === "APPROVED" ? "EXECUTED" : "REJECTED";
+  const latestLabel = auditLogs[0]?.decision === "APPROVED" ? "Diterapkan" : "Ditolak";
   return (
     <section className="bg-white rounded-[14px] border border-border-subtle p-5 space-y-3">
       <div className="flex items-center justify-between gap-3">
-        <h2 className="text-base font-bold text-text-primary">Audit Trail Eksekusi Lokal</h2>
+        <h2 className="text-base font-bold text-text-primary">Riwayat Persetujuan</h2>
         <span
           className={`text-xs font-bold px-2.5 py-0.5 rounded-full ${
             auditLogs.some((l) => l.decision === "APPROVED")
@@ -4521,22 +4569,22 @@ function AuditTrailSection({
                 : "bg-bg-subtle text-text-muted"
           }`}
         >
-          {auditLogs.length === 0 ? "0 Log" : `${auditLogs.length} ${latestLabel}`}
+          {auditLogs.length === 0 ? "Belum ada riwayat" : `${auditLogs.length} ${latestLabel}`}
         </span>
       </div>
 
       {auditLogs.length === 0 ? (
         <div className="py-8 px-4 text-center bg-bg-canvas rounded-[14px] border border-dashed border-border-strong space-y-3">
-          <div className="w-10 h-10 rounded-full bg-white border border-border-subtle text-accent-primary-text flex items-center justify-center mx-auto">
+          <div className="w-10 h-10 rounded-full bg-bg-surface border border-border-subtle text-accent-primary-text flex items-center justify-center mx-auto">
             <FileClock className="w-5 h-5" />
           </div>
           <div className="space-y-1">
             <div className="text-sm font-bold text-text-primary">
-              Belum Ada Eksekusi Tercatat
+              Belum Ada Perubahan Tercatat
             </div>
             <p className="text-xs text-text-muted max-w-md mx-auto">
-              Jalankan Audit terlebih dahulu, lalu tinjau Kartu Persetujuan HITL untuk menyetujui
-              atau menolak usulan penyelamatan margin.
+              Jalankan Audit terlebih dahulu, lalu tinjau rekomendasi perbaikan untuk menyetujui atau
+              menolak perubahan harga dan klaim escrow.
             </p>
           </div>
           <button
@@ -4562,13 +4610,13 @@ function AuditTrailSection({
                 key={log.logId}
                 className={`rounded-[12px] p-4 flex flex-wrap items-center justify-between gap-3 text-xs border anim-card-in ${
                   isExec
-                    ? "bg-status-mint-bg/40 border-status-mint-bg"
-                    : "bg-[#FEF2F2] border-[#FECACA]"
+                    ? "bg-status-mint-bg/40 border-status-mint-text/20"
+                    : "bg-status-pink-bg/50 border-status-pink-text/20"
                 }`}
               >
                 <div className="min-w-0 space-y-1 flex-1">
                   <div className="font-bold text-text-primary">
-                    Bundel Penyelamatan Margin (HITL){" "}
+                    Paket Perbaikan Margin{" "}
                     <span className="text-[11px] font-normal text-text-muted">
                       {log.timestampLabel}, {log.actor},{" "}
                       <span className="font-data">{log.logId}</span>
@@ -4576,7 +4624,7 @@ function AuditTrailSection({
                   </div>
                   <div className="text-text-secondary">{log.summary}</div>
                   {log.agentNarrative && (
-                    <div className="mt-2 rounded-[10px] bg-white/80 border border-border-subtle px-3 py-2">
+                    <div className="mt-2 rounded-[10px] bg-bg-surface/90 border border-border-subtle px-3 py-2">
                       <AgentMarkdown content={log.agentNarrative} />
                     </div>
                   )}
@@ -4601,10 +4649,10 @@ function AuditTrailSection({
                     className={`px-3 py-1 rounded-full font-bold ${
                       isExec
                         ? "bg-status-mint-bg text-status-mint-text"
-                        : "bg-[#FEE2E2] text-[#991B1B]"
+                        : "bg-status-pink-bg text-status-pink-text"
                     }`}
                   >
-                    {isExec ? "EXECUTED" : "REJECTED"}
+                    {isExec ? "Diterapkan" : "Ditolak"}
                   </span>
                 </div>
               </div>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, Check, Download, Plus, Trash2, UploadCloud, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Download, Plus, ShieldCheck, Trash2, UploadCloud, X } from "lucide-react";
 import { toast } from "sonner";
 import {
   DEMO_DASHBOARD_DATA,
@@ -15,6 +15,8 @@ import type { MarketplaceChannel } from "@/types/schema";
 
 interface OnboardingStep2Props {
   skus: DashboardSkuRow[];
+  auditPeriod: string;
+  onChangePeriod: (next: string) => void;
   onUpdateSkus: (next: DashboardSkuRow[]) => void;
   onBack: () => void;
   onFinish: () => void;
@@ -22,18 +24,19 @@ interface OnboardingStep2Props {
 
 export function OnboardingStep2({
   skus,
+  auditPeriod,
+  onChangePeriod,
   onUpdateSkus,
   onBack,
   onFinish,
 }: OnboardingStep2Props) {
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const [auditPeriod, setAuditPeriod] = useState("Desember 2026");
   const [uploadStatus, setUploadStatus] = useState<string | null>(null);
   const [showAddForm, setShowAddForm] = useState(false);
   const [newSku, setNewSku] = useState({
     sku: "",
     name: "",
-    channel: "Shopee" as MarketplaceChannel,
+    channel: "Shopee" as MarketplaceChannel | "Tokopedia",
     price: "",
     hpp: "",
     monthlyOrders: "",
@@ -148,7 +151,7 @@ export function OnboardingStep2({
       name: trimmedName,
       category: "UMKM",
       origin: "local",
-      channel: newSku.channel,
+      channel: newSku.channel as MarketplaceChannel,
       price: priceVal,
       hpp: Number.isFinite(hppVal) ? hppVal : 0,
       packaging: 2_000,
@@ -208,11 +211,11 @@ export function OnboardingStep2({
       {/* Top Bar Stepper (Finora Hairline) */}
       <header className="h-14 bg-bg-canvas px-5 sm:px-8 border-b border-border-subtle flex items-center justify-between gap-4">
         <div className="flex items-center gap-2.5">
-          <span className="w-7 h-7 rounded-full bg-accent-primary text-white font-bold text-xs flex items-center justify-center">
-            N
+          <span className="w-7 h-7 rounded-[8px] bg-accent-primary text-white flex items-center justify-center shrink-0">
+            <ShieldCheck className="w-4 h-4" />
           </span>
           <span className="font-semibold text-[15px] tracking-tight text-text-primary">
-            Netto<span className="text-accent-primary">.</span>
+            Netto<span className="text-accent-primary-text">.</span>
           </span>
         </div>
 
@@ -238,8 +241,8 @@ export function OnboardingStep2({
         </span>
 
         <div className="flex items-center gap-2.5">
-          <span className="hidden sm:inline font-data text-[11px] text-text-muted">
-            LOCAL ONLY
+          <span className="hidden sm:inline text-[11px] font-medium text-text-muted">
+            100% Lokal di Browser
           </span>
           <ThemeToggle variant="pill" />
         </div>
@@ -263,7 +266,7 @@ export function OnboardingStep2({
             <select
               aria-label="Pilih periode bulan audit"
               value={auditPeriod}
-              onChange={(e) => setAuditPeriod(e.target.value)}
+              onChange={(e) => onChangePeriod(e.target.value)}
               className="bg-transparent font-data font-semibold text-accent-primary-text focus:outline-none cursor-pointer"
             >
               <option value="Desember 2026">Desember 2026</option>
@@ -282,11 +285,11 @@ export function OnboardingStep2({
             </div>
             <div>
               <div className="font-medium text-sm text-text-primary">
-                Unggah File CSV Laporan Penjualan (Shopee / TikTok Shop)
+                Unggah File CSV Laporan Penjualan (Shopee / Tokopedia / TikTok Shop)
               </div>
               <div className="text-xs text-text-muted mt-0.5">
                 {uploadStatus ||
-                  "Unduh laporan dari Shopee (Penghasilan Saya) atau TikTok Shop (Keuangan), lalu simpan sebagai .csv. Semua data diproses lokal di browser."}
+                  "Unduh laporan dari Shopee (Penghasilan Saya), Tokopedia, atau TikTok Shop (Keuangan), lalu simpan sebagai .csv. Semua data diproses lokal di browser."}
               </div>
             </div>
           </div>
@@ -338,7 +341,7 @@ export function OnboardingStep2({
           {showAddForm && (
             <form
               onSubmit={handleAddManual}
-              className="bg-white rounded-[16px] border border-accent-primary p-5 space-y-4 anim-card-in"
+              className="bg-bg-surface rounded-[16px] border border-accent-primary p-5 space-y-4 anim-card-in"
             >
               <div className="flex items-center justify-between">
                 <div>
@@ -378,12 +381,13 @@ export function OnboardingStep2({
                     onChange={(e) =>
                       setNewSku({
                         ...newSku,
-                        channel: e.target.value as MarketplaceChannel,
+                        channel: e.target.value as MarketplaceChannel | "Tokopedia",
                       })
                     }
-                    className="w-full h-9 px-3 rounded-[10px] border border-border-strong text-xs font-normal text-text-primary bg-white focus:border-accent-primary focus:outline-none"
+                    className="w-full h-9 px-3 rounded-[10px] border border-border-strong text-xs font-normal text-text-primary bg-bg-canvas focus:border-accent-primary focus:outline-none"
                   >
                     <option value="Shopee">Shopee</option>
+                    <option value="Tokopedia">Tokopedia</option>
                     <option value="TikTok Shop">TikTok Shop</option>
                   </select>
                   <span className="block text-[10.5px] font-normal text-text-muted">

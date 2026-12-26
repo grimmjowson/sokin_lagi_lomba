@@ -393,8 +393,8 @@ export function EntryGate({ onEnterDemo, onStartOnboarding }: EntryGateProps) {
               <div className="rounded-[14px] border border-border-subtle bg-bg-canvas/70 overflow-hidden">
                 <div className="px-5 py-3 bg-bg-surface border-b border-border-subtle flex items-center justify-between gap-3">
                   <div className="flex items-center gap-2">
-                    <span className="w-6 h-6 rounded-full bg-accent-primary text-white text-[10px] font-bold flex items-center justify-center">
-                      N
+                    <span className="w-6 h-6 rounded-[7px] bg-accent-primary text-white flex items-center justify-center shrink-0">
+                      <ShieldCheck className="w-3.5 h-3.5" />
                     </span>
                     <span className="text-xs font-semibold text-text-primary">
                       Toko Cantika Lokal, Semarang
