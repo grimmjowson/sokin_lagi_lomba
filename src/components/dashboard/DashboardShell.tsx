@@ -41,6 +41,7 @@ import {
 import { toast } from "sonner";
 import { AgentMarkdown } from "@/components/dashboard/AgentMarkdown";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { MarketplaceLogo } from "@/components/ui/MarketplaceLogo";
 import { EntryGate, type DemoDeepLinkTarget } from "@/components/dashboard/EntryGate";
 import { HitlApprovalCard } from "@/components/dashboard/HitlApprovalCard";
 import {
@@ -2111,11 +2112,7 @@ export function DashboardShell() {
                                   </td>
                                   <td className="px-3 py-3.5 whitespace-nowrap">
                                     <span className="inline-flex items-center gap-2 text-text-primary font-medium">
-                                      <span
-                                        className={`w-6 h-6 rounded-[6px] text-[10px] font-bold flex items-center justify-center shrink-0 ${badgeBg}`}
-                                      >
-                                        {badgeText}
-                                      </span>
+                                      <MarketplaceLogo channel={sku.channel} size="md" />
                                       <span>{sku.channel}</span>
                                     </span>
                                   </td>
@@ -2385,7 +2382,10 @@ export function DashboardShell() {
                             <div className="text-[11px] text-text-muted">{sku.name}</div>
                           </td>
                           <td className="px-4 py-3 text-text-secondary whitespace-nowrap">
-                            {sku.channel}
+                            <span className="inline-flex items-center gap-2">
+                              <MarketplaceLogo channel={sku.channel} size="sm" />
+                              <span>{sku.channel}</span>
+                            </span>
                           </td>
                           <td className="px-4 py-3 text-text-primary text-right whitespace-nowrap">
                             {formatRupiah(sku.price)}
@@ -3383,8 +3383,9 @@ export function DashboardShell() {
                     <span className="font-data text-[11px] font-medium text-text-muted">
                       #{sku.sku}
                     </span>
-                    <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-bg-subtle text-text-secondary">
-                      {sku.channel}
+                    <span className="inline-flex items-center gap-1.5 text-[11px] font-medium px-2 py-0.5 rounded-full bg-bg-subtle text-text-secondary">
+                      <MarketplaceLogo channel={sku.channel} size="sm" className="!w-4 !h-4 !rounded-[4px]" />
+                      <span>{sku.channel}</span>
                     </span>
                     <span
                       className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold ${

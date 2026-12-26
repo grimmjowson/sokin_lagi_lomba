@@ -20,6 +20,7 @@ import {
   formatRupiah,
 } from "@/components/dashboard/mock-data";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { MarketplaceLogo } from "@/components/ui/MarketplaceLogo";
 
 export interface DemoDeepLinkTarget {
   tab?: "overview" | "sku" | "tax" | "audit";
@@ -316,21 +317,15 @@ export function EntryGate({ onEnterDemo, onStartOnboarding }: EntryGateProps) {
                   <div className="text-xs font-semibold">Marketplace Didukung</div>
                   <div className="flex items-center justify-between gap-2 pt-0.5">
                     <div className="w-[62px] h-[62px] rounded-[13px] bg-[#F6F7F4] border border-[#E5E7E3] flex flex-col items-center justify-center -rotate-[5deg]">
-                      <span className="w-7 h-7 rounded-[7px] bg-[#EE4D2D] text-white text-xs font-bold flex items-center justify-center">
-                        S
-                      </span>
+                      <MarketplaceLogo channel="Shopee" size="lg" className="!w-7 !h-7 !rounded-[7px]" />
                       <span className="text-[9px] font-medium text-[#5A635E] mt-1">Shopee</span>
                     </div>
                     <div className="w-[62px] h-[62px] rounded-[13px] bg-[#F6F7F4] border border-[#E5E7E3] flex flex-col items-center justify-center rotate-[3deg]">
-                      <span className="w-7 h-7 rounded-[7px] bg-[#03AC0E] text-white text-[10.5px] font-bold flex items-center justify-center">
-                        Tp
-                      </span>
+                      <MarketplaceLogo channel="Tokopedia" size="lg" className="!w-7 !h-7 !rounded-[7px]" />
                       <span className="text-[9px] font-medium text-[#5A635E] mt-1">Tokped</span>
                     </div>
                     <div className="w-[62px] h-[62px] rounded-[13px] bg-[#F6F7F4] border border-[#E5E7E3] flex flex-col items-center justify-center -rotate-[4deg]">
-                      <span className="w-7 h-7 rounded-[7px] bg-[#111814] text-white text-xs font-bold flex items-center justify-center">
-                        T
-                      </span>
+                      <MarketplaceLogo channel="TikTok Shop" size="lg" className="!w-7 !h-7 !rounded-[7px]" />
                       <span className="text-[9px] font-medium text-[#5A635E] mt-1">TikTok</span>
                     </div>
                   </div>
@@ -513,15 +508,7 @@ export function EntryGate({ onEnterDemo, onStartOnboarding }: EntryGateProps) {
                                 </td>
                                 <td className="px-4 py-3 whitespace-nowrap">
                                   <span className="inline-flex items-center gap-2 text-text-secondary">
-                                    <span
-                                      className={`w-5 h-5 rounded-[5px] text-[9.5px] font-bold flex items-center justify-center text-white ${
-                                        isShopee
-                                          ? "bg-[#EE4D2D]"
-                                          : "bg-[#111814] dark:bg-[#2A332E]"
-                                      }`}
-                                    >
-                                      {isShopee ? "S" : "T"}
-                                    </span>
+                                    <MarketplaceLogo channel={sku.channel} size="sm" />
                                     <span>{sku.channel}</span>
                                   </span>
                                 </td>

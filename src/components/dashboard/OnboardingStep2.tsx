@@ -10,6 +10,7 @@ import {
   type DashboardSkuRow,
 } from "@/components/dashboard/mock-data";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { MarketplaceLogo } from "@/components/ui/MarketplaceLogo";
 import type { MarketplaceChannel } from "@/types/schema";
 
 interface OnboardingStep2Props {
@@ -539,7 +540,12 @@ export function OnboardingStep2({
                             </div>
                             <div className="text-[11px] text-text-muted">{sku.name}</div>
                           </td>
-                          <td className="text-text-secondary">{sku.channel}</td>
+                          <td className="text-text-secondary">
+                            <span className="inline-flex items-center gap-2">
+                              <MarketplaceLogo channel={sku.channel} size="sm" />
+                              <span>{sku.channel}</span>
+                            </span>
+                          </td>
                           <td className="text-right pr-4 text-text-primary">
                             {formatRupiah(sku.price)}
                           </td>
