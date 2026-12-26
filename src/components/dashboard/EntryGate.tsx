@@ -226,14 +226,14 @@ export function EntryGate({ onEnterDemo, onStartOnboarding }: EntryGateProps) {
               >
                 <div className="relative">
                   <div className="absolute -bottom-7 -left-2 w-[148px] h-[126px] rounded-[16px] bg-white/[0.06] border border-white/10 rotate-[8deg]" />
-                  <div className="relative rounded-[8px] bg-[#FEF9C3] border border-[#F3E89C] p-3.5 shadow-[0_18px_36px_rgba(0,0,0,0.34)] -rotate-[4deg]">
+                  <div className="relative rounded-[8px] bg-[#FEF9C3] border border-[#F3E89C] px-3.5 pt-3.5 pb-6 shadow-[0_18px_36px_rgba(0,0,0,0.34)] -rotate-[4deg]">
                     <span className="w-2.5 h-2.5 rounded-full bg-[#DC2626] absolute -top-1 left-1/2 -translate-x-1/2 shadow-xs" />
                     <p className="text-[12px] leading-snug font-medium text-[#292512] pt-1">
                       Cek potongan promo, kemasan, dan retur COD sebelum margin toko tergerus tiap
                       akhir bulan.
                     </p>
                   </div>
-                  <div className="absolute -bottom-5 left-5 w-11 h-11 rounded-[13px] bg-[#FFFFFF] shadow-[0_14px_28px_rgba(0,0,0,0.35)] flex items-center justify-center rotate-[4deg]">
+                  <div className="absolute -bottom-7 -left-3 w-11 h-11 rounded-[13px] bg-[#FFFFFF] shadow-[0_14px_28px_rgba(0,0,0,0.35)] flex items-center justify-center rotate-[4deg]">
                     <span className="w-7 h-7 rounded-[8px] bg-[#0E5338] text-white flex items-center justify-center">
                       <Check className="w-4 h-4 stroke-[2.5]" />
                     </span>
@@ -262,7 +262,7 @@ export function EntryGate({ onEnterDemo, onStartOnboarding }: EntryGateProps) {
                       </span>
                     </div>
                   </div>
-                  <div className="absolute top-6 -left-7 w-11 h-11 rounded-[13px] bg-[#FFFFFF] shadow-[0_14px_28px_rgba(0,0,0,0.35)] flex items-center justify-center -rotate-[8deg]">
+                  <div className="absolute -top-5 -left-5 w-11 h-11 rounded-[13px] bg-[#FFFFFF] shadow-[0_14px_28px_rgba(0,0,0,0.35)] flex items-center justify-center -rotate-[8deg]">
                     <CalendarClock className="w-5 h-5 text-[#0E5338]" />
                   </div>
                 </div>
@@ -529,7 +529,7 @@ export function EntryGate({ onEnterDemo, onStartOnboarding }: EntryGateProps) {
                                 </td>
                                 <td className="px-4 py-3 text-right whitespace-nowrap">
                                   <span
-                                    className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${
+                                    className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${
                                       isRugi
                                         ? "bg-status-pink-bg text-status-pink-text"
                                         : isTipis
@@ -537,18 +537,7 @@ export function EntryGate({ onEnterDemo, onStartOnboarding }: EntryGateProps) {
                                           : "bg-status-mint-bg text-status-mint-text"
                                     }`}
                                   >
-                                    <span
-                                      className={`w-1.5 h-1.5 rounded-full ${
-                                        isRugi
-                                          ? "bg-status-pink-text"
-                                          : isTipis
-                                            ? "bg-status-amber-text"
-                                            : "bg-status-mint-text"
-                                      }`}
-                                    />
-                                    <span>
-                                      {isRugi ? "Rugi" : isTipis ? "Margin Tipis" : "Sehat"}
-                                    </span>
+                                    {isRugi ? "Rugi" : isTipis ? "Margin Tipis" : "Sehat"}
                                   </span>
                                 </td>
                               </tr>

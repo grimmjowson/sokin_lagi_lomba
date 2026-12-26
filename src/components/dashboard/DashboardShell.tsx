@@ -2249,7 +2249,7 @@ export function DashboardShell() {
                                   <td className="pl-3 pr-5 py-3.5 whitespace-nowrap text-right">
                                     <div className="inline-flex items-center justify-end gap-2">
                                       <span
-                                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold ${
+                                        className={`inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold ${
                                           isRugi
                                             ? "bg-status-pink-bg text-status-pink-text"
                                             : isTipis
@@ -2257,22 +2257,11 @@ export function DashboardShell() {
                                               : "bg-status-mint-bg text-status-mint-text"
                                         }`}
                                       >
-                                        <span
-                                          className={`w-1.5 h-1.5 rounded-full ${
-                                            isRugi
-                                              ? "bg-status-pink-text"
-                                              : isTipis
-                                                ? "bg-status-amber-text"
-                                                : "bg-status-mint-text"
-                                          }`}
-                                        />
-                                        <span>
-                                          {isRugi
-                                            ? "Rugi"
-                                            : isTipis
-                                              ? "Margin Tipis"
-                                              : "Sehat"}
-                                        </span>
+                                        {isRugi
+                                          ? "Rugi"
+                                          : isTipis
+                                            ? "Margin Tipis"
+                                            : "Sehat"}
                                       </span>
                                       <button
                                         type="button"
@@ -2409,12 +2398,9 @@ export function DashboardShell() {
               {resumeFinalText && (
                 <section className="bg-white rounded-[14px] border border-border-subtle p-5 space-y-2.5 anim-card-in">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      <span className="w-2 h-2 rounded-full bg-accent-primary" />
-                      <h2 className="text-xs font-bold text-text-primary">
-                        Ringkasan Keputusan Agen AI (Resume HITL)
-                      </h2>
-                    </div>
+                    <h2 className="text-xs font-bold text-text-primary">
+                      Ringkasan Keputusan Audit
+                    </h2>
                     <button
                       type="button"
                       onClick={() => setResumeFinalText(null)}
@@ -3039,7 +3025,7 @@ export function DashboardShell() {
                                     <td className="pl-3 pr-5 py-3.5 whitespace-nowrap text-right">
                                       <div className="inline-flex items-center justify-end gap-2">
                                         <span
-                                          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold ${
+                                          className={`inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold ${
                                             isRugi
                                               ? "bg-status-pink-bg text-status-pink-text"
                                               : isTipis
@@ -3047,22 +3033,11 @@ export function DashboardShell() {
                                                 : "bg-status-mint-bg text-status-mint-text"
                                           }`}
                                         >
-                                          <span
-                                            className={`w-1.5 h-1.5 rounded-full ${
-                                              isRugi
-                                                ? "bg-status-pink-text"
-                                                : isTipis
-                                                  ? "bg-status-amber-text"
-                                                  : "bg-status-mint-text"
-                                            }`}
-                                          />
-                                          <span>
-                                            {isRugi
-                                              ? "Rugi"
-                                              : isTipis
-                                                ? "Margin Tipis"
-                                                : "Sehat"}
-                                          </span>
+                                          {isRugi
+                                            ? "Rugi"
+                                            : isTipis
+                                              ? "Margin Tipis"
+                                              : "Sehat"}
                                         </span>
                                         <button
                                           type="button"
@@ -4227,7 +4202,7 @@ export function DashboardShell() {
                       <span>{sku.channel}</span>
                     </span>
                     <span
-                      className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold ${
+                      className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${
                         isRugi
                           ? "bg-status-pink-bg text-status-pink-text"
                           : isTipis
@@ -4235,16 +4210,7 @@ export function DashboardShell() {
                             : "bg-status-mint-bg text-status-mint-text"
                       }`}
                     >
-                      <span
-                        className={`w-1.5 h-1.5 rounded-full ${
-                          isRugi
-                            ? "bg-status-pink-text"
-                            : isTipis
-                              ? "bg-status-amber-text"
-                              : "bg-status-mint-text"
-                        }`}
-                      />
-                      <span>{isRugi ? "Rugi" : isTipis ? "Margin Tipis" : "Sehat"}</span>
+                      {isRugi ? "Rugi" : isTipis ? "Margin Tipis" : "Sehat"}
                     </span>
                   </div>
                   <h3 className="text-base font-bold text-text-primary truncate">{sku.name}</h3>
