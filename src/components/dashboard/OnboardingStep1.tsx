@@ -8,6 +8,7 @@ import {
   ArrowRight,
   Check,
   CheckCircle2,
+  ShieldCheck,
 } from "lucide-react";
 import {
   DEMO_DASHBOARD_DATA,
@@ -82,11 +83,11 @@ export function OnboardingStep1({
       {/* Top Bar Stepper (Finora Hairline) */}
       <header className="h-14 bg-bg-canvas px-5 sm:px-8 border-b border-border-subtle flex items-center justify-between gap-4">
         <div className="flex items-center gap-2.5">
-          <span className="w-7 h-7 rounded-full bg-accent-primary text-white font-bold text-xs flex items-center justify-center">
-            N
+          <span className="w-7 h-7 rounded-[8px] bg-accent-primary text-white flex items-center justify-center shrink-0">
+            <ShieldCheck className="w-4 h-4" />
           </span>
           <span className="font-semibold text-[15px] tracking-tight text-text-primary">
-            Netto<span className="text-accent-primary">.</span>
+            Netto<span className="text-accent-primary-text">.</span>
           </span>
         </div>
 
@@ -112,8 +113,8 @@ export function OnboardingStep1({
         </span>
 
         <div className="flex items-center gap-2.5">
-          <span className="hidden sm:inline font-data text-[11px] text-text-muted">
-            LOCAL ONLY
+          <span className="hidden sm:inline text-[11px] font-medium text-text-muted">
+            100% Lokal di Browser
           </span>
           <ThemeToggle variant="pill" />
         </div>
@@ -232,10 +233,10 @@ export function OnboardingStep1({
                   {attemptedNext && !isNikValid
                     ? isBadan
                       ? "Masukkan 16 digit NPWP Badan atau 22 digit NITKU (hanya angka)."
-                      : "NIK/NPWP Orang Pribadi harus tepat 16 digit angka."
+                      : "NIK/NPWP perorangan harus tepat 16 digit angka."
                     : isBadan
-                      ? "NPWP Badan 16 digit + NITKU bila diwakilkan pengurus (Kolom 4–6 PDF)"
-                      : "Sesuai pemadanan NIK–NPWP sistem Coretax DJP 2026"}
+                      ? "NPWP Badan 16 digit (atau 22 digit jika diwakilkan pengurus)."
+                      : "Dipakai otomatis untuk isi Surat Bebas Pajak 0,5% (A4)."}
                 </span>
               </label>
 
@@ -296,7 +297,7 @@ export function OnboardingStep1({
                   className={`h-10 px-3 rounded-[10px] border flex items-center gap-2 transition-colors cursor-pointer ${
                     profile.taxpayerType === "OP"
                       ? "bg-bg-sidebar-active border-accent-primary text-accent-primary-text"
-                      : "bg-white border-border-strong text-text-secondary"
+                      : "bg-bg-canvas border-border-strong text-text-secondary hover:text-text-primary"
                   }`}
                 >
                   <span className="w-3 h-3 rounded-full border-2 border-current inline-flex items-center justify-center shrink-0">
@@ -304,7 +305,7 @@ export function OnboardingStep1({
                       <span className="w-1.5 h-1.5 rounded-full bg-current" />
                     )}
                   </span>
-                  <span>Orang Pribadi</span>
+                  <span>Perorangan</span>
                 </button>
 
                 <button
@@ -320,8 +321,8 @@ export function OnboardingStep1({
                   }
                   className={`h-10 px-3 rounded-[10px] border flex items-center gap-2 transition-colors cursor-pointer ${
                     profile.taxpayerType === "BADAN"
-                      ? "bg-[#FFFBEB] border-[#D97706] text-[#92400E]"
-                      : "bg-white border-border-strong text-text-secondary"
+                      ? "bg-status-amber-bg border-status-amber-text/40 text-status-amber-text"
+                      : "bg-bg-canvas border-border-strong text-text-secondary hover:text-text-primary"
                   }`}
                 >
                   <span className="w-3 h-3 rounded-full border-2 border-current inline-flex items-center justify-center shrink-0">
@@ -329,12 +330,12 @@ export function OnboardingStep1({
                       <span className="w-1.5 h-1.5 rounded-full bg-current" />
                     )}
                   </span>
-                  <span>Badan (CV / PT)</span>
+                  <span>CV / PT</span>
                 </button>
               </div>
 
               <label className="block space-y-1 text-xs font-semibold text-text-secondary">
-                <span>Skala Usaha (PP No. 7/2021) *</span>
+                <span>Skala Usaha *</span>
                 <select
                   value={profile.businessScale}
                   onChange={(e) =>
@@ -343,7 +344,7 @@ export function OnboardingStep1({
                       businessScale: e.target.value as BusinessScale,
                     })
                   }
-                  className="w-full h-10 px-3 rounded-[10px] border border-border-strong bg-white text-sm font-normal text-text-primary focus:border-accent-primary focus:outline-none"
+                  className="w-full h-10 px-3 rounded-[10px] border border-border-strong bg-bg-canvas text-sm font-normal text-text-primary focus:border-accent-primary focus:outline-none"
                 >
                   <option value="MIKRO">Mikro (Omzet ≤ Rp2 Miliar / tahun)</option>
                   <option value="KECIL">Kecil (Omzet &gt; Rp2 Miliar – Rp15 Miliar)</option>
@@ -354,13 +355,13 @@ export function OnboardingStep1({
               <div className="space-y-2 pt-1 text-xs">
                 <div className="flex items-center justify-between py-2 border-b border-border-subtle">
                   <span className="font-semibold text-text-primary">
-                    NIB Aktif (OSS Berbasis Risiko)
+                    Punya Izin Usaha (NIB)
                   </span>
                   <button
                     type="button"
                     role="switch"
                     aria-checked={profile.hasNib}
-                    aria-label="NIB Aktif"
+                    aria-label="Punya Izin Usaha NIB"
                     onClick={() => onChange({ ...profile, hasNib: !profile.hasNib })}
                     className={`px-2.5 py-0.5 rounded-full font-semibold cursor-pointer transition-colors ${
                       profile.hasNib
@@ -368,19 +369,19 @@ export function OnboardingStep1({
                         : "bg-bg-subtle text-text-secondary"
                     }`}
                   >
-                    {profile.hasNib ? "Aktif" : "Nonaktif"}
+                    {profile.hasNib ? "Aktif" : "Belum"}
                   </button>
                 </div>
 
                 <div className="flex items-center justify-between py-2 border-b border-border-subtle">
                   <span className="font-semibold text-text-primary">
-                    100% Produk Dalam Negeri (PDN)
+                    100% Produk Lokal Indonesia
                   </span>
                   <button
                     type="button"
                     role="switch"
                     aria-checked={profile.allProductsLocal}
-                    aria-label="100% Produk Dalam Negeri"
+                    aria-label="100% Produk Lokal Indonesia"
                     onClick={() =>
                       onChange({ ...profile, allProductsLocal: !profile.allProductsLocal })
                     }
@@ -390,14 +391,14 @@ export function OnboardingStep1({
                         : "bg-bg-subtle text-text-secondary"
                     }`}
                   >
-                    {profile.allProductsLocal ? "Terverifikasi" : "Belum"}
+                    {profile.allProductsLocal ? "Ya" : "Belum"}
                   </button>
                 </div>
               </div>
 
               <label className="block space-y-1 text-xs font-semibold text-text-secondary">
-                <span>Omzet Kumulatif YTD (2026) *</span>
-                <div className="h-10 px-3 rounded-[10px] border border-border-strong bg-white focus-within:border-accent-primary flex items-center justify-between gap-2 text-sm text-text-primary tabular-nums">
+                <span>Total Penjualan Tahun Ini (2026) *</span>
+                <div className="h-10 px-3 rounded-[10px] border border-border-strong bg-bg-canvas focus-within:border-accent-primary flex items-center justify-between gap-2 text-sm text-text-primary tabular-nums">
                   <div className="flex items-center gap-1.5 flex-1 min-w-0">
                     <span className="text-xs font-semibold text-text-muted">Rp</span>
                     <input
@@ -412,7 +413,7 @@ export function OnboardingStep1({
                             profile.taxpayerType === "OP" && nextYtd <= 500_000_000,
                         });
                       }}
-                      className="w-full text-sm font-semibold text-text-primary tabular-nums focus:outline-none"
+                      className="w-full bg-transparent text-sm font-semibold text-text-primary tabular-nums focus:outline-none"
                     />
                   </div>
                   <span
@@ -425,9 +426,9 @@ export function OnboardingStep1({
                     }`}
                   >
                     {isBadan
-                      ? "Tanpa bebas Rp500 Jt (Badan)"
+                      ? "Kena pajak 0,5% (CV/PT)"
                       : isOverLimit
-                        ? `${pctStr}% (Melebihi Rp500 Jt)`
+                        ? `${pctStr}% (Lewat Rp500 Jt)`
                         : `${pctStr}% dari Rp500 Jt`}
                   </span>
                 </div>
@@ -437,16 +438,16 @@ export function OnboardingStep1({
               <div
                 className={`rounded-[12px] px-3.5 py-2.5 text-xs space-y-1 border ${
                   isBadan
-                    ? "bg-[#FFFBEB] border-[#FCD34D]"
+                    ? "bg-status-amber-bg/70 border-status-amber-text/25"
                     : isOverLimit
-                      ? "bg-[#FCE8F3]/70 border-[#F9A8D4]"
+                      ? "bg-status-pink-bg/70 border-status-pink-text/25"
                       : "bg-bg-canvas border-border-subtle"
                 }`}
               >
                 <div
                   className={`font-bold flex items-center gap-1.5 ${
                     isBadan
-                      ? "text-[#92400E]"
+                      ? "text-status-amber-text"
                       : isOverLimit
                         ? "text-status-pink-text"
                         : "text-status-mint-text"
@@ -461,25 +462,25 @@ export function OnboardingStep1({
                   )}
                   <span>
                     {isBadan
-                      ? "Badan (CV/PT): Kena PPh 22 0,5% (Tidak Bebas Rp500 Jt)"
+                      ? "Usaha CV / PT tetap dikenakan potongan pajak 0,5%"
                       : isOverLimit
                         ? "Penjualan melewati Rp500 Jt (dikenakan potongan pajak 0,5%)"
-                        : "WP Orang Pribadi: Bebas PPh 22 0,5% (PMK 37/2025)"}
+                        : "Perorangan di bawah Rp500 Jt: Bebas pajak 0,5%"}
                   </span>
                 </div>
-                <div className="text-[11px] text-[#334155] leading-snug">
+                <div className="text-[11px] text-text-secondary leading-snug">
                   {isBadan
-                    ? `Pengecualian Rp500 Jt hanya untuk WP OP. Hemat PPh 22 = Rp0/bln. ${
+                    ? `Batas bebas pajak Rp500 Jt khusus usaha perorangan. ${
                         isSapaEligible
-                          ? "Tetap layak Diskon 50% SAPA UMKM (Badan UMK)."
-                          : "SAPA UMKM butuh Mikro/Kecil + NIB + 100% PDN."
+                          ? "Toko Anda tetap memenuhi syarat diskon biaya admin 50%."
+                          : "Untuk diskon admin 50%, syaratnya usaha Mikro/Kecil, punya NIB, dan 100% produk lokal."
                       }`
                     : isOverLimit
-                      ? 'Wajib perbarui Surat Pernyataan menjadi "melebihi" paling lambat akhir bulan.'
-                      : `Omzet YTD ≤ Rp500 Jt (sisa ruang ${formatRupiah(rem)}) → Hemat ${formatRupiah(DEMO_DASHBOARD_DATA.summary.pph22MonthlySaving)}/bln via Surat Pernyataan. ${
+                      ? "Perbarui Surat Pernyataan di marketplace paling lambat akhir bulan."
+                      : `Sisa batas bebas pajak ${formatRupiah(rem)} (hemat ${formatRupiah(DEMO_DASHBOARD_DATA.summary.pph22MonthlySaving)}/bln). ${
                           isSapaEligible
-                            ? "Layak Diskon 50% Lapis 1 SAPA UMKM."
-                            : "SAPA UMKM butuh Mikro/Kecil + NIB + 100% PDN."
+                            ? "Juga memenuhi syarat diskon biaya admin 50%."
+                            : "Untuk diskon admin 50%, syaratnya usaha Mikro/Kecil, punya NIB, dan 100% produk lokal."
                         }`}
                 </div>
               </div>
@@ -503,14 +504,14 @@ export function OnboardingStep1({
                     className={`w-4 h-4 rounded flex items-center justify-center ${
                       isPmkExempt && profile.pph22ExemptSubmitted
                         ? "bg-accent-primary text-white"
-                        : "bg-white border border-border-strong"
+                        : "bg-bg-canvas border border-border-strong"
                     }`}
                   >
                     {isPmkExempt && profile.pph22ExemptSubmitted && (
                       <Check className="w-3 h-3 stroke-[2.5]" />
                     )}
                   </span>
-                  <span>Ajukan Surat Pernyataan PMK 37/2025</span>
+                  <span>Siapkan Surat Bebas Pajak 0,5%</span>
                 </button>
 
                 <button
@@ -532,14 +533,14 @@ export function OnboardingStep1({
                     className={`w-4 h-4 rounded flex items-center justify-center ${
                       isSapaEligible && profile.sapaUmkmStatus !== "OPT_OUT"
                         ? "bg-status-mint-text text-white"
-                        : "bg-white border border-border-strong"
+                        : "bg-bg-canvas border border-border-strong"
                     }`}
                   >
                     {isSapaEligible && profile.sapaUmkmStatus !== "OPT_OUT" && (
                       <Check className="w-3 h-3 stroke-[2.5]" />
                     )}
                   </span>
-                  <span>Ikut Program SAPA UMKM 50%</span>
+                  <span>Ikut Diskon Biaya Admin 50%</span>
                 </button>
               </div>
             </div>

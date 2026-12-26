@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, Check, Download, Plus, Trash2, UploadCloud, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Download, Plus, ShieldCheck, Trash2, UploadCloud, X } from "lucide-react";
 import { toast } from "sonner";
 import {
   DEMO_DASHBOARD_DATA,
@@ -10,10 +10,18 @@ import {
   type DashboardSkuRow,
 } from "@/components/dashboard/mock-data";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import {
+  analyzeAuditPeriod,
+  AuditPeriodPicker,
+  type AuditPeriodRange,
+} from "@/components/ui/AuditPeriodPicker";
+import { MarketplaceLogo } from "@/components/ui/MarketplaceLogo";
 import type { MarketplaceChannel } from "@/types/schema";
 
 interface OnboardingStep2Props {
   skus: DashboardSkuRow[];
+  auditPeriodRange: AuditPeriodRange;
+  onChangePeriodRange: (next: AuditPeriodRange) => void;
   onUpdateSkus: (next: DashboardSkuRow[]) => void;
   onBack: () => void;
   onFinish: () => void;
@@ -21,10 +29,13 @@ interface OnboardingStep2Props {
 
 export function OnboardingStep2({
   skus,
+  auditPeriodRange,
+  onChangePeriodRange,
   onUpdateSkus,
   onBack,
   onFinish,
 }: OnboardingStep2Props) {
+  const periodMeta = analyzeAuditPeriod(auditPeriodRange);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [auditPeriod, setAuditPeriod] = useState("Desember 2026");
   const [uploadStatus, setUploadStatus] = useState<string | null>(null);
@@ -32,7 +43,7 @@ export function OnboardingStep2({
   const [newSku, setNewSku] = useState({
     sku: "",
     name: "",
-    channel: "Shopee" as MarketplaceChannel,
+    channel: "Shopee" as MarketplaceChannel | "Tokopedia",
     price: "",
     hpp: "",
     monthlyOrders: "",
@@ -147,7 +158,7 @@ export function OnboardingStep2({
       name: trimmedName,
       category: "UMKM",
       origin: "local",
-      channel: newSku.channel,
+      channel: newSku.channel as MarketplaceChannel,
       price: priceVal,
       hpp: Number.isFinite(hppVal) ? hppVal : 0,
       packaging: 2_000,
@@ -207,11 +218,11 @@ export function OnboardingStep2({
       {/* Top Bar Stepper (Finora Hairline) */}
       <header className="h-14 bg-bg-canvas px-5 sm:px-8 border-b border-border-subtle flex items-center justify-between gap-4">
         <div className="flex items-center gap-2.5">
-          <span className="w-7 h-7 rounded-full bg-accent-primary text-white font-bold text-xs flex items-center justify-center">
-            N
+          <span className="w-7 h-7 rounded-[8px] bg-accent-primary text-white flex items-center justify-center shrink-0">
+            <ShieldCheck className="w-4 h-4" />
           </span>
           <span className="font-semibold text-[15px] tracking-tight text-text-primary">
-            Netto<span className="text-accent-primary">.</span>
+            Netto<span className="text-accent-primary-text">.</span>
           </span>
         </div>
 
@@ -237,8 +248,8 @@ export function OnboardingStep2({
         </span>
 
         <div className="flex items-center gap-2.5">
-          <span className="hidden sm:inline font-data text-[11px] text-text-muted">
-            LOCAL ONLY
+          <span className="hidden sm:inline text-[11px] font-medium text-text-muted">
+            100% Lokal di Browser
           </span>
           <ThemeToggle variant="pill" />
         </div>
@@ -252,25 +263,20 @@ export function OnboardingStep2({
               Masukkan Data Produk Toko Anda
             </h1>
             <p className="text-xs text-text-secondary mt-1">
-              Unggah file CSV laporan penjualan bulan{" "}
-              <strong className="text-text-primary font-medium">{auditPeriod}</strong>, atau
-              masukkan rekap produk bulan ini secara manual.
+              Unggah file CSV laporan penjualan untuk rentang{" "}
+              <strong className="text-text-primary font-medium">
+                {periodMeta.shortLabel} ({periodMeta.days} hari)
+              </strong>
+              , atau masukkan rekap produk periode ini secara manual.
             </p>
           </div>
-          <label className="flex items-center gap-2 text-xs font-medium text-text-secondary bg-bg-surface border border-border-subtle rounded-[6px] px-3 py-1.5 shrink-0">
-            <span>Periode:</span>
-            <select
-              aria-label="Pilih periode bulan audit"
-              value={auditPeriod}
-              onChange={(e) => setAuditPeriod(e.target.value)}
-              className="bg-transparent font-data font-semibold text-accent-primary-text focus:outline-none cursor-pointer"
-            >
-              <option value="Desember 2026">Desember 2026</option>
-              <option value="November 2026">November 2026</option>
-              <option value="Oktober 2026">Oktober 2026</option>
-              <option value="Januari 2027">Januari 2027</option>
-            </select>
-          </label>
+          <div className="shrink-0">
+            <AuditPeriodPicker
+              range={auditPeriodRange}
+              onChange={onChangePeriodRange}
+              align="right"
+            />
+          </div>
         </div>
 
         {/* Dropzone */}
@@ -281,11 +287,11 @@ export function OnboardingStep2({
             </div>
             <div>
               <div className="font-medium text-sm text-text-primary">
-                Unggah File CSV Laporan Penjualan (Shopee / TikTok Shop)
+                Unggah File CSV Laporan Penjualan (Shopee / Tokopedia / TikTok Shop)
               </div>
               <div className="text-xs text-text-muted mt-0.5">
                 {uploadStatus ||
-                  "Unduh laporan dari Shopee (Penghasilan Saya) atau TikTok Shop (Keuangan), lalu simpan sebagai .csv. Semua data diproses lokal di browser."}
+                  "Unduh laporan dari Shopee (Penghasilan Saya), Tokopedia, atau TikTok Shop (Keuangan), lalu simpan sebagai .csv. Semua data diproses lokal di browser."}
               </div>
             </div>
           </div>
@@ -337,7 +343,7 @@ export function OnboardingStep2({
           {showAddForm && (
             <form
               onSubmit={handleAddManual}
-              className="bg-white rounded-[16px] border border-accent-primary p-5 space-y-4 anim-card-in"
+              className="bg-bg-surface rounded-[16px] border border-accent-primary p-5 space-y-4 anim-card-in"
             >
               <div className="flex items-center justify-between">
                 <div>
@@ -377,12 +383,13 @@ export function OnboardingStep2({
                     onChange={(e) =>
                       setNewSku({
                         ...newSku,
-                        channel: e.target.value as MarketplaceChannel,
+                        channel: e.target.value as MarketplaceChannel | "Tokopedia",
                       })
                     }
-                    className="w-full h-9 px-3 rounded-[10px] border border-border-strong text-xs font-normal text-text-primary bg-white focus:border-accent-primary focus:outline-none"
+                    className="w-full h-9 px-3 rounded-[10px] border border-border-strong text-xs font-normal text-text-primary bg-bg-canvas focus:border-accent-primary focus:outline-none"
                   >
                     <option value="Shopee">Shopee</option>
+                    <option value="Tokopedia">Tokopedia</option>
                     <option value="TikTok Shop">TikTok Shop</option>
                   </select>
                   <span className="block text-[10.5px] font-normal text-text-muted">
@@ -420,7 +427,7 @@ export function OnboardingStep2({
                   </span>
                 </label>
                 <label className="block space-y-1 text-[11px] font-semibold text-text-secondary">
-                  <span>Total Terjual Bulan Ini *</span>
+                  <span>{periodMeta.ordersLabel} *</span>
                   <input
                     type="number"
                     min={1}
@@ -431,7 +438,7 @@ export function OnboardingStep2({
                     className="w-full h-9 px-3 rounded-[10px] border border-border-strong text-xs font-normal text-text-primary tabular-nums focus:border-accent-primary focus:outline-none"
                   />
                   <span className="block text-[10.5px] font-normal text-text-muted">
-                    Jumlah pesanan produk ini pada {auditPeriod}
+                    Jumlah pesanan terjual pada {periodMeta.shortLabel} ({periodMeta.days} hari)
                   </span>
                 </label>
                 <label className="block space-y-1 text-[11px] font-semibold text-text-secondary">
@@ -473,20 +480,23 @@ export function OnboardingStep2({
           )}
 
           {/* Table Card */}
-          <div className="bg-bg-surface rounded-[8px] border border-border-subtle overflow-hidden">
-            <div className="px-5 py-3 border-b border-border-subtle flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-2.5">
-                <h2 className="text-sm font-medium text-text-primary">
+          <div className="bg-bg-surface rounded-[14px] border border-border-subtle overflow-hidden">
+            <div className="px-5 py-3.5 border-b border-border-subtle flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="text-sm font-semibold text-text-primary">
                   Daftar {skus.length} Produk Siap Diaudit
                 </h2>
-                <span className="font-data text-[11px] text-status-amber-text font-medium bg-status-amber-bg border border-status-amber-text/20 px-2 py-0.5 rounded-[4px] tabular-nums">
-                  Selisih Escrow: {formatRupiah(totalEscrow)}
-                </span>
+                <p className="text-xs text-text-muted tabular-nums mt-0.5">
+                  Total selisih escrow:{" "}
+                  <strong className="font-medium text-text-primary">
+                    {formatRupiah(totalEscrow)}
+                  </strong>
+                </p>
               </div>
               <button
                 type="button"
                 onClick={() => setShowAddForm(true)}
-                className="h-8 px-3 rounded-[6px] bg-bg-subtle hover:bg-bg-canvas border border-border-strong text-xs font-medium text-text-primary inline-flex items-center gap-1.5 cursor-pointer"
+                className="h-8 px-3 rounded-[9px] bg-bg-subtle hover:bg-bg-canvas border border-border-strong text-xs font-medium text-text-primary inline-flex items-center gap-1.5 cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5 text-accent-primary-text" />
                 <span>Tambah Produk Manual</span>
@@ -501,7 +511,9 @@ export function OnboardingStep2({
                     <th>Kanal</th>
                     <th className="text-right pr-4">Harga</th>
                     <th className="text-right pr-4">HPP</th>
-                    <th className="text-right pr-4">Order/Bln</th>
+                    <th className="text-right pr-4">
+                      {periodMeta.isFullCalendarMonth ? "Order/Bln" : `Terjual (${periodMeta.days} hr)`}
+                    </th>
                     <th className="text-right pr-4">Retur COD</th>
                     <th className="px-5 text-right">Selisih Escrow</th>
                     <th className="pr-4 w-10 text-right">Aksi</th>
@@ -528,7 +540,7 @@ export function OnboardingStep2({
                       return (
                         <tr
                           key={sku.sku}
-                          className="h-12 border-b border-border-subtle last:border-b-0 bg-white hover:bg-bg-canvas/60 transition-colors"
+                          className="h-12 border-b border-border-subtle last:border-b-0 bg-bg-surface hover:bg-bg-canvas/60 transition-colors"
                         >
                           <td className="px-5">
                             <div className="font-data font-semibold text-text-primary">
@@ -536,7 +548,12 @@ export function OnboardingStep2({
                             </div>
                             <div className="text-[11px] text-text-muted">{sku.name}</div>
                           </td>
-                          <td className="text-text-secondary">{sku.channel}</td>
+                          <td className="text-text-secondary">
+                            <span className="inline-flex items-center gap-2">
+                              <MarketplaceLogo channel={sku.channel} size="sm" />
+                              <span>{sku.channel}</span>
+                            </span>
+                          </td>
                           <td className="text-right pr-4 text-text-primary">
                             {formatRupiah(sku.price)}
                           </td>

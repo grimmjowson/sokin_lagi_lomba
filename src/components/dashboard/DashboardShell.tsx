@@ -1,7 +1,9 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import React, { useEffect, useRef, useState } from "react";
+import { onAuthStateChanged } from "firebase/auth";
 import {
   AlertCircle,
   AlertTriangle,
@@ -38,8 +40,20 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { AgentMarkdown } from "@/components/dashboard/AgentMarkdown";
+import {
+  DashboardTour,
+  TourGuideMenu,
+  type TourModuleId,
+} from "@/components/dashboard/DashboardTour";
 import { ThemeToggle } from "@/components/ThemeToggle";
-import { EntryGate } from "@/components/dashboard/EntryGate";
+import {
+  analyzeAuditPeriod,
+  AuditPeriodPicker,
+  DEFAULT_AUDIT_PERIOD,
+  type AuditPeriodRange,
+} from "@/components/ui/AuditPeriodPicker";
+import { MarketplaceLogo } from "@/components/ui/MarketplaceLogo";
+import { EntryGate, type DemoDeepLinkTarget } from "@/components/dashboard/EntryGate";
 import { HitlApprovalCard } from "@/components/dashboard/HitlApprovalCard";
 import {
   computeDynamicSummary,
@@ -61,8 +75,9 @@ import {
   submitHitlDecisionRequest,
   type AgentRunProposal,
 } from "@/lib/api/kawalmarginClient";
+import { getClientAuth, logoutSession } from "@/lib/firebase/client";
 import { generatePmk37Pdf } from "@/lib/pdf/generatePmk37Pdf";
-import type { MarketplaceChannel, ScreenState, StoreProfile } from "@/types/schema";
+import type { BusinessScale, MarketplaceChannel, ScreenState, StoreProfile } from "@/types/schema";
 
 function ChartSkeleton() {
   return (
@@ -138,14 +153,26 @@ export function DashboardShell() {
   const [overviewSortDir, setOverviewSortDir] = useState<"asc" | "desc">("asc");
   const [overviewPage, setOverviewPage] = useState(1);
   const [overviewMenuOpen, setOverviewMenuOpen] = useState(false);
+  const [auditPeriodRange, setAuditPeriodRange] = useState<AuditPeriodRange>(DEFAULT_AUDIT_PERIOD);
+  const periodMeta = analyzeAuditPeriod(auditPeriodRange);
+  const [skuChannelFilter, setSkuChannelFilter] = useState<
+    "all" | "Shopee" | "Tokopedia" | "TikTok Shop"
+  >("all");
+  const [skuSortBy, setSkuSortBy] = useState<"profit" | "sku" | "takeRate">("profit");
+  const [skuSortDir, setSkuSortDir] = useState<"asc" | "desc">("asc");
+  const [skuPage, setSkuPage] = useState(1);
+  const [skuMenuOpen, setSkuMenuOpen] = useState(false);
   const [selectedOverviewSkus, setSelectedOverviewSkus] = useState<string[]>([]);
   const [detailSkuCode, setDetailSkuCode] = useState<string | null>(null);
+  const [editingSkuCode, setEditingSkuCode] = useState<string | null>(null);
+  const [showProfileModal, setShowProfileModal] = useState(false);
+  const [draftProfile, setDraftProfile] = useState<StoreProfile>(DEMO_DASHBOARD_DATA.storeProfile);
   const [showAddProductModal, setShowAddProductModal] = useState(false);
   const [addProductTab, setAddProductTab] = useState<"manual" | "csv">("manual");
   const [quickNewSku, setQuickNewSku] = useState({
     sku: "",
     name: "",
-    channel: "Shopee" as MarketplaceChannel,
+    channel: "Shopee" as MarketplaceChannel | "Tokopedia",
     price: "",
     hpp: "",
     monthlyOrders: "",
@@ -165,6 +192,8 @@ export function DashboardShell() {
   const [activeAgentRun, setActiveAgentRun] = useState<ActiveAgentRunState | null>(null);
   const [resumeFinalText, setResumeFinalText] = useState<string | null>(null);
   const [fallbackModelUsed, setFallbackModelUsed] = useState<string | null>(null);
+  const [signedInEmail, setSignedInEmail] = useState<string | null>(null);
+  const [activeTourModule, setActiveTourModule] = useState<TourModuleId | null>(null);
 
   const traceTimersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
   const auditInFlightRef = useRef(false);
@@ -182,7 +211,40 @@ export function DashboardShell() {
   };
 
   useEffect(() => {
+    if (typeof window !== "undefined") {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  }, [screen, activeNav]);
+
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("onboarding") === "1") {
+        const pendingStore = window.sessionStorage.getItem("netto_onboarding_store");
+        if (pendingStore) {
+          setProfile((prev) => ({ ...prev, storeName: pendingStore }));
+          window.sessionStorage.removeItem("netto_onboarding_store");
+        }
+        setScreen("onboarding-1");
+      } else if (params.get("demo") === "1") {
+        setScreen("dashboard-idle");
+      }
+    }
+    let unsub: (() => void) | undefined;
+    try {
+      const auth = getClientAuth();
+      unsub = onAuthStateChanged(auth, (user) => {
+        if (user && !user.isAnonymous && user.email) {
+          setSignedInEmail(user.email);
+        } else {
+          setSignedInEmail(null);
+        }
+      });
+    } catch {
+      // Firebase env vars not configured yet — stay in local demo mode cleanly
+    }
     return () => {
+      unsub?.();
       clearTraceTimers();
       cancelAnimationFrame(countUpRafRef.current);
       if (flashTimerRef.current) clearTimeout(flashTimerRef.current);
@@ -230,7 +292,7 @@ export function DashboardShell() {
     flashTimerRef.current = setTimeout(() => setHeroFlashRing(false), 650);
   };
 
-  const handleEnterDemo = () => {
+  const handleEnterDemo = (target?: DemoDeepLinkTarget) => {
     clearTraceTimers();
     cancelAnimationFrame(countUpRafRef.current);
     auditInFlightRef.current = false;
@@ -247,7 +309,8 @@ export function DashboardShell() {
     setSkus(DEMO_DASHBOARD_DATA.skus);
     setAuditLogs([]);
     setHitlParams({ ...DEMO_DASHBOARD_DATA.defaultHitlParams });
-    setActiveNav("overview");
+    setActiveNav(target?.tab ?? "overview");
+    setTableFilter(target?.skuFilter ?? "all");
     setScreen("dashboard-idle");
     toast.success("Mode Demo aktif", {
       description: `Data contoh ${DEMO_DASHBOARD_DATA.storeProfile.storeName} siap dijelajahi.`,
@@ -533,7 +596,7 @@ export function DashboardShell() {
       name: trimmedName,
       category: "UMKM",
       origin: "local",
-      channel: quickNewSku.channel,
+      channel: quickNewSku.channel as MarketplaceChannel,
       price: priceVal,
       hpp: Number.isFinite(hppVal) ? hppVal : 0,
       packaging: 2_000,
@@ -559,7 +622,20 @@ export function DashboardShell() {
       auditActionLabel: status === "SEHAT" ? "Margin sehat, siap diaudit" : "Perlu optimasi harga atau biaya",
     };
 
-    setSkus((prev) => [...prev, added]);
+    if (editingSkuCode) {
+      setSkus((prev) => prev.map((item) => (item.sku === editingSkuCode ? added : item)));
+      setEditingSkuCode(null);
+      setShowAddProductModal(false);
+      toast.success(`Produk "${added.name}" diperbarui`, {
+        description: `Rincian laba & potongan langsung dihitung ulang (#${added.sku}).`,
+      });
+    } else {
+      setSkus((prev) => [...prev, added]);
+      setShowAddProductModal(false);
+      toast.success(`Produk "${added.name}" ditambahkan`, {
+        description: `Tabel & grafik laba langsung diperbarui (#${added.sku}).`,
+      });
+    }
     setQuickNewSku({
       sku: "",
       name: "",
@@ -568,10 +644,6 @@ export function DashboardShell() {
       hpp: "",
       monthlyOrders: "",
       escrowDiscrepancy: "",
-    });
-    setShowAddProductModal(false);
-    toast.success(`Produk "${added.name}" ditambahkan`, {
-      description: `Tabel & grafik laba langsung diperbarui (#${added.sku}).`,
     });
   };
 
@@ -632,6 +704,8 @@ export function DashboardShell() {
     return (
       <OnboardingStep2
         skus={skus}
+        auditPeriodRange={auditPeriodRange}
+        onChangePeriodRange={setAuditPeriodRange}
         onUpdateSkus={(nextSkus) => {
           setSkus(nextSkus);
           setHitlParams(DEMO_DASHBOARD_DATA.defaultHitlParams);
@@ -726,19 +800,19 @@ export function DashboardShell() {
     <div className="min-h-screen bg-bg-canvas text-text-primary">
       <div className="min-h-screen grid grid-cols-1 lg:grid-cols-[232px_1fr] anim-view-enter">
         {/* Left Sidebar (Desktop lg+ — Finora Editorial Fintech) */}
-        <aside className="hidden lg:flex lg:flex-col sidebar-surface border-r border-border-subtle px-4 py-5 justify-between gap-4 lg:sticky lg:top-0 lg:h-screen lg:self-start">
+        <aside className="hidden lg:flex lg:flex-col sidebar-surface border-r border-border-subtle px-4 py-5 justify-between gap-4 lg:sticky lg:top-0 lg:h-screen lg:self-start z-40">
           <div className="space-y-4">
             {/* Brand Row */}
             <div className="flex items-center justify-between gap-2 px-1">
-              <div className="flex items-center gap-2.5 min-w-0">
-                <div className="w-8 h-8 rounded-full bg-accent-primary text-white flex items-center justify-center shrink-0">
+              <div className="flex items-center gap-2 min-w-0 shrink-0">
+                <div className="w-8 h-8 rounded-[9px] bg-accent-primary text-white flex items-center justify-center shrink-0">
                   <ShieldCheck className="w-4 h-4" />
                 </div>
-                <span className="font-bold text-[17px] tracking-tight text-text-primary truncate">
+                <span className="font-bold text-[17px] tracking-tight text-text-primary whitespace-nowrap">
                   Netto<span className="text-accent-primary">.</span>
                 </span>
               </div>
-              <div className="flex items-center gap-1">
+              <div className="flex items-center gap-1 shrink-0">
                 <ThemeToggle variant="icon" />
                 <button
                   type="button"
@@ -764,11 +838,15 @@ export function DashboardShell() {
               </div>
             </div>
 
-            {/* Workspace Switcher Card (Clickable to Edit Store Profile) */}
+            {/* Workspace Switcher Card (Opens In-Place Profile Modal) */}
             <button
               type="button"
-              onClick={() => setScreen("onboarding-1")}
-              title="Ubah profil & data toko"
+              data-tour="tour-profile"
+              onClick={() => {
+                setDraftProfile({ ...profile });
+                setShowProfileModal(true);
+              }}
+              title="Ubah profil & legalitas toko"
               className="w-full text-left rounded-[10px] bg-bg-surface hover:bg-bg-subtle/60 border border-border-subtle hover:border-border-strong px-3 py-2 flex items-center gap-2.5 shadow-[0_1px_2px_rgba(17,24,20,0.03)] transition-colors cursor-pointer"
             >
               <div className="w-7 h-7 rounded-[8px] bg-status-sky-bg text-accent-primary-text font-data font-bold text-[11px] flex items-center justify-center shrink-0">
@@ -782,6 +860,7 @@ export function DashboardShell() {
                   {summary.isDefaultDemo ? "Mode Demo" : "Toko Saya"} · {shortCity}
                 </div>
               </div>
+              <ChevronDown className="w-3.5 h-3.5 text-text-muted shrink-0" />
             </button>
 
             <div className="space-y-1 pt-1">
@@ -897,7 +976,34 @@ export function DashboardShell() {
               </button>
             </div>
 
-            <div className="space-y-0.5 pt-2 border-t border-border-subtle">
+            <div data-tour="tour-sidebar-footer" className="space-y-0.5 pt-2 border-t border-border-subtle">
+              {signedInEmail ? (
+                <button
+                  type="button"
+                  onClick={async () => {
+                    try {
+                      await logoutSession();
+                      setSignedInEmail(null);
+                      toast.info("Anda telah keluar dari akun");
+                    } catch {
+                      toast.error("Gagal keluar dari sesi");
+                    }
+                  }}
+                  title={signedInEmail}
+                  className="w-full h-8 px-2.5 rounded-[8px] text-xs font-medium text-text-secondary hover:text-status-pink-text hover:bg-bg-surface/70 flex items-center justify-between gap-2 cursor-pointer transition-colors"
+                >
+                  <span className="truncate">{signedInEmail}</span>
+                  <span className="text-[11px] font-semibold shrink-0">Keluar</span>
+                </button>
+              ) : (
+                <Link
+                  href="/login"
+                  className="w-full h-8 px-2.5 rounded-[8px] text-xs font-medium text-accent-primary-text hover:bg-bg-surface/70 flex items-center gap-2 transition-colors"
+                >
+                  <Lock className="w-3.5 h-3.5" />
+                  <span>Masuk / Daftar Akun</span>
+                </Link>
+              )}
               <button
                 type="button"
                 onClick={handleResetDemo}
@@ -956,6 +1062,14 @@ export function DashboardShell() {
 
               <div className="flex items-center gap-1.5 shrink-0">
                 <ThemeToggle variant="icon" />
+                <TourGuideMenu
+                  activeTab={activeNav}
+                  onSelectModule={(mod) => {
+                    setActiveNav(mod);
+                    setActiveTourModule(mod);
+                  }}
+                  align="right"
+                />
                 <button
                   type="button"
                   disabled={isRunningAudit}
@@ -978,10 +1092,10 @@ export function DashboardShell() {
             >
               {(
                 [
-                  { id: "overview", label: "Overview" },
-                  { id: "sku", label: `SKU (${summary.displayedSkus.length})` },
+                  { id: "overview", label: "Ringkasan" },
+                  { id: "sku", label: `Produk (${summary.displayedSkus.length})` },
                   { id: "tax", label: "Hemat Pajak" },
-                  { id: "audit", label: `Audit Trail (${auditLogs.length})` },
+                  { id: "audit", label: `Riwayat (${auditLogs.length})` },
                 ] as { id: NavTab; label: string }[]
               ).map((tab) => (
                 <button
@@ -1015,9 +1129,21 @@ export function DashboardShell() {
               </p>
             </div>
             <div className="flex items-center gap-2.5 shrink-0">
-              <span className="h-9 px-3.5 rounded-[10px] bg-bg-surface border border-border-subtle text-xs font-medium text-text-secondary inline-flex items-center">
-                Des 1 – 31, 2026
-              </span>
+              <div data-tour="tour-period">
+                <AuditPeriodPicker
+                  range={auditPeriodRange}
+                  onChange={setAuditPeriodRange}
+                  align="right"
+                />
+              </div>
+              <TourGuideMenu
+                activeTab={activeNav}
+                onSelectModule={(mod) => {
+                  setActiveNav(mod);
+                  setActiveTourModule(mod);
+                }}
+                align="right"
+              />
               {summary.isDefaultDemo && (
                 <button
                   type="button"
@@ -1054,16 +1180,24 @@ export function DashboardShell() {
                 </h1>
                 <p className="text-xs text-text-muted truncate mt-0.5">{pageSubheading}</p>
               </div>
-              {summary.isDefaultDemo && (
-                <button
-                  type="button"
-                  onClick={() => setScreen("onboarding-1")}
-                  className="h-7 px-2.5 rounded-[5px] bg-bg-subtle border border-border-strong text-text-primary text-xs font-medium inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
-                >
-                  <span>Pakai Data Toko Saya</span>
-                  <ArrowRight className="w-3 h-3" />
-                </button>
-              )}
+              <div className="flex flex-wrap items-center gap-2">
+                <AuditPeriodPicker
+                  range={auditPeriodRange}
+                  onChange={setAuditPeriodRange}
+                  align="left"
+                  compact
+                />
+                {summary.isDefaultDemo && (
+                  <button
+                    type="button"
+                    onClick={() => setScreen("onboarding-1")}
+                    className="h-8 px-2.5 rounded-[8px] bg-bg-subtle border border-border-strong text-text-primary text-xs font-medium inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
+                  >
+                    <span>Pakai Data Toko Saya</span>
+                    <ArrowRight className="w-3 h-3" />
+                  </button>
+                )}
+              </div>
             </div>
 
             {/* Fallback Model Info Banner (HTTP 200 Graceful Fallback) */}
@@ -1205,6 +1339,7 @@ export function DashboardShell() {
               {/* Top Row: Hero + Tax/SAPA Schedule */}
               <section className="grid grid-cols-1 xl:grid-cols-12 gap-5">
                 <div
+                  data-tour="tour-hero"
                   className={`xl:col-span-7 ${
                     isExecuted ? "hero-mint-wash" : "hero-cyan-wash"
                   } ${
@@ -1214,14 +1349,14 @@ export function DashboardShell() {
                   <div className="flex items-start justify-between gap-3">
                     <div>
                       <div className="text-xs font-medium text-[#A7BDB1]">
-                        Laba Bersih Bulanan
+                        Laba Bersih {periodMeta.unitHeading}
                       </div>
                       <div className="text-3xl sm:text-[34px] font-bold tracking-tight text-white mt-1.5 tabular-nums">
                         {isExecuted ? (
                           <>
                             {formatCompactJuta(displayHeroProfit)}{" "}
                             <span className="text-sm font-semibold text-[#4ADE80]">
-                              / bln
+                              {periodMeta.unitSuffix}
                             </span>
                           </>
                         ) : (
@@ -1234,6 +1369,23 @@ export function DashboardShell() {
                           </>
                         )}
                       </div>
+                      {periodMeta.shouldShowMonthlyNormalized && (
+                        <div className="text-[11px] text-[#A7BDB1] mt-1 tabular-nums">
+                          Setara ±
+                          {formatCompactIdr(
+                            periodMeta.normalizeTo30Days(
+                              isExecuted ? displayHeroProfit : summary.baselineProfit
+                            )
+                          )}
+                          /30 hari (estimasi skala bulanan)
+                        </div>
+                      )}
+                      {periodMeta.isShortEvent && (
+                        <div className="text-[11px] text-[#A7BDB1] mt-1">
+                          Periode singkat ({periodMeta.days} hari): angka aktual tanpa proyeksi 30
+                          hari.
+                        </div>
+                      )}
                     </div>
 
                     <div className="flex flex-col items-end gap-1.5 shrink-0">
@@ -1252,8 +1404,8 @@ export function DashboardShell() {
                     <div>
                       <div className="text-base font-bold text-white tabular-nums">
                         {isExecuted
-                          ? `Perubahan diterapkan. Laba naik +${formatRupiah(summary.lift)}/bln.`
-                          : `Potensi naik +${formatCompactIdr(summary.lift)}/bln`}
+                          ? `Perubahan diterapkan. Laba naik +${formatRupiah(summary.lift)}${periodMeta.unitSuffix}.`
+                          : `Potensi naik +${formatCompactIdr(summary.lift)}${periodMeta.unitSuffix}`}
                       </div>
                       <div className="text-xs text-[#A7BDB1] mt-0.5">
                         {isBadan
@@ -1301,13 +1453,16 @@ export function DashboardShell() {
                 </div>
 
                 {/* Tax & Admin Discount Summary Card */}
-                <div className="xl:col-span-5 bg-white rounded-[14px] border border-border-subtle p-5 flex flex-col justify-between gap-4">
+                <div
+                  data-tour="tour-tax-summary"
+                  className="xl:col-span-5 bg-white rounded-[14px] border border-border-subtle p-5 flex flex-col justify-between gap-4"
+                >
                   <div className="flex items-center justify-between">
                     <h2 className="text-sm font-bold text-text-primary">
                       Pajak &amp; Uang Tertahan
                     </h2>
                     <span className="text-xs font-semibold text-text-secondary bg-bg-canvas border border-border-subtle px-2.5 py-1 rounded-full">
-                      Desember 2026
+                      {periodMeta.compactWithDays}
                     </span>
                   </div>
 
@@ -1331,11 +1486,13 @@ export function DashboardShell() {
                         />
                       </div>
                       <div className="text-[10.5px] text-text-muted mt-1">
-                        {isBadan
-                          ? "CV/PT tetap kena pajak 0,5%"
-                          : isTaxExempt
-                            ? "Di bawah Rp500 Jt = bebas pajak 0,5%"
-                            : "Sudah lewat batas bebas pajak"}
+                        {periodMeta.isCrossYear
+                          ? "Lintas tahun — batas Rp500 Jt tetap per tahun kalender."
+                          : isBadan
+                            ? "CV/PT tetap kena pajak 0,5%"
+                            : isTaxExempt
+                              ? "Di bawah Rp500 Jt = bebas pajak 0,5%"
+                              : "Sudah lewat batas bebas pajak"}
                       </div>
                     </div>
 
@@ -1545,7 +1702,9 @@ export function DashboardShell() {
                     <div className="tabular-nums">
                       <div className="text-2xl font-bold text-text-primary">
                         +{formatCompactIdr(summary.sapaSaving)}
-                        <span className="text-xs font-normal text-text-muted">/bln</span>
+                        <span className="text-xs font-normal text-text-muted">
+                          {periodMeta.unitSuffix}
+                        </span>
                       </div>
                       <div className="text-[11px] text-text-secondary">
                         Potongan separuh biaya admin dasar produk lokal
@@ -1577,7 +1736,7 @@ export function DashboardShell() {
                     </div>
                     <div className="text-xs text-text-secondary mt-0.5">
                       {isExecuted
-                        ? "Siap diunggah ke Shopee & TikTok Shop (format resmi A4)"
+                        ? "Siap diunggah ke Shopee, Tokopedia, & TikTok Shop (format resmi A4)"
                         : traceReadyForHitl
                           ? "Setujui rekomendasi audit untuk membuka unduhan surat"
                           : "Unggah ke marketplace agar tidak dipotong pajak 0,5%"}
@@ -1625,12 +1784,17 @@ export function DashboardShell() {
               </section>
 
               {/* Charts Row */}
-              <section className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-                <SkuProfitBarChart skus={summary.displayedSkus} isSimulated={isExecuted} />
+              <section data-tour="tour-charts" className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                <SkuProfitBarChart
+                  skus={summary.displayedSkus}
+                  isSimulated={isExecuted}
+                  periodLabel={periodMeta.compactWithDays}
+                />
                 <ProfitWaterfallChart
                   rawSteps={summary.waterfallSteps}
                   isExecuted={isExecuted}
                   summary={summary}
+                  periodLabel={periodMeta.compactWithDays}
                 />
               </section>
 
@@ -1750,7 +1914,10 @@ export function DashboardShell() {
                 ];
 
                 return (
-                  <section className="bg-white rounded-[14px] border border-border-subtle overflow-hidden">
+                  <section
+                    data-tour="tour-overview-table"
+                    className="bg-white rounded-[14px] border border-border-subtle overflow-hidden"
+                  >
                     {/* Top Header Row */}
                     <div className="px-5 pt-4 pb-3 flex flex-wrap items-center justify-between gap-3">
                       <div className="flex items-center gap-2.5">
@@ -1818,7 +1985,7 @@ export function DashboardShell() {
                           {overviewMenuOpen && (
                             <div
                               role="menu"
-                              className="absolute right-0 mt-1.5 w-52 rounded-[10px] border border-border-subtle bg-bg-surface shadow-[0_12px_30px_-8px_rgba(0,0,0,0.22)] py-1 z-30 text-xs"
+                              className="absolute right-0 mt-1.5 w-52 rounded-[10px] border border-border-subtle bg-bg-surface shadow-[0_12px_30px_-8px_rgba(0,0,0,0.22)] py-1 z-30 text-xs anim-dropdown-in"
                             >
                               <button
                                 type="button"
@@ -2047,11 +2214,7 @@ export function DashboardShell() {
                                   </td>
                                   <td className="px-3 py-3.5 whitespace-nowrap">
                                     <span className="inline-flex items-center gap-2 text-text-primary font-medium">
-                                      <span
-                                        className={`w-6 h-6 rounded-[6px] text-[10px] font-bold flex items-center justify-center shrink-0 ${badgeBg}`}
-                                      >
-                                        {badgeText}
-                                      </span>
+                                      <MarketplaceLogo channel={sku.channel} size="md" />
                                       <span>{sku.channel}</span>
                                     </span>
                                   </td>
@@ -2281,81 +2444,752 @@ export function DashboardShell() {
                 onOpenHitl={traceReadyForHitl ? openHitlModal : handleRunAudit}
               />
 
-              <div className="bg-white rounded-[14px] border border-border-subtle p-5 space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <h2 className="text-sm font-bold text-text-primary">
-                      Daftar Lengkap {summary.displayedSkus.length} Produk ({profile.storeName})
-                    </h2>
-                    <p className="text-xs text-text-muted tabular-nums mt-0.5">
-                      {isExecuted
-                        ? `Total laba setelah diterapkan ${formatRupiah(summary.optimalProfit)}/bln. Selisih escrow sudah diajukan.`
-                        : `Total laba saat ini ${formatRupiah(summary.baselineProfit)}/bln dengan selisih escrow ${formatRupiah(summary.totalEscrow)}.`}
-                    </p>
-                  </div>
-                </div>
+              {/* Supercharged Full Product & Margin Ledger on Produk Tab */}
+              {(() => {
+                const allDisplayed = summary.displayedSkus;
+                const countRugi = allDisplayed.filter((s) => !isExecuted && s.status === "RUGI").length;
+                const countTipis = allDisplayed.filter((s) => !isExecuted && s.status === "KRITIS").length;
+                const countSehat = allDisplayed.filter((s) => isExecuted || s.status === "SEHAT").length;
+                const countEscrow = allDisplayed.filter((s) => !isExecuted && s.escrowDiscrepancy > 0).length;
+                const totalMonthlyOrders = allDisplayed.reduce((acc, s) => acc + s.monthlyOrders, 0);
 
-                <div className="overflow-x-auto">
-                  <table className="w-full min-w-[820px] text-left text-xs tabular-nums border border-border-subtle rounded-[12px] overflow-hidden">
-                    <thead className="bg-bg-canvas text-text-muted border-b border-border-subtle">
-                      <tr className="h-10">
-                        <th className="px-4 py-2.5 whitespace-nowrap">SKU &amp; Produk</th>
-                        <th className="px-4 py-2.5 whitespace-nowrap">Kanal</th>
-                        <th className="px-4 py-2.5 whitespace-nowrap text-right">Harga</th>
-                        <th className="px-4 py-2.5 whitespace-nowrap text-right">Total Potongan</th>
-                        <th className="px-4 py-2.5 whitespace-nowrap text-right">Laba / Bln</th>
-                        <th className="px-4 py-2.5 whitespace-nowrap text-right">Selisih Escrow</th>
-                        <th className="px-4 py-2.5 whitespace-nowrap">Rekomendasi Intervensi</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {filteredSkus.map((sku) => (
-                        <tr
-                          key={sku.sku}
-                          className="border-b border-border-subtle last:border-b-0 bg-white hover:bg-bg-canvas/60 transition-colors"
+                const q = overviewSearch.trim().toLowerCase();
+                const fullRows = allDisplayed
+                  .filter((s) => {
+                    if (overviewFilter === "RUGI") return !isExecuted && s.status === "RUGI";
+                    if (overviewFilter === "KRITIS") return !isExecuted && s.status === "KRITIS";
+                    if (overviewFilter === "SEHAT") return isExecuted || s.status === "SEHAT";
+                    if (overviewFilter === "escrow") return !isExecuted && s.escrowDiscrepancy > 0;
+                    return true;
+                  })
+                  .filter((s) => {
+                    if (skuChannelFilter === "all") return true;
+                    return s.channel === skuChannelFilter;
+                  })
+                  .filter((s) => {
+                    if (!q) return true;
+                    return (
+                      s.sku.toLowerCase().includes(q) ||
+                      s.name.toLowerCase().includes(q) ||
+                      s.channel.toLowerCase().includes(q) ||
+                      s.auditActionLabel.toLowerCase().includes(q)
+                    );
+                  })
+                  .slice()
+                  .sort((a, b) => {
+                    if (skuSortBy === "sku") {
+                      return skuSortDir === "asc"
+                        ? a.sku.localeCompare(b.sku)
+                        : b.sku.localeCompare(a.sku);
+                    }
+                    if (skuSortBy === "takeRate") {
+                      return skuSortDir === "asc"
+                        ? a.effectiveTakeRatePct - b.effectiveTakeRatePct
+                        : b.effectiveTakeRatePct - a.effectiveTakeRatePct;
+                    }
+                    const profA = isExecuted ? a.monthlyProfitProjected : a.monthlyProfitBaseline;
+                    const profB = isExecuted ? b.monthlyProfitProjected : b.monthlyProfitBaseline;
+                    return skuSortDir === "asc" ? profA - profB : profB - profA;
+                  });
+
+                const PAGE_SIZE = 8;
+                const totalPages = Math.max(1, Math.ceil(fullRows.length / PAGE_SIZE));
+                const safePage = Math.min(skuPage, totalPages);
+                const pageStartIdx = (safePage - 1) * PAGE_SIZE;
+                const pagedFullRows = fullRows.slice(pageStartIdx, pageStartIdx + PAGE_SIZE);
+
+                const allPageSelected =
+                  pagedFullRows.length > 0 &&
+                  pagedFullRows.every((r) => selectedOverviewSkus.includes(r.sku));
+
+                const toggleSelectAllSkuPage = () => {
+                  if (allPageSelected) {
+                    setSelectedOverviewSkus([]);
+                  } else {
+                    setSelectedOverviewSkus(pagedFullRows.map((r) => r.sku));
+                  }
+                };
+
+                const toggleSelectSkuRow = (skuCode: string) => {
+                  setSelectedOverviewSkus((prev) =>
+                    prev.includes(skuCode)
+                      ? prev.filter((id) => id !== skuCode)
+                      : [...prev, skuCode]
+                  );
+                };
+
+                const handleExportFullCsv = () => {
+                  const headers = [
+                    "sku_code",
+                    "product_name",
+                    "channel",
+                    "price_idr",
+                    "hpp_idr",
+                    "monthly_orders",
+                    "return_rate_pct",
+                    "take_rate_pct",
+                    "monthly_profit_idr",
+                    "escrow_idr",
+                    "status",
+                    "recommendation",
+                  ];
+                  const csvRows = fullRows.map((s) =>
+                    [
+                      s.sku,
+                      `"${s.name.replace(/"/g, '""')}"`,
+                      s.channel,
+                      s.price,
+                      s.hpp,
+                      s.monthlyOrders,
+                      Number((s.returnRate * 100).toFixed(1)),
+                      s.effectiveTakeRatePct,
+                      isExecuted ? s.monthlyProfitProjected : s.monthlyProfitBaseline,
+                      isExecuted ? 0 : s.escrowDiscrepancy,
+                      isExecuted ? "SEHAT" : s.status,
+                      `"${s.auditActionLabel.replace(/"/g, '""')}"`,
+                    ].join(",")
+                  );
+                  const blob = new Blob(["\uFEFF" + [headers.join(","), ...csvRows].join("\n")], {
+                    type: "text/csv;charset=utf-8;",
+                  });
+                  const url = URL.createObjectURL(blob);
+                  const a = document.createElement("a");
+                  a.href = url;
+                  a.download = `Daftar_Lengkap_Produk_${profile.storeName.replace(/\s+/g, "_")}.csv`;
+                  document.body.appendChild(a);
+                  a.click();
+                  document.body.removeChild(a);
+                  URL.revokeObjectURL(url);
+                  toast.success("Daftar lengkap produk diekspor ke CSV");
+                };
+
+                const handleBulkDeleteSelected = () => {
+                  if (selectedOverviewSkus.length === 0) return;
+                  if (selectedOverviewSkus.length >= skus.length) {
+                    toast.error("Minimal sisakan 1 produk di daftar audit.");
+                    return;
+                  }
+                  const removeCount = selectedOverviewSkus.length;
+                  setSkus((prev) => prev.filter((s) => !selectedOverviewSkus.includes(s.sku)));
+                  setSelectedOverviewSkus([]);
+                  toast.info(`${removeCount} produk dihapus dari daftar`);
+                };
+
+                const skuFilterTabs: Array<{
+                  key: "all" | "RUGI" | "KRITIS" | "SEHAT" | "escrow";
+                  label: string;
+                  count: number;
+                }> = [
+                  { key: "all", label: "Semua", count: allDisplayed.length },
+                  { key: "RUGI", label: "Rugi", count: countRugi },
+                  { key: "KRITIS", label: "Margin Tipis", count: countTipis },
+                  { key: "SEHAT", label: "Sehat", count: countSehat },
+                  { key: "escrow", label: "Ada Escrow", count: countEscrow },
+                ];
+
+                return (
+                  <div className="space-y-4">
+                    {/* 4-KPI Summary Strip for Produk Page */}
+                    <div
+                      data-tour="tour-sku-kpi"
+                      className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 tabular-nums"
+                    >
+                      <div className="bg-white rounded-[14px] border border-border-subtle p-4">
+                        <div className="text-[11px] font-medium text-text-muted">Total Produk</div>
+                        <div className="text-xl font-bold text-text-primary mt-1">
+                          {allDisplayed.length} SKU
+                        </div>
+                        <div className="text-[11px] text-text-secondary mt-0.5">
+                          {totalMonthlyOrders} paket terjual ({periodMeta.days} hr)
+                        </div>
+                      </div>
+                      <div className="bg-white rounded-[14px] border border-border-subtle p-4">
+                        <div className="text-[11px] font-medium text-text-muted">
+                          Perlu Perbaikan
+                        </div>
+                        <div
+                          className={`text-xl font-bold mt-1 ${
+                            countRugi + countTipis > 0
+                              ? "text-status-pink-text"
+                              : "text-status-mint-text"
+                          }`}
                         >
-                          <td className="px-4 py-3">
-                            <div className="font-data font-semibold text-text-primary whitespace-nowrap">
-                              {sku.sku}
-                            </div>
-                            <div className="text-[11px] text-text-muted">{sku.name}</div>
-                          </td>
-                          <td className="px-4 py-3 text-text-secondary whitespace-nowrap">
-                            {sku.channel}
-                          </td>
-                          <td className="px-4 py-3 text-text-primary text-right whitespace-nowrap">
-                            {formatRupiah(sku.price)}
-                          </td>
-                          <td className="px-4 py-3 font-semibold text-right whitespace-nowrap">
-                            {sku.effectiveTakeRatePct.toFixed(2).replace(".", ",")}%
-                          </td>
-                          <td
-                            className={`px-4 py-3 font-bold text-right whitespace-nowrap ${
-                              sku.monthlyProfitBaseline < 0
-                                ? "text-status-pink-text"
-                                : sku.status === "KRITIS"
-                                  ? "text-status-amber-text"
-                                  : "text-status-mint-text"
-                            }`}
-                          >
-                            {formatRupiah(sku.monthlyProfitBaseline)}
-                          </td>
-                          <td className="px-4 py-3 text-right whitespace-nowrap">
-                            {sku.escrowDiscrepancy > 0 ? (
-                              <span className="font-semibold text-status-sky-text">
-                                {formatRupiah(sku.escrowDiscrepancy)}
-                              </span>
-                            ) : (
-                              "Rp0"
+                          {countRugi + countTipis} Produk
+                        </div>
+                        <div className="text-[11px] text-text-secondary mt-0.5">
+                          {countRugi} rugi, {countTipis} margin tipis
+                        </div>
+                      </div>
+                      <div className="bg-white rounded-[14px] border border-border-subtle p-4">
+                        <div className="text-[11px] font-medium text-text-muted">
+                          Total {periodMeta.tableProfitCol}
+                        </div>
+                        <div className="text-xl font-bold text-status-mint-text mt-1">
+                          {formatCompactJuta(
+                            isExecuted ? summary.optimalProfit : summary.baselineProfit
+                          )}
+                        </div>
+                        <div className="text-[11px] text-text-secondary mt-0.5">
+                          {isExecuted ? "Setelah optimasi" : "Kondisi saat ini"}
+                        </div>
+                      </div>
+                      <div className="bg-white rounded-[14px] border border-border-subtle p-4">
+                        <div className="text-[11px] font-medium text-text-muted">
+                          Selisih Escrow
+                        </div>
+                        <div className="text-xl font-bold text-text-primary mt-1">
+                          {formatRupiah(isExecuted ? 0 : summary.totalEscrow)}
+                        </div>
+                        <div className="text-[11px] text-text-secondary mt-0.5">
+                          {isExecuted ? "Klaim sudah diajukan" : `${countEscrow} produk bisa diklaim`}
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Full-Featured Finora Product Ledger */}
+                    <section
+                      data-tour="tour-sku-table"
+                      className="bg-white rounded-[14px] border border-border-subtle overflow-hidden"
+                    >
+                      {/* Header Toolbar */}
+                      <div
+                        data-tour="tour-sku-toolbar"
+                        className="px-5 pt-4 pb-3 flex flex-wrap items-center justify-between gap-3"
+                      >
+                        <div className="flex items-center gap-2.5">
+                          <span className="w-7 h-7 rounded-[7px] bg-bg-subtle border border-border-subtle text-text-secondary flex items-center justify-center shrink-0">
+                            <List className="w-3.5 h-3.5" />
+                          </span>
+                          <div>
+                            <h2 className="text-[15px] font-semibold text-text-primary tracking-[-0.02em] leading-tight">
+                              Daftar Lengkap Produk &amp; Laba
+                            </h2>
+                            <p className="text-[11px] text-text-muted mt-0.5">
+                              Kelola harga, HPP, potongan, retur COD, escrow, dan saran aksi tiap
+                              barang.
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+                          <div className="relative flex-1 sm:w-52">
+                            <Search className="w-3.5 h-3.5 text-text-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                            <input
+                              type="text"
+                              value={overviewSearch}
+                              onChange={(e) => {
+                                setOverviewSearch(e.target.value);
+                                setSkuPage(1);
+                              }}
+                              placeholder="Cari produk, SKU, saran..."
+                              aria-label="Cari produk, SKU, atau saran"
+                              className="w-full h-9 rounded-[9px] border border-border-subtle bg-white pl-8 pr-7 text-xs text-text-primary placeholder:text-text-muted focus:border-accent-primary focus:outline-none transition-colors"
+                            />
+                            {overviewSearch && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setOverviewSearch("");
+                                  setSkuPage(1);
+                                }}
+                                aria-label="Hapus pencarian"
+                                className="absolute right-2 top-1/2 -translate-y-1/2 text-text-muted hover:text-text-primary cursor-pointer"
+                              >
+                                <X className="w-3.5 h-3.5" />
+                              </button>
                             )}
-                          </td>
-                          <td className="px-4 py-3 text-text-secondary">{sku.auditActionLabel}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
+                          </div>
+
+                          <select
+                            aria-label="Filter kanal marketplace"
+                            value={skuChannelFilter}
+                            onChange={(e) => {
+                              setSkuChannelFilter(
+                                e.target.value as "all" | "Shopee" | "Tokopedia" | "TikTok Shop"
+                              );
+                              setSkuPage(1);
+                            }}
+                            className="h-9 px-3 rounded-[9px] border border-border-subtle bg-white text-xs font-medium text-text-primary focus:border-accent-primary focus:outline-none cursor-pointer"
+                          >
+                            <option value="all">Semua Kanal</option>
+                            <option value="Shopee">Shopee</option>
+                            <option value="Tokopedia">Tokopedia</option>
+                            <option value="TikTok Shop">TikTok Shop</option>
+                          </select>
+
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setAddProductTab("manual");
+                              setShowAddProductModal(true);
+                            }}
+                            className="h-9 px-3.5 rounded-[9px] bg-accent-primary hover:bg-accent-primary-hover text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer shrink-0"
+                          >
+                            <span>Tambah Produk</span>
+                            <Plus className="w-3.5 h-3.5" />
+                          </button>
+
+                          <div className="relative shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => setSkuMenuOpen((v) => !v)}
+                              aria-expanded={skuMenuOpen}
+                              aria-haspopup="menu"
+                              title="Opsi daftar produk"
+                              aria-label="Opsi daftar produk"
+                              className="w-9 h-9 rounded-[9px] border border-border-subtle bg-white hover:bg-bg-subtle text-text-secondary flex items-center justify-center transition-colors cursor-pointer"
+                            >
+                              <MoreVertical className="w-4 h-4" />
+                            </button>
+                            {skuMenuOpen && (
+                              <div
+                                role="menu"
+                                className="absolute right-0 mt-1.5 w-52 rounded-[10px] border border-border-subtle bg-bg-surface shadow-[0_12px_30px_-8px_rgba(0,0,0,0.22)] py-1 z-30 text-xs anim-dropdown-in"
+                              >
+                                <button
+                                  type="button"
+                                  role="menuitem"
+                                  onClick={() => {
+                                    setSkuMenuOpen(false);
+                                    handleExportFullCsv();
+                                  }}
+                                  className="w-full text-left px-3 py-2 text-text-primary hover:bg-bg-subtle transition-colors cursor-pointer"
+                                >
+                                  Ekspor Lengkap ke CSV
+                                </button>
+                                <button
+                                  type="button"
+                                  role="menuitem"
+                                  onClick={() => {
+                                    setSkuMenuOpen(false);
+                                    setAddProductTab("csv");
+                                    setShowAddProductModal(true);
+                                  }}
+                                  className="w-full text-left px-3 py-2 text-text-primary hover:bg-bg-subtle transition-colors cursor-pointer"
+                                >
+                                  Impor File CSV Baru
+                                </button>
+                                <button
+                                  type="button"
+                                  role="menuitem"
+                                  onClick={() => {
+                                    setSkuMenuOpen(false);
+                                    setOverviewFilter("all");
+                                    setSkuChannelFilter("all");
+                                    setOverviewSearch("");
+                                    setSkuSortBy("profit");
+                                    setSkuSortDir("asc");
+                                    setSkuPage(1);
+                                    setSelectedOverviewSkus([]);
+                                    toast.info("Filter & urutan produk direset");
+                                  }}
+                                  className="w-full text-left px-3 py-2 text-text-secondary hover:bg-bg-subtle transition-colors cursor-pointer"
+                                >
+                                  Reset Filter &amp; Urutan
+                                </button>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Filter Pill Bar */}
+                      <div className="px-5 pb-3.5 flex items-center gap-2 overflow-x-auto">
+                        {skuFilterTabs.map((tab) => {
+                          const active = overviewFilter === tab.key;
+                          return (
+                            <button
+                              key={tab.key}
+                              type="button"
+                              onClick={() => {
+                                setOverviewFilter(tab.key);
+                                setSkuPage(1);
+                              }}
+                              className={`h-8 px-3 rounded-full text-xs inline-flex items-center gap-2 whitespace-nowrap transition-colors cursor-pointer ${
+                                active
+                                  ? "bg-[#111814] text-[#FFFFFF] dark:bg-[#F5F6F5] dark:text-[#0A0B0A] font-semibold"
+                                  : "bg-bg-subtle/75 hover:bg-bg-subtle text-text-secondary font-medium"
+                              }`}
+                            >
+                              <span>{tab.label}</span>
+                              <span
+                                className={`font-data text-[10.5px] px-1.5 py-0.5 rounded-full leading-none tabular-nums ${
+                                  active
+                                    ? "bg-[#15803D]/35 text-[#4ADE80] dark:bg-[#0E5338]/15 dark:text-[#0E5338]"
+                                    : "bg-white border border-border-subtle text-text-muted"
+                                }`}
+                              >
+                                {tab.count}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+
+                      {/* Full Data Table */}
+                      <div className="overflow-x-auto">
+                        <table className="w-full min-w-[960px] text-left text-xs tabular-nums">
+                          <thead>
+                            <tr className="bg-bg-canvas/75 border-y border-border-subtle text-[11.5px] font-medium text-text-muted">
+                              <th className="pl-5 pr-2 py-2.5 w-10">
+                                <button
+                                  type="button"
+                                  onClick={toggleSelectAllSkuPage}
+                                  aria-label="Pilih semua produk"
+                                  className={`w-4 h-4 rounded-[4px] border flex items-center justify-center transition-colors cursor-pointer ${
+                                    allPageSelected
+                                      ? "bg-accent-primary border-accent-primary text-white"
+                                      : "bg-white border-border-strong hover:border-accent-primary"
+                                  }`}
+                                >
+                                  {allPageSelected && <Check className="w-3 h-3 stroke-[2.5]" />}
+                                </button>
+                              </th>
+                              <th className="px-3 py-2.5 font-medium whitespace-nowrap">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    if (skuSortBy === "sku") {
+                                      setSkuSortDir((d) => (d === "asc" ? "desc" : "asc"));
+                                    } else {
+                                      setSkuSortBy("sku");
+                                      setSkuSortDir("asc");
+                                    }
+                                  }}
+                                  className={`inline-flex items-center gap-1 cursor-pointer transition-colors ${
+                                    skuSortBy === "sku"
+                                      ? "font-semibold text-text-primary"
+                                      : "text-text-muted hover:text-text-primary"
+                                  }`}
+                                >
+                                  <span>Kode SKU</span>
+                                  <ArrowUpDown className="w-3 h-3" />
+                                </button>
+                              </th>
+                              <th className="px-3 py-2.5 font-medium whitespace-nowrap">
+                                Produk &amp; HPP
+                              </th>
+                              <th className="px-3 py-2.5 font-medium whitespace-nowrap">
+                                Marketplace
+                              </th>
+                              <th className="px-3 py-2.5 font-medium whitespace-nowrap">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    if (skuSortBy === "takeRate") {
+                                      setSkuSortDir((d) => (d === "asc" ? "desc" : "asc"));
+                                    } else {
+                                      setSkuSortBy("takeRate");
+                                      setSkuSortDir("desc");
+                                    }
+                                  }}
+                                  className={`inline-flex items-center gap-1 cursor-pointer transition-colors ${
+                                    skuSortBy === "takeRate"
+                                      ? "font-semibold text-text-primary"
+                                      : "text-text-muted hover:text-text-primary"
+                                  }`}
+                                >
+                                  <span>Potongan &amp; Retur</span>
+                                  <ArrowUpDown className="w-3 h-3" />
+                                </button>
+                              </th>
+                              <th className="px-3 py-2.5 font-medium whitespace-nowrap">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    if (skuSortBy === "profit") {
+                                      setSkuSortDir((d) => (d === "asc" ? "desc" : "asc"));
+                                    } else {
+                                      setSkuSortBy("profit");
+                                      setSkuSortDir("asc");
+                                    }
+                                  }}
+                                  className={`inline-flex items-center gap-1 cursor-pointer transition-colors ${
+                                    skuSortBy === "profit"
+                                      ? "font-semibold text-text-primary"
+                                      : "text-text-muted hover:text-text-primary"
+                                  }`}
+                                >
+                                  <span>{periodMeta.tableProfitCol}</span>
+                                  <ChevronDown
+                                    className={`w-3.5 h-3.5 transition-transform ${
+                                      skuSortBy === "profit" && skuSortDir === "desc"
+                                        ? "rotate-180"
+                                        : ""
+                                    }`}
+                                  />
+                                </button>
+                              </th>
+                              <th className="px-3 py-2.5 font-medium whitespace-nowrap">Escrow</th>
+                              <th className="px-3 py-2.5 font-medium whitespace-nowrap">
+                                Saran Aksi
+                              </th>
+                              <th className="pl-3 pr-5 py-2.5 font-medium whitespace-nowrap text-right">
+                                Status
+                              </th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-border-subtle">
+                            {pagedFullRows.length === 0 ? (
+                              <tr>
+                                <td
+                                  colSpan={9}
+                                  className="px-5 py-8 text-center text-xs text-text-muted"
+                                >
+                                  Tidak ada produk yang cocok dengan filter atau pencarian ini.
+                                </td>
+                              </tr>
+                            ) : (
+                              pagedFullRows.map((sku) => {
+                                const selected = selectedOverviewSkus.includes(sku.sku);
+                                const profitVal = isExecuted
+                                  ? sku.monthlyProfitProjected
+                                  : sku.monthlyProfitBaseline;
+                                const isRugi = !isExecuted && sku.status === "RUGI";
+                                const isTipis = !isExecuted && sku.status === "KRITIS";
+                                const returnPct = (sku.returnRate * 100).toFixed(1).replace(".", ",");
+
+                                return (
+                                  <tr
+                                    key={sku.sku}
+                                    className={`transition-colors ${
+                                      selected
+                                        ? "bg-[#E8F7EE]/55 dark:bg-[#0E5338]/20"
+                                        : "bg-white hover:bg-bg-canvas/55"
+                                    }`}
+                                  >
+                                    <td className="pl-5 pr-2 py-3.5">
+                                      <button
+                                        type="button"
+                                        onClick={() => toggleSelectSkuRow(sku.sku)}
+                                        aria-label={`Pilih ${sku.sku}`}
+                                        className={`w-4 h-4 rounded-[4px] border flex items-center justify-center transition-colors cursor-pointer ${
+                                          selected
+                                            ? "bg-accent-primary border-accent-primary text-white"
+                                            : "bg-white border-border-strong hover:border-accent-primary"
+                                        }`}
+                                      >
+                                        {selected && <Check className="w-3 h-3 stroke-[2.5]" />}
+                                      </button>
+                                    </td>
+                                    <td className="px-3 py-3.5 whitespace-nowrap">
+                                      <span className="font-data text-xs font-medium text-text-primary">
+                                        #{sku.sku}
+                                      </span>
+                                    </td>
+                                    <td className="px-3 py-3.5">
+                                      <button
+                                        type="button"
+                                        onClick={() => setDetailSkuCode(sku.sku)}
+                                        className="text-left group cursor-pointer"
+                                      >
+                                        <div className="font-medium text-text-primary group-hover:text-accent-primary-text transition-colors truncate max-w-[195px]">
+                                          {sku.name}
+                                        </div>
+                                        <div className="text-[11px] text-text-muted">
+                                          Jual {formatRupiah(sku.price)} · HPP{" "}
+                                          {formatRupiah(sku.hpp)} · {sku.monthlyOrders} pcs
+                                        </div>
+                                      </button>
+                                    </td>
+                                    <td className="px-3 py-3.5 whitespace-nowrap">
+                                      <span className="inline-flex items-center gap-2 text-text-primary font-medium">
+                                        <MarketplaceLogo channel={sku.channel} size="md" />
+                                        <span>{sku.channel}</span>
+                                      </span>
+                                    </td>
+                                    <td className="px-3 py-3.5 whitespace-nowrap">
+                                      <div className="font-medium text-text-primary">
+                                        {sku.effectiveTakeRatePct.toFixed(1).replace(".", ",")}%
+                                      </div>
+                                      <div className="text-[11px] text-text-muted">
+                                        Retur {returnPct}%
+                                      </div>
+                                    </td>
+                                    <td
+                                      className={`px-3 py-3.5 whitespace-nowrap font-semibold ${
+                                        isRugi
+                                          ? "text-status-pink-text"
+                                          : isTipis
+                                            ? "text-text-primary"
+                                            : "text-status-mint-text"
+                                      }`}
+                                    >
+                                      {profitVal >= 0 ? "+" : ""}
+                                      {formatRupiah(profitVal)}
+                                    </td>
+                                    <td className="px-3 py-3.5 whitespace-nowrap text-text-secondary">
+                                      {sku.escrowDiscrepancy > 0 && !isExecuted
+                                        ? formatRupiah(sku.escrowDiscrepancy)
+                                        : "Rp0"}
+                                    </td>
+                                    <td className="px-3 py-3.5 max-w-[210px]">
+                                      <div className="text-[11.5px] text-text-secondary truncate" title={sku.auditActionLabel}>
+                                        {sku.auditActionLabel}
+                                      </div>
+                                    </td>
+                                    <td className="pl-3 pr-5 py-3.5 whitespace-nowrap text-right">
+                                      <div className="inline-flex items-center justify-end gap-2">
+                                        <span
+                                          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold ${
+                                            isRugi
+                                              ? "bg-status-pink-bg text-status-pink-text"
+                                              : isTipis
+                                                ? "bg-status-amber-bg text-status-amber-text"
+                                                : "bg-status-mint-bg text-status-mint-text"
+                                          }`}
+                                        >
+                                          <span
+                                            className={`w-1.5 h-1.5 rounded-full ${
+                                              isRugi
+                                                ? "bg-status-pink-text"
+                                                : isTipis
+                                                  ? "bg-status-amber-text"
+                                                  : "bg-status-mint-text"
+                                            }`}
+                                          />
+                                          <span>
+                                            {isRugi
+                                              ? "Rugi"
+                                              : isTipis
+                                                ? "Margin Tipis"
+                                                : "Sehat"}
+                                          </span>
+                                        </span>
+                                        <button
+                                          type="button"
+                                          onClick={() => setDetailSkuCode(sku.sku)}
+                                          title={`Lihat rincian ${sku.name}`}
+                                          aria-label={`Lihat rincian ${sku.name}`}
+                                          className="w-7 h-7 rounded-[7px] hover:bg-bg-subtle text-text-muted hover:text-text-primary inline-flex items-center justify-center transition-colors cursor-pointer"
+                                        >
+                                          <MoreHorizontal className="w-4 h-4" />
+                                        </button>
+                                      </div>
+                                    </td>
+                                  </tr>
+                                );
+                              })
+                            )}
+                          </tbody>
+                        </table>
+                      </div>
+
+                      {/* Selection Summary + Bulk Delete Bar */}
+                      {selectedOverviewSkus.length > 0 && (() => {
+                        const pickedRows = allDisplayed.filter((s) =>
+                          selectedOverviewSkus.includes(s.sku)
+                        );
+                        const pickedProfit = pickedRows.reduce(
+                          (acc, s) =>
+                            acc +
+                            (isExecuted ? s.monthlyProfitProjected : s.monthlyProfitBaseline),
+                          0
+                        );
+                        const pickedEscrow = isExecuted
+                          ? 0
+                          : pickedRows.reduce((acc, s) => acc + s.escrowDiscrepancy, 0);
+                        return (
+                          <div className="px-5 py-2.5 bg-bg-subtle/70 border-t border-border-subtle flex flex-wrap items-center justify-between gap-2 text-xs tabular-nums">
+                            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-text-secondary">
+                              <span className="font-semibold text-text-primary">
+                                {pickedRows.length} produk dipilih
+                              </span>
+                              <span>
+                                Total Laba:{" "}
+                                <strong
+                                  className={
+                                    pickedProfit < 0
+                                      ? "text-status-pink-text"
+                                      : "text-status-mint-text"
+                                  }
+                                >
+                                  {pickedProfit >= 0 ? "+" : ""}
+                                  {formatRupiah(pickedProfit)}/bln
+                                </strong>
+                              </span>
+                              <span>
+                                Escrow:{" "}
+                                <strong className="text-text-primary">
+                                  {formatRupiah(pickedEscrow)}
+                                </strong>
+                              </span>
+                            </div>
+                            <div className="flex items-center gap-3">
+                              <button
+                                type="button"
+                                onClick={handleBulkDeleteSelected}
+                                className="text-[11px] font-semibold text-status-pink-text hover:underline cursor-pointer"
+                              >
+                                Hapus terpilih
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setSelectedOverviewSkus([])}
+                                className="text-[11px] font-medium text-text-muted hover:text-text-primary cursor-pointer"
+                              >
+                                Batal pilih
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })()}
+
+                      {/* Pagination Footer */}
+                      <div className="px-5 py-3 border-t border-border-subtle flex flex-wrap items-center justify-between gap-3 text-xs text-text-muted">
+                        <span className="tabular-nums">
+                          Menampilkan{" "}
+                          <strong className="font-medium text-text-primary">
+                            {fullRows.length > 0
+                              ? `${pageStartIdx + 1}–${Math.min(
+                                  pageStartIdx + PAGE_SIZE,
+                                  fullRows.length
+                                )}`
+                              : "0"}
+                          </strong>{" "}
+                          dari {fullRows.length} produk
+                        </span>
+
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            disabled={safePage <= 1}
+                            onClick={() => setSkuPage((p) => Math.max(1, p - 1))}
+                            aria-label="Halaman sebelumnya"
+                            className="w-7 h-7 rounded-[7px] border border-border-subtle bg-white hover:bg-bg-subtle disabled:opacity-45 disabled:cursor-not-allowed text-text-secondary flex items-center justify-center cursor-pointer transition-colors"
+                          >
+                            <ChevronLeft className="w-3.5 h-3.5" />
+                          </button>
+                          {Array.from({ length: totalPages }, (_, i) => i + 1).map((pg) => (
+                            <button
+                              key={pg}
+                              type="button"
+                              onClick={() => setSkuPage(pg)}
+                              aria-label={`Halaman ${pg}`}
+                              className={`w-7 h-7 rounded-[7px] text-xs font-semibold flex items-center justify-center tabular-nums cursor-pointer transition-colors ${
+                                pg === safePage
+                                  ? "bg-[#111814] text-[#FFFFFF] dark:bg-[#F4F5F2] dark:text-[#111814]"
+                                  : "border border-border-subtle bg-white hover:bg-bg-subtle text-text-secondary"
+                              }`}
+                            >
+                              {pg}
+                            </button>
+                          ))}
+                          <button
+                            type="button"
+                            disabled={safePage >= totalPages}
+                            onClick={() => setSkuPage((p) => Math.min(totalPages, p + 1))}
+                            aria-label="Halaman berikutnya"
+                            className="w-7 h-7 rounded-[7px] border border-border-subtle bg-white hover:bg-bg-subtle disabled:opacity-45 disabled:cursor-not-allowed text-text-secondary flex items-center justify-center cursor-pointer transition-colors"
+                          >
+                            <ChevronRight className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    </section>
+                  </div>
+                );
+              })()}
             </div>
           )}
 
@@ -2425,7 +3259,10 @@ export function DashboardShell() {
                 </div>
 
                 {/* 3 Crisp Metric Columns separated by subtle hairlines */}
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 py-4 border-y border-border-subtle tabular-nums">
+                <div
+                  data-tour="tour-tax-limit"
+                  className="grid grid-cols-1 sm:grid-cols-3 gap-4 py-4 border-y border-border-subtle tabular-nums"
+                >
                   <div>
                     <div className="text-[11px] text-text-muted">Total Penjualan Tahun Ini</div>
                     <div className="text-base font-semibold text-text-primary mt-1">
@@ -2468,7 +3305,7 @@ export function DashboardShell() {
                 </div>
 
                 {/* Single Flat Editorial Document Preview (No Nested Boxes) */}
-                <div className="space-y-3 text-xs">
+                <div data-tour="tour-tax-pdf" className="space-y-3 text-xs">
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-semibold text-text-primary">
                       Pratinjau Isi Surat Pernyataan
@@ -2520,7 +3357,7 @@ export function DashboardShell() {
                 </div>
               </div>
 
-              <div className="lg:col-span-5 space-y-5">
+              <div data-tour="tour-tax-sapa" className="lg:col-span-5 space-y-5">
                 <div className="bg-white rounded-[14px] border border-border-subtle p-5 space-y-4">
                   <div className="flex items-start justify-between gap-3">
                     <div>
@@ -2770,63 +3607,341 @@ export function DashboardShell() {
         </div>
       )}
 
-      {/* In-Place Add Product Modal (No Page Navigation) */}
-      {showAddProductModal && (
+      {/* In-Place Store Profile Modal (No Redirect Back to Onboarding) */}
+      {showProfileModal && (
         <div
-          className="fixed inset-0 z-50 bg-black/55 backdrop-blur-[2px] flex items-center justify-center p-4 anim-card-in"
-          onClick={() => setShowAddProductModal(false)}
+          className="fixed inset-0 z-50 bg-black/55 backdrop-blur-[2px] flex items-center justify-center p-4 anim-backdrop-in"
+          onClick={() => setShowProfileModal(false)}
         >
           <div
             role="dialog"
             aria-modal="true"
-            aria-label="Tambah Produk Baru"
+            aria-label="Profil dan Legalitas Toko"
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-[540px] bg-bg-surface border border-border-subtle rounded-[16px] shadow-[0_24px_60px_-12px_rgba(0,0,0,0.35)] overflow-hidden"
+            className="w-full max-w-[540px] max-h-[90vh] overflow-y-auto bg-bg-surface border border-border-subtle rounded-[16px] shadow-[0_24px_60px_-12px_rgba(0,0,0,0.35)] anim-modal-in"
           >
-            <div className="px-5 py-4 border-b border-border-subtle flex items-center justify-between gap-3">
+            <div className="px-5 py-4 border-b border-border-subtle flex items-center justify-between gap-3 sticky top-0 bg-bg-surface z-10">
               <div>
                 <h3 className="text-base font-semibold text-text-primary tracking-[-0.01em]">
-                  Tambah Produk ke Daftar Audit
+                  Profil &amp; Legalitas Toko
                 </h3>
                 <p className="text-xs text-text-muted mt-0.5">
-                  Langsung masuk ke tabel &amp; grafik tanpa keluar dari dashboard.
+                  Perubahan langsung memperbarui hitungan pajak 0,5% dan diskon admin 50%.
                 </p>
               </div>
               <button
                 type="button"
-                onClick={() => setShowAddProductModal(false)}
-                aria-label="Tutup modal tambah produk"
+                onClick={() => setShowProfileModal(false)}
+                aria-label="Tutup profil toko"
                 className="w-8 h-8 rounded-[8px] hover:bg-bg-subtle text-text-muted hover:text-text-primary flex items-center justify-center shrink-0 cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            {/* Mode Switcher: Manual vs CSV */}
-            <div className="px-5 pt-4 flex items-center gap-2">
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!draftProfile.storeName.trim() || !draftProfile.ownerName.trim()) {
+                  toast.error("Nama toko dan nama pemilik tidak boleh kosong.");
+                  return;
+                }
+                setProfile({
+                  ...draftProfile,
+                  storeName: draftProfile.storeName.trim(),
+                  ownerName: draftProfile.ownerName.trim(),
+                  city: draftProfile.city.trim() || profile.city,
+                });
+                setShowProfileModal(false);
+                toast.success("Profil toko diperbarui", {
+                  description: `Dashboard dan status pajak ${draftProfile.storeName.trim()} disinkronkan.`,
+                });
+              }}
+              className="p-5 space-y-4"
+            >
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <label className="text-[11px] font-medium text-text-secondary">Nama Toko *</label>
+                  <input
+                    type="text"
+                    required
+                    value={draftProfile.storeName}
+                    onChange={(e) => setDraftProfile({ ...draftProfile, storeName: e.target.value })}
+                    className="w-full h-9 px-3 rounded-[9px] bg-bg-canvas border border-border-strong text-xs text-text-primary focus:border-accent-primary focus:outline-none"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-[11px] font-medium text-text-secondary">
+                    {draftProfile.taxpayerType === "BADAN"
+                      ? "Nama Direktur / Penanggung Jawab *"
+                      : "Nama Pemilik (KTP) *"}
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={draftProfile.ownerName}
+                    onChange={(e) => setDraftProfile({ ...draftProfile, ownerName: e.target.value })}
+                    className="w-full h-9 px-3 rounded-[9px] bg-bg-canvas border border-border-strong text-xs text-text-primary focus:border-accent-primary focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <label className="text-[11px] font-medium text-text-secondary">
+                    {draftProfile.taxpayerType === "BADAN"
+                      ? "NPWP Badan (16 / 22 Digit)"
+                      : "NIK / NPWP Pribadi (16 Digit)"}
+                  </label>
+                  <input
+                    type="text"
+                    value={draftProfile.nikNpwp16}
+                    onChange={(e) =>
+                      setDraftProfile({
+                        ...draftProfile,
+                        nikNpwp16: e.target.value
+                          .replace(/\D/g, "")
+                          .slice(0, draftProfile.taxpayerType === "BADAN" ? 22 : 16),
+                      })
+                    }
+                    className="w-full h-9 px-3 rounded-[9px] bg-bg-canvas border border-border-strong text-xs font-data text-text-primary focus:border-accent-primary focus:outline-none"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-[11px] font-medium text-text-secondary">Kota</label>
+                  <input
+                    type="text"
+                    value={draftProfile.city}
+                    onChange={(e) => setDraftProfile({ ...draftProfile, city: e.target.value })}
+                    className="w-full h-9 px-3 rounded-[9px] bg-bg-canvas border border-border-strong text-xs text-text-primary focus:border-accent-primary focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <label className="text-[11px] font-medium text-text-secondary">
+                    Jenis Usaha
+                  </label>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    {(["OP", "BADAN"] as const).map((t) => (
+                      <button
+                        key={t}
+                        type="button"
+                        onClick={() => setDraftProfile({ ...draftProfile, taxpayerType: t })}
+                        className={`h-9 rounded-[9px] text-xs font-semibold border transition-colors cursor-pointer ${
+                          draftProfile.taxpayerType === t
+                            ? "bg-accent-primary text-white border-accent-primary"
+                            : "bg-bg-canvas text-text-secondary border-border-strong hover:text-text-primary"
+                        }`}
+                      >
+                        {t === "OP" ? "Perorangan" : "CV / PT"}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div className="space-y-1">
+                  <label className="text-[11px] font-medium text-text-secondary">
+                    Skala Usaha
+                  </label>
+                  <select
+                    value={draftProfile.businessScale}
+                    onChange={(e) =>
+                      setDraftProfile({
+                        ...draftProfile,
+                        businessScale: e.target.value as BusinessScale,
+                      })
+                    }
+                    className="w-full h-9 px-3 rounded-[9px] bg-bg-canvas border border-border-strong text-xs text-text-primary focus:border-accent-primary focus:outline-none"
+                  >
+                    <option value="MIKRO">Mikro (≤ Rp2 Miliar/thn)</option>
+                    <option value="KECIL">Kecil (Rp2–15 Miliar/thn)</option>
+                    <option value="MENENGAH">Menengah (&gt; Rp15 Miliar/thn)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <label className="text-[11px] font-medium text-text-secondary">
+                  Total Penjualan Tahun Ini (Rp)
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  value={draftProfile.ytdRevenue2026 ?? 0}
+                  onChange={(e) =>
+                    setDraftProfile({
+                      ...draftProfile,
+                      ytdRevenue2026: Math.max(0, Number(e.target.value) || 0),
+                    })
+                  }
+                  className="w-full h-9 px-3 rounded-[9px] bg-bg-canvas border border-border-strong text-xs tabular-nums text-text-primary focus:border-accent-primary focus:outline-none"
+                />
+                {(() => {
+                  const ytd = draftProfile.ytdRevenue2026 ?? 0;
+                  const draftIsBadan = draftProfile.taxpayerType === "BADAN";
+                  const draftOver = ytd > 500_000_000;
+                  return (
+                    <div
+                      key={`${draftProfile.taxpayerType}-${draftOver}`}
+                      className={`rounded-[10px] border px-3 py-2.5 text-[11.5px] leading-snug anim-panel-switch ${
+                        draftIsBadan
+                          ? "bg-status-amber-bg/60 border-status-amber-text/25 text-text-primary"
+                          : draftOver
+                            ? "bg-status-pink-bg/60 border-status-pink-text/25 text-text-primary"
+                            : "bg-status-mint-bg/60 border-status-mint-text/25 text-text-primary"
+                      }`}
+                    >
+                      <div
+                        className={`font-semibold ${
+                          draftIsBadan
+                            ? "text-status-amber-text"
+                            : draftOver
+                              ? "text-status-pink-text"
+                              : "text-status-mint-text"
+                        }`}
+                      >
+                        {draftIsBadan
+                          ? "CV / PT: Tetap dikenakan potongan pajak 0,5%"
+                          : draftOver
+                            ? "Omzet melewati Rp500 Jt: Kena potongan pajak 0,5%"
+                            : "Perorangan: Bebas potongan pajak 0,5%"}
+                      </div>
+                      <p className="text-text-secondary mt-0.5 tabular-nums">
+                        {draftIsBadan
+                          ? "Batas bebas pajak Rp500 Jt hanya berlaku untuk usaha Perorangan. Usaha CV / PT tetap berhak mengajukan Diskon Admin 50% jika memenuhi syarat."
+                          : draftOver
+                            ? `Total penjualan melebihi batas Rp500 Jt sebesar ${formatRupiah(ytd - 500_000_000)}. Perbarui surat pernyataan ke marketplace.`
+                            : `Sisa batas bebas pajak tahun ini ${formatRupiah(Math.max(0, 500_000_000 - ytd))}. Berhak cetak Surat Bebas Pajak A4.`}
+                      </p>
+                    </div>
+                  );
+                })()}
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setDraftProfile({ ...draftProfile, hasNib: !draftProfile.hasNib })}
+                  className={`px-3 py-2.5 rounded-[10px] border text-left flex items-center justify-between text-xs cursor-pointer transition-colors ${
+                    draftProfile.hasNib
+                      ? "bg-status-mint-bg/50 border-status-mint-text/30 text-text-primary font-medium"
+                      : "bg-bg-canvas border-border-subtle text-text-secondary"
+                  }`}
+                >
+                  <span>Punya Izin Usaha (NIB)</span>
+                  <span className="text-[11px] font-semibold">
+                    {draftProfile.hasNib ? "Aktif" : "Belum"}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setDraftProfile({
+                      ...draftProfile,
+                      allProductsLocal: !draftProfile.allProductsLocal,
+                    })
+                  }
+                  className={`px-3 py-2.5 rounded-[10px] border text-left flex items-center justify-between text-xs cursor-pointer transition-colors ${
+                    draftProfile.allProductsLocal
+                      ? "bg-status-mint-bg/50 border-status-mint-text/30 text-text-primary font-medium"
+                      : "bg-bg-canvas border-border-subtle text-text-secondary"
+                  }`}
+                >
+                  <span>100% Produk Lokal</span>
+                  <span className="text-[11px] font-semibold">
+                    {draftProfile.allProductsLocal ? "Ya" : "Tidak"}
+                  </span>
+                </button>
+              </div>
+
+              <div className="pt-3 border-t border-border-subtle flex items-center justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowProfileModal(false)}
+                  className="h-9 px-4 rounded-[9px] bg-bg-subtle hover:bg-border-subtle text-xs font-medium text-text-primary cursor-pointer"
+                >
+                  Batal
+                </button>
+                <button
+                  type="submit"
+                  className="h-9 px-4 rounded-[9px] bg-accent-primary hover:bg-accent-primary-hover text-white text-xs font-semibold cursor-pointer"
+                >
+                  Simpan Perubahan
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* In-Place Add Product Modal (No Page Navigation) */}
+      {showAddProductModal && (
+        <div
+          className="fixed inset-0 z-50 bg-black/55 backdrop-blur-[2px] flex items-center justify-center p-4 anim-backdrop-in"
+          onClick={() => {
+            setShowAddProductModal(false);
+            setEditingSkuCode(null);
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={editingSkuCode ? "Edit Data Produk" : "Tambah Produk Baru"}
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-[540px] bg-bg-surface border border-border-subtle rounded-[16px] shadow-[0_24px_60px_-12px_rgba(0,0,0,0.35)] overflow-hidden anim-modal-in"
+          >
+            <div className="px-5 py-4 border-b border-border-subtle flex items-center justify-between gap-3">
+              <div>
+                <h3 className="text-base font-semibold text-text-primary tracking-[-0.01em]">
+                  {editingSkuCode ? `Edit Produk #${editingSkuCode}` : "Tambah Produk ke Daftar Audit"}
+                </h3>
+                <p className="text-xs text-text-muted mt-0.5">
+                  {editingSkuCode
+                    ? "Perubahan harga, modal, atau volume langsung memperbarui hitungan laba."
+                    : "Langsung masuk ke tabel & grafik tanpa keluar dari dashboard."}
+                </p>
+              </div>
               <button
                 type="button"
-                onClick={() => setAddProductTab("manual")}
-                className={`h-8 px-3.5 rounded-[8px] text-xs font-semibold transition-colors cursor-pointer ${
-                  addProductTab === "manual"
-                    ? "bg-[#111814] text-[#FFFFFF] dark:bg-[#F5F6F5] dark:text-[#0A0B0A]"
-                    : "bg-bg-subtle text-text-secondary hover:text-text-primary"
-                }`}
+                onClick={() => {
+                  setShowAddProductModal(false);
+                  setEditingSkuCode(null);
+                }}
+                aria-label="Tutup modal produk"
+                className="w-8 h-8 rounded-[8px] hover:bg-bg-subtle text-text-muted hover:text-text-primary flex items-center justify-center shrink-0 cursor-pointer"
               >
-                Input Manual
-              </button>
-              <button
-                type="button"
-                onClick={() => setAddProductTab("csv")}
-                className={`h-8 px-3.5 rounded-[8px] text-xs font-semibold transition-colors cursor-pointer ${
-                  addProductTab === "csv"
-                    ? "bg-[#111814] text-[#FFFFFF] dark:bg-[#F5F6F5] dark:text-[#0A0B0A]"
-                    : "bg-bg-subtle text-text-secondary hover:text-text-primary"
-                }`}
-              >
-                Unggah File CSV
+                <X className="w-4 h-4" />
               </button>
             </div>
+
+            {/* Mode Switcher: Manual vs CSV (only when adding new product) */}
+            {!editingSkuCode && (
+              <div className="px-5 pt-4 flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setAddProductTab("manual")}
+                  className={`h-8 px-3.5 rounded-[8px] text-xs font-semibold transition-colors cursor-pointer ${
+                    addProductTab === "manual"
+                      ? "bg-[#111814] text-[#FFFFFF] dark:bg-[#F5F6F5] dark:text-[#0A0B0A]"
+                      : "bg-bg-subtle text-text-secondary hover:text-text-primary"
+                  }`}
+                >
+                  Input Manual
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setAddProductTab("csv")}
+                  className={`h-8 px-3.5 rounded-[8px] text-xs font-semibold transition-colors cursor-pointer ${
+                    addProductTab === "csv"
+                      ? "bg-[#111814] text-[#FFFFFF] dark:bg-[#F5F6F5] dark:text-[#0A0B0A]"
+                      : "bg-bg-subtle text-text-secondary hover:text-text-primary"
+                  }`}
+                >
+                  Unggah File CSV
+                </button>
+              </div>
+            )}
 
             {addProductTab === "manual" ? (
               <form onSubmit={handleQuickAddSku} className="p-5 space-y-3.5">
@@ -2868,12 +3983,13 @@ export function DashboardShell() {
                       onChange={(e) =>
                         setQuickNewSku({
                           ...quickNewSku,
-                          channel: e.target.value as MarketplaceChannel,
+                          channel: e.target.value as MarketplaceChannel | "Tokopedia",
                         })
                       }
                       className="w-full h-9 px-3 rounded-[9px] bg-bg-canvas border border-border-strong text-xs text-text-primary focus:border-accent-primary focus:outline-none"
                     >
                       <option value="Shopee">Shopee</option>
+                      <option value="Tokopedia">Tokopedia</option>
                       <option value="TikTok Shop">TikTok Shop</option>
                     </select>
                   </div>
@@ -2910,7 +4026,7 @@ export function DashboardShell() {
                   </div>
                   <div className="space-y-1">
                     <label className="text-[11px] font-medium text-text-secondary">
-                      Total Terjual Bulan Ini *
+                      {periodMeta.ordersLabel} *
                     </label>
                     <input
                       type="number"
@@ -2923,6 +4039,9 @@ export function DashboardShell() {
                       }
                       className="w-full h-9 px-3 rounded-[9px] bg-bg-canvas border border-border-strong text-xs tabular-nums text-text-primary placeholder:text-text-muted focus:border-accent-primary focus:outline-none"
                     />
+                    <p className="text-[10.5px] text-text-muted">
+                      Periode {periodMeta.shortLabel} ({periodMeta.days} hari)
+                    </p>
                   </div>
                 </div>
 
@@ -2948,7 +4067,10 @@ export function DashboardShell() {
                 <div className="pt-2 border-t border-border-subtle flex items-center justify-end gap-2">
                   <button
                     type="button"
-                    onClick={() => setShowAddProductModal(false)}
+                    onClick={() => {
+                      setShowAddProductModal(false);
+                      setEditingSkuCode(null);
+                    }}
                     className="h-9 px-4 rounded-[9px] bg-bg-subtle hover:bg-border-subtle text-xs font-medium text-text-primary cursor-pointer transition-colors"
                   >
                     Batal
@@ -2957,7 +4079,7 @@ export function DashboardShell() {
                     type="submit"
                     className="h-9 px-4 rounded-[9px] bg-accent-primary hover:bg-accent-primary-hover text-white text-xs font-semibold cursor-pointer transition-colors"
                   >
-                    Simpan Produk
+                    {editingSkuCode ? "Simpan Perubahan" : "Simpan Produk"}
                   </button>
                 </div>
               </form>
@@ -3034,7 +4156,7 @@ export function DashboardShell() {
 
         return (
           <div
-            className="fixed inset-0 z-50 bg-black/55 backdrop-blur-[2px] flex items-center justify-center p-4 anim-card-in"
+            className="fixed inset-0 z-50 bg-black/55 backdrop-blur-[2px] flex items-center justify-center p-4 anim-backdrop-in"
             onClick={() => setDetailSkuCode(null)}
           >
             <div
@@ -3042,7 +4164,7 @@ export function DashboardShell() {
               aria-modal="true"
               aria-label={`Rincian Produk ${sku.name}`}
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-[540px] bg-bg-surface border border-border-subtle rounded-[16px] shadow-[0_24px_60px_-12px_rgba(0,0,0,0.35)] overflow-hidden"
+              className="w-full max-w-[540px] bg-bg-surface border border-border-subtle rounded-[16px] shadow-[0_24px_60px_-12px_rgba(0,0,0,0.35)] overflow-hidden anim-modal-in"
             >
               {/* Header */}
               <div className="px-5 py-4 border-b border-border-subtle flex items-start justify-between gap-3">
@@ -3051,8 +4173,9 @@ export function DashboardShell() {
                     <span className="font-data text-[11px] font-medium text-text-muted">
                       #{sku.sku}
                     </span>
-                    <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-bg-subtle text-text-secondary">
-                      {sku.channel}
+                    <span className="inline-flex items-center gap-1.5 text-[11px] font-medium px-2 py-0.5 rounded-full bg-bg-subtle text-text-secondary">
+                      <MarketplaceLogo channel={sku.channel} size="sm" className="!w-4 !h-4 !rounded-[4px]" />
+                      <span>{sku.channel}</span>
                     </span>
                     <span
                       className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold ${
@@ -3101,7 +4224,7 @@ export function DashboardShell() {
                     </div>
                   </div>
                   <div className="rounded-[12px] bg-bg-canvas border border-border-subtle p-3">
-                    <div className="text-[11px] text-text-muted">Laba / Bln</div>
+                    <div className="text-[11px] text-text-muted">{periodMeta.tableProfitCol}</div>
                     <div
                       className={`text-sm font-bold mt-0.5 ${
                         isRugi
@@ -3218,8 +4341,19 @@ export function DashboardShell() {
                 <button
                   type="button"
                   onClick={() => {
+                    setEditingSkuCode(sku.sku);
+                    setQuickNewSku({
+                      sku: sku.sku,
+                      name: sku.name,
+                      channel: sku.channel,
+                      price: String(sku.price),
+                      hpp: String(sku.hpp),
+                      monthlyOrders: String(sku.monthlyOrders),
+                      escrowDiscrepancy: sku.escrowDiscrepancy > 0 ? String(sku.escrowDiscrepancy) : "",
+                    });
+                    setAddProductTab("manual");
                     setDetailSkuCode(null);
-                    setScreen("onboarding-2");
+                    setShowAddProductModal(true);
                   }}
                   className="h-9 px-3.5 rounded-[9px] border border-border-strong bg-bg-surface hover:bg-bg-subtle text-xs font-medium text-text-primary cursor-pointer transition-colors"
                 >
@@ -3257,6 +4391,20 @@ export function DashboardShell() {
         );
       })()}
 
+      {/* Contextual Interactive Spotlight Product Tour (4 Modules, 15 Steps) */}
+      <DashboardTour
+        activeTab={activeNav}
+        activeTourModule={activeTourModule}
+        onStartModule={(mod) => {
+          setActiveNav(mod);
+          setActiveTourModule(mod);
+        }}
+        onCloseTour={() => setActiveTourModule(null)}
+        isBlockedByModal={
+          isHitl || showProfileModal || showAddProductModal || detailSkuCode !== null
+        }
+      />
+
       {/* HITL Modal */}
       {isHitl && (
         <HitlApprovalCard
@@ -3271,6 +4419,8 @@ export function DashboardShell() {
           onApprove={handleApproveHitl}
           onReject={handleRejectHitl}
           onDismiss={() => setScreen(activeAgentRun ? "dashboard-trace" : "dashboard-idle")}
+          periodLabel={periodMeta.compactWithDays}
+          periodUnitSuffix={periodMeta.unitSuffix}
         />
       )}
     </div>
@@ -3301,7 +4451,10 @@ function SkuCardsSection({
   const useFiveGrid = filteredSkus.length === 5;
 
   return (
-    <section className="bg-white rounded-[14px] border border-border-subtle p-5 space-y-4">
+    <section
+      data-tour="tour-sku-cards"
+      className="bg-white rounded-[14px] border border-border-subtle p-5 space-y-4"
+    >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-base font-bold text-text-primary">
@@ -3472,11 +4625,11 @@ function SkuCardsSection({
                     type="button"
                     onClick={(e) => {
                       e.stopPropagation();
-                      onOpenHitl();
+                      onInspectSku(sku.sku);
                     }}
                     className="h-8 px-3.5 rounded-full bg-accent-primary hover:bg-accent-primary-hover text-white text-[11px] font-semibold shrink-0 cursor-pointer transition-colors"
                   >
-                    Klaim Escrow
+                    Cek Escrow
                   </button>
                 ) : (
                   <span
@@ -3511,11 +4664,14 @@ function AuditTrailSection({
   onRunAudit: () => void;
   isRunningAudit: boolean;
 }) {
-  const latestLabel = auditLogs[0]?.decision === "APPROVED" ? "EXECUTED" : "REJECTED";
+  const latestLabel = auditLogs[0]?.decision === "APPROVED" ? "Diterapkan" : "Ditolak";
   return (
-    <section className="bg-white rounded-[14px] border border-border-subtle p-5 space-y-3">
+    <section
+      data-tour="tour-audit-log"
+      className="bg-white rounded-[14px] border border-border-subtle p-5 space-y-3"
+    >
       <div className="flex items-center justify-between gap-3">
-        <h2 className="text-base font-bold text-text-primary">Audit Trail Eksekusi Lokal</h2>
+        <h2 className="text-base font-bold text-text-primary">Riwayat Persetujuan</h2>
         <span
           className={`text-xs font-bold px-2.5 py-0.5 rounded-full ${
             auditLogs.some((l) => l.decision === "APPROVED")
@@ -3525,22 +4681,22 @@ function AuditTrailSection({
                 : "bg-bg-subtle text-text-muted"
           }`}
         >
-          {auditLogs.length === 0 ? "0 Log" : `${auditLogs.length} ${latestLabel}`}
+          {auditLogs.length === 0 ? "Belum ada riwayat" : `${auditLogs.length} ${latestLabel}`}
         </span>
       </div>
 
       {auditLogs.length === 0 ? (
         <div className="py-8 px-4 text-center bg-bg-canvas rounded-[14px] border border-dashed border-border-strong space-y-3">
-          <div className="w-10 h-10 rounded-full bg-white border border-border-subtle text-accent-primary-text flex items-center justify-center mx-auto">
+          <div className="w-10 h-10 rounded-full bg-bg-surface border border-border-subtle text-accent-primary-text flex items-center justify-center mx-auto">
             <FileClock className="w-5 h-5" />
           </div>
           <div className="space-y-1">
             <div className="text-sm font-bold text-text-primary">
-              Belum Ada Eksekusi Tercatat
+              Belum Ada Perubahan Tercatat
             </div>
             <p className="text-xs text-text-muted max-w-md mx-auto">
-              Jalankan Audit terlebih dahulu, lalu tinjau Kartu Persetujuan HITL untuk menyetujui
-              atau menolak usulan penyelamatan margin.
+              Jalankan Audit terlebih dahulu, lalu tinjau rekomendasi perbaikan untuk menyetujui atau
+              menolak perubahan harga dan klaim escrow.
             </p>
           </div>
           <button
@@ -3566,13 +4722,13 @@ function AuditTrailSection({
                 key={log.logId}
                 className={`rounded-[12px] p-4 flex flex-wrap items-center justify-between gap-3 text-xs border anim-card-in ${
                   isExec
-                    ? "bg-status-mint-bg/40 border-status-mint-bg"
-                    : "bg-[#FEF2F2] border-[#FECACA]"
+                    ? "bg-status-mint-bg/40 border-status-mint-text/20"
+                    : "bg-status-pink-bg/50 border-status-pink-text/20"
                 }`}
               >
                 <div className="min-w-0 space-y-1 flex-1">
                   <div className="font-bold text-text-primary">
-                    Bundel Penyelamatan Margin (HITL){" "}
+                    Paket Perbaikan Margin{" "}
                     <span className="text-[11px] font-normal text-text-muted">
                       {log.timestampLabel}, {log.actor},{" "}
                       <span className="font-data">{log.logId}</span>
@@ -3580,7 +4736,7 @@ function AuditTrailSection({
                   </div>
                   <div className="text-text-secondary">{log.summary}</div>
                   {log.agentNarrative && (
-                    <div className="mt-2 rounded-[10px] bg-white/80 border border-border-subtle px-3 py-2">
+                    <div className="mt-2 rounded-[10px] bg-bg-surface/90 border border-border-subtle px-3 py-2">
                       <AgentMarkdown content={log.agentNarrative} />
                     </div>
                   )}
@@ -3605,10 +4761,10 @@ function AuditTrailSection({
                     className={`px-3 py-1 rounded-full font-bold ${
                       isExec
                         ? "bg-status-mint-bg text-status-mint-text"
-                        : "bg-[#FEE2E2] text-[#991B1B]"
+                        : "bg-status-pink-bg text-status-pink-text"
                     }`}
                   >
-                    {isExec ? "EXECUTED" : "REJECTED"}
+                    {isExec ? "Diterapkan" : "Ditolak"}
                   </span>
                 </div>
               </div>

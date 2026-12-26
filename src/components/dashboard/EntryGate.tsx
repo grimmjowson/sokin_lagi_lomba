@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import {
   ArrowRight,
@@ -19,9 +20,15 @@ import {
   formatRupiah,
 } from "@/components/dashboard/mock-data";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { MarketplaceLogo } from "@/components/ui/MarketplaceLogo";
+
+export interface DemoDeepLinkTarget {
+  tab?: "overview" | "sku" | "tax" | "audit";
+  skuFilter?: "all" | "risk" | "escrow";
+}
 
 interface EntryGateProps {
-  onEnterDemo: () => void;
+  onEnterDemo: (target?: DemoDeepLinkTarget) => void;
   onStartOnboarding: () => void;
 }
 
@@ -72,6 +79,7 @@ export function EntryGate({ onEnterDemo, onStartOnboarding }: EntryGateProps) {
     title: string;
     desc: string;
     cta: string;
+    target: DemoDeepLinkTarget;
   }[] = [
     {
       id: "margin",
@@ -79,7 +87,8 @@ export function EntryGate({ onEnterDemo, onStartOnboarding }: EntryGateProps) {
       eyebrow: "Audit Margin per Produk",
       title: "Ketahuan produk mana yang diam-diam bikin rugi",
       desc: "Netto menghitung laba bersih asli setelah biaya admin, promo, kemasan, dan estimasi retur COD, lengkap dengan saran paket hemat 2 pcs atau penyesuaian harga.",
-      cta: "Lihat contoh audit produk",
+      cta: "Lihat produk rugi di tab Produk",
+      target: { tab: "sku", skuFilter: "risk" },
     },
     {
       id: "escrow",
@@ -87,7 +96,8 @@ export function EntryGate({ onEnterDemo, onStartOnboarding }: EntryGateProps) {
       eyebrow: `Temuan ${formatRupiah(summary.escrowDiscrepancyTotal)}`,
       title: "Lacak pencairan marketplace yang kurang",
       desc: "Bandingkan dana pencairan dari Shopee, Tokopedia, dan TikTok Shop per produk agar selisih ongkir atau potongan retur ganda tidak dibiarkan hilang.",
-      cta: "Cek simulasi klaim escrow",
+      cta: "Lihat daftar escrow di tab Produk",
+      target: { tab: "sku", skuFilter: "escrow" },
     },
     {
       id: "tax",
@@ -95,7 +105,8 @@ export function EntryGate({ onEnterDemo, onStartOnboarding }: EntryGateProps) {
       eyebrow: `Hemat ${formatRupiah(summary.pph22MonthlySaving)} per bulan`,
       title: "Siapkan Surat Bebas Pajak 0,5% format resmi A4",
       desc: "Pantau total penjualan tahun berjalan terhadap batas Rp500 Juta. Jika masih di bawah batas, langsung unduh surat pernyataan resmi siap unggah ke marketplace.",
-      cta: "Lihat pratinjau surat PDF",
+      cta: "Buka pratinjau surat PDF di tab Pajak",
+      target: { tab: "tax" },
     },
     {
       id: "sapa",
@@ -103,7 +114,8 @@ export function EntryGate({ onEnterDemo, onStartOnboarding }: EntryGateProps) {
       eyebrow: `Hemat ${formatCompactIdr(summary.sapaPostInterventionSaving)} per bulan`,
       title: "Cek syarat potongan separuh biaya admin lokal",
       desc: "Periksa kelayakan toko Anda untuk program SAPA UMKM (NIB aktif, skala Mikro/Kecil, produk lokal) dan salin daftar produk dalam satu klik.",
-      cta: "Cek kelayakan toko",
+      cta: "Cek syarat diskon di tab Pajak & Admin",
+      target: { tab: "tax" },
     },
   ];
 
@@ -181,16 +193,22 @@ export function EntryGate({ onEnterDemo, onStartOnboarding }: EntryGateProps) {
 
                 <div className="flex items-center gap-2 shrink-0">
                   <ThemeToggle variant="icon" />
+                  <Link
+                    href="/login"
+                    className="h-9 px-3.5 rounded-[10px] hover:bg-[#F2F3F0] text-xs font-semibold text-[#111814] inline-flex items-center transition-colors"
+                  >
+                    Masuk
+                  </Link>
                   <button
                     type="button"
                     onClick={onStartOnboarding}
-                    className="hidden sm:inline-flex h-9 px-3.5 rounded-[10px] bg-[#FFFFFF] hover:bg-[#F2F3F0] border border-[#D1D5D0] text-xs font-semibold text-[#111814] items-center transition-colors cursor-pointer"
+                    className="hidden md:inline-flex h-9 px-3.5 rounded-[10px] bg-[#FFFFFF] hover:bg-[#F2F3F0] border border-[#D1D5D0] text-xs font-semibold text-[#111814] items-center transition-colors cursor-pointer"
                   >
                     Audit Toko Saya
                   </button>
                   <button
                     type="button"
-                    onClick={onEnterDemo}
+                    onClick={() => onEnterDemo()}
                     className="h-9 px-4 rounded-[10px] bg-[#0E5338] hover:bg-[#0A3D28] text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                   >
                     <span>Coba Demo Gratis</span>
@@ -204,7 +222,7 @@ export function EntryGate({ onEnterDemo, onStartOnboarding }: EntryGateProps) {
               {/* Floating Cluster 1 — Top-Left Sticky Audit Memo + Check Squircle (lg+) */}
               <div
                 aria-hidden="true"
-                className="hidden lg:block absolute top-10 left-7 xl:left-12 w-[205px] pointer-events-none select-none"
+                className="hidden lg:block absolute top-10 left-7 xl:left-12 w-[205px] pointer-events-none select-none anim-float-slow"
               >
                 <div className="relative">
                   <div className="absolute -bottom-7 -left-2 w-[148px] h-[126px] rounded-[16px] bg-white/[0.06] border border-white/10 rotate-[8deg]" />
@@ -226,7 +244,7 @@ export function EntryGate({ onEnterDemo, onStartOnboarding }: EntryGateProps) {
               {/* Floating Cluster 2 — Top-Right Tax Reminder Card + Clock Squircle (lg+) */}
               <div
                 aria-hidden="true"
-                className="hidden lg:block absolute top-10 right-7 xl:right-12 w-[230px] pointer-events-none select-none"
+                className="hidden lg:block absolute top-10 right-7 xl:right-12 w-[230px] pointer-events-none select-none anim-float-slow-alt"
               >
                 <div className="relative">
                   <div className="rounded-[16px] bg-[#FFFFFF] border border-[#E5E7E3] p-3.5 shadow-[0_20px_40px_rgba(0,0,0,0.34)] rotate-[5deg] space-y-2 text-[#111814]">
@@ -253,7 +271,7 @@ export function EntryGate({ onEnterDemo, onStartOnboarding }: EntryGateProps) {
               {/* Floating Cluster 3 — Bottom-Left Audit Produk Card (lg+) */}
               <div
                 aria-hidden="true"
-                className="hidden lg:block absolute bottom-6 left-7 xl:left-14 w-[240px] pointer-events-none select-none"
+                className="hidden lg:block absolute bottom-6 left-7 xl:left-14 w-[240px] pointer-events-none select-none anim-float-slow-alt"
               >
                 <div className="rounded-[16px] bg-[#FFFFFF] border border-[#E5E7E3] p-3.5 shadow-[0_20px_40px_rgba(0,0,0,0.34)] -rotate-[3deg] space-y-2.5 tabular-nums text-[#111814]">
                   <div className="text-xs font-semibold">Audit Produk</div>
@@ -293,27 +311,21 @@ export function EntryGate({ onEnterDemo, onStartOnboarding }: EntryGateProps) {
               {/* Floating Cluster 4 — Bottom-Right Marketplace Squircle Tiles (lg+) */}
               <div
                 aria-hidden="true"
-                className="hidden lg:block absolute bottom-6 right-7 xl:right-14 w-[240px] pointer-events-none select-none"
+                className="hidden lg:block absolute bottom-6 right-7 xl:right-14 w-[240px] pointer-events-none select-none anim-float-slow"
               >
                 <div className="rounded-[16px] bg-[#FFFFFF] border border-[#E5E7E3] p-3.5 shadow-[0_20px_40px_rgba(0,0,0,0.34)] rotate-[3deg] space-y-2.5 text-[#111814]">
                   <div className="text-xs font-semibold">Marketplace Didukung</div>
                   <div className="flex items-center justify-between gap-2 pt-0.5">
                     <div className="w-[62px] h-[62px] rounded-[13px] bg-[#F6F7F4] border border-[#E5E7E3] flex flex-col items-center justify-center -rotate-[5deg]">
-                      <span className="w-7 h-7 rounded-[7px] bg-[#EE4D2D] text-white text-xs font-bold flex items-center justify-center">
-                        S
-                      </span>
+                      <MarketplaceLogo channel="Shopee" size="lg" className="!w-7 !h-7 !rounded-[7px]" />
                       <span className="text-[9px] font-medium text-[#5A635E] mt-1">Shopee</span>
                     </div>
                     <div className="w-[62px] h-[62px] rounded-[13px] bg-[#F6F7F4] border border-[#E5E7E3] flex flex-col items-center justify-center rotate-[3deg]">
-                      <span className="w-7 h-7 rounded-[7px] bg-[#03AC0E] text-white text-[10.5px] font-bold flex items-center justify-center">
-                        Tp
-                      </span>
+                      <MarketplaceLogo channel="Tokopedia" size="lg" className="!w-7 !h-7 !rounded-[7px]" />
                       <span className="text-[9px] font-medium text-[#5A635E] mt-1">Tokped</span>
                     </div>
                     <div className="w-[62px] h-[62px] rounded-[13px] bg-[#F6F7F4] border border-[#E5E7E3] flex flex-col items-center justify-center -rotate-[4deg]">
-                      <span className="w-7 h-7 rounded-[7px] bg-[#111814] text-white text-xs font-bold flex items-center justify-center">
-                        T
-                      </span>
+                      <MarketplaceLogo channel="TikTok Shop" size="lg" className="!w-7 !h-7 !rounded-[7px]" />
                       <span className="text-[9px] font-medium text-[#5A635E] mt-1">TikTok</span>
                     </div>
                   </div>
@@ -341,7 +353,7 @@ export function EntryGate({ onEnterDemo, onStartOnboarding }: EntryGateProps) {
                 <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3">
                   <button
                     type="button"
-                    onClick={onEnterDemo}
+                    onClick={() => onEnterDemo()}
                     className="w-full sm:w-auto h-11 px-6 rounded-[11px] bg-[#FFFFFF] hover:bg-[#F2F3F0] text-[#111814] font-semibold text-sm inline-flex items-center justify-center gap-2 shadow-[0_14px_30px_rgba(0,0,0,0.28)] transition-all active:scale-[0.98] cursor-pointer"
                   >
                     <span>Coba Demo 1-Klik</span>
@@ -381,8 +393,8 @@ export function EntryGate({ onEnterDemo, onStartOnboarding }: EntryGateProps) {
               <div className="rounded-[14px] border border-border-subtle bg-bg-canvas/70 overflow-hidden">
                 <div className="px-5 py-3 bg-bg-surface border-b border-border-subtle flex items-center justify-between gap-3">
                   <div className="flex items-center gap-2">
-                    <span className="w-6 h-6 rounded-full bg-accent-primary text-white text-[10px] font-bold flex items-center justify-center">
-                      N
+                    <span className="w-6 h-6 rounded-[7px] bg-accent-primary text-white flex items-center justify-center shrink-0">
+                      <ShieldCheck className="w-3.5 h-3.5" />
                     </span>
                     <span className="text-xs font-semibold text-text-primary">
                       Toko Cantika Lokal, Semarang
@@ -419,7 +431,7 @@ export function EntryGate({ onEnterDemo, onStartOnboarding }: EntryGateProps) {
                         </span>
                         <button
                           type="button"
-                          onClick={onEnterDemo}
+                          onClick={() => onEnterDemo()}
                           className="h-8 px-3.5 rounded-[8px] bg-[#FFFFFF] hover:bg-[#F2F3F0] text-[#111814] text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 transition-colors cursor-pointer"
                         >
                           <span>Buka Demo</span>
@@ -462,7 +474,7 @@ export function EntryGate({ onEnterDemo, onStartOnboarding }: EntryGateProps) {
                       </span>
                       <button
                         type="button"
-                        onClick={onEnterDemo}
+                        onClick={() => onEnterDemo({ tab: "sku", skuFilter: "all" })}
                         className="text-xs font-medium text-accent-primary-text hover:underline inline-flex items-center gap-1 cursor-pointer"
                       >
                         <span>Lihat semua 5 produk</span>
@@ -496,15 +508,7 @@ export function EntryGate({ onEnterDemo, onStartOnboarding }: EntryGateProps) {
                                 </td>
                                 <td className="px-4 py-3 whitespace-nowrap">
                                   <span className="inline-flex items-center gap-2 text-text-secondary">
-                                    <span
-                                      className={`w-5 h-5 rounded-[5px] text-[9.5px] font-bold flex items-center justify-center text-white ${
-                                        isShopee
-                                          ? "bg-[#EE4D2D]"
-                                          : "bg-[#111814] dark:bg-[#2A332E]"
-                                      }`}
-                                    >
-                                      {isShopee ? "S" : "T"}
-                                    </span>
+                                    <MarketplaceLogo channel={sku.channel} size="sm" />
                                     <span>{sku.channel}</span>
                                   </span>
                                 </td>
@@ -603,8 +607,11 @@ export function EntryGate({ onEnterDemo, onStartOnboarding }: EntryGateProps) {
             </div>
 
             {/* Interactive Feature Stage Card */}
-            <div className="rounded-[20px] bg-bg-surface border border-border-subtle p-6 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center shadow-[0_12px_36px_-18px_rgba(17,24,20,0.08)]">
-              <div className="lg:col-span-6 space-y-4">
+            <div
+              key={activeTab}
+              className="rounded-[20px] bg-bg-surface border border-border-subtle p-6 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center shadow-[0_12px_36px_-18px_rgba(17,24,20,0.08)] anim-panel-switch"
+            >
+              <div className="lg:col-span-6 space-y-3.5">
                 <div className="text-xs font-semibold text-accent-primary-text">
                   {currentTab.eyebrow}
                 </div>
@@ -612,16 +619,6 @@ export function EntryGate({ onEnterDemo, onStartOnboarding }: EntryGateProps) {
                   {currentTab.title}
                 </h3>
                 <p className="text-sm text-text-secondary leading-relaxed">{currentTab.desc}</p>
-                <div className="pt-1">
-                  <button
-                    type="button"
-                    onClick={onEnterDemo}
-                    className="h-10 px-5 rounded-[10px] bg-accent-primary hover:bg-accent-primary-hover text-white text-xs font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer"
-                  >
-                    <span>{currentTab.cta}</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </button>
-                </div>
               </div>
 
               <div className="lg:col-span-6">
@@ -764,7 +761,7 @@ export function EntryGate({ onEnterDemo, onStartOnboarding }: EntryGateProps) {
                 return (
                   <div
                     key={step.num}
-                    className="rounded-[18px] bg-bg-surface border border-border-subtle p-6 space-y-3 shadow-[0_8px_24px_-16px_rgba(17,24,20,0.08)]"
+                    className="rounded-[18px] bg-bg-surface border border-border-subtle p-6 space-y-3 shadow-[0_8px_24px_-16px_rgba(17,24,20,0.08)] transition-all duration-200 hover:-translate-y-0.5 hover:border-border-strong hover:shadow-[0_14px_30px_-14px_rgba(17,24,20,0.12)]"
                   >
                     <div className="flex items-center justify-between">
                       <span className="w-10 h-10 rounded-[11px] bg-bg-canvas border border-border-subtle text-text-primary flex items-center justify-center">
@@ -804,7 +801,7 @@ export function EntryGate({ onEnterDemo, onStartOnboarding }: EntryGateProps) {
               <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-1">
                 <button
                   type="button"
-                  onClick={onEnterDemo}
+                  onClick={() => onEnterDemo()}
                   className="w-full sm:w-auto h-11 px-6 rounded-[11px] bg-[#FFFFFF] hover:bg-[#F2F3F0] text-[#111814] font-semibold text-sm inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
                 >
                   <span>Coba Demo 1-Klik</span>
@@ -824,9 +821,7 @@ export function EntryGate({ onEnterDemo, onStartOnboarding }: EntryGateProps) {
 
             <div className="px-6 sm:px-12 py-12 max-w-[1100px] mx-auto space-y-7">
               <div className="text-center space-y-1.5">
-                <h3 className="text-lg sm:text-xl font-semibold text-white">
-                  Pertanyaan yang sering ditanyakan
-                </h3>
+                <h3 className="text-lg sm:text-xl font-semibold text-white">FAQ</h3>
                 <p className="text-xs sm:text-sm text-[#A7BDB1]">
                   Jawaban singkat soal keamanan data, pajak 0,5%, dan diskon admin UMKM.
                 </p>

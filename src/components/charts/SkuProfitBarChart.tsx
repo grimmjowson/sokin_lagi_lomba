@@ -15,9 +15,14 @@ const HATCH_GRADIENTS = {
 interface SkuProfitBarChartProps {
   skus: DashboardSkuRow[];
   isSimulated: boolean;
+  periodLabel?: string;
 }
 
-export function SkuProfitBarChart({ skus, isSimulated }: SkuProfitBarChartProps) {
+export function SkuProfitBarChart({
+  skus,
+  isSimulated,
+  periodLabel,
+}: SkuProfitBarChartProps) {
   const [hoveredCode, setHoveredCode] = useState<string | null>(null);
   const displayed = skus.slice(0, 5);
   const maxProfit = Math.max(
@@ -44,8 +49,8 @@ export function SkuProfitBarChart({ skus, isSimulated }: SkuProfitBarChartProps)
             </h3>
             <p className="text-xs text-text-muted mt-0.5">
               {isSimulated
-                ? `Seluruh ${skus.length} produk dalam kondisi sehat.`
-                : `${rugiCount} produk rugi dan ${kritisCount} margin tipis dari ${skus.length} produk aktif.`}
+                ? `Seluruh ${skus.length} produk sehat${periodLabel ? ` (${periodLabel})` : ""}.`
+                : `${rugiCount} produk rugi dan ${kritisCount} margin tipis${periodLabel ? ` pada ${periodLabel}` : ""}.`}
             </p>
           </div>
           <div className="flex items-center gap-3 text-[11px] font-medium text-text-secondary">
