@@ -301,7 +301,7 @@ export function HitlApprovalCard({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <label className="block space-y-1">
                   <span className="text-[11.5px] font-medium text-text-secondary">
-                    ACC-JPT-01 (Bundle 2-Pack)
+                    ACC-JPT-01 (Paket Isi 2)
                   </span>
                   <div className="flex items-center h-9 rounded-lg bg-bg-surface border border-border-strong focus-within:border-accent-primary px-3 gap-2">
                     <span className="text-xs font-semibold text-text-muted">Rp</span>
@@ -322,7 +322,7 @@ export function HitlApprovalCard({
 
                 <label className="block space-y-1">
                   <span className="text-[11.5px] font-medium text-text-secondary">
-                    FSH-BLS-02 (Repricing)
+                    FSH-BLS-02 (Harga Baru)
                   </span>
                   <div className="flex items-center h-9 rounded-lg bg-bg-surface border border-border-strong focus-within:border-accent-primary px-3 gap-2">
                     <span className="text-xs font-semibold text-text-muted">Rp</span>
@@ -368,7 +368,7 @@ export function HitlApprovalCard({
               onClick={() => setEditing((v) => !v)}
               className="h-9 px-3.5 sm:px-4 rounded-lg bg-bg-surface hover:bg-bg-subtle border border-border-strong text-xs font-semibold text-text-primary disabled:opacity-50 disabled:cursor-not-allowed transition-colors cursor-pointer"
             >
-              {editing ? "Tutup Edit" : "Edit Parameter"}
+              {editing ? "Tutup Edit" : "Ubah Harga"}
             </button>
             <button
               type="button"
@@ -382,7 +382,7 @@ export function HitlApprovalCard({
               <span>
                 {submittingAction === "approving"
                   ? "Menyimpan..."
-                  : "Setujui & Eksekusi"}
+                  : "Setujui & Terapkan"}
               </span>
             </button>
           </div>
