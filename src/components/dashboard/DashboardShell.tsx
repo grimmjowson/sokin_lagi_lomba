@@ -2898,7 +2898,9 @@ export function DashboardShell() {
                 </div>
                 <div className="space-y-1">
                   <label className="text-[11px] font-medium text-text-secondary">
-                    Nama Pemilik (KTP) *
+                    {draftProfile.taxpayerType === "BADAN"
+                      ? "Nama Direktur / Penanggung Jawab *"
+                      : "Nama Pemilik (KTP) *"}
                   </label>
                   <input
                     type="text"
@@ -2913,7 +2915,9 @@ export function DashboardShell() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1">
                   <label className="text-[11px] font-medium text-text-secondary">
-                    NIK / NPWP (16 Digit)
+                    {draftProfile.taxpayerType === "BADAN"
+                      ? "NPWP Badan (16 / 22 Digit)"
+                      : "NIK / NPWP Pribadi (16 Digit)"}
                   </label>
                   <input
                     type="text"
@@ -2921,7 +2925,9 @@ export function DashboardShell() {
                     onChange={(e) =>
                       setDraftProfile({
                         ...draftProfile,
-                        nikNpwp16: e.target.value.replace(/\D/g, "").slice(0, 16),
+                        nikNpwp16: e.target.value
+                          .replace(/\D/g, "")
+                          .slice(0, draftProfile.taxpayerType === "BADAN" ? 22 : 16),
                       })
                     }
                     className="w-full h-9 px-3 rounded-[9px] bg-bg-canvas border border-border-strong text-xs font-data text-text-primary focus:border-accent-primary focus:outline-none"
@@ -2981,7 +2987,7 @@ export function DashboardShell() {
                 </div>
               </div>
 
-              <div className="space-y-1">
+              <div className="space-y-2">
                 <label className="text-[11px] font-medium text-text-secondary">
                   Total Penjualan Tahun Ini (Rp)
                 </label>
@@ -2997,9 +3003,46 @@ export function DashboardShell() {
                   }
                   className="w-full h-9 px-3 rounded-[9px] bg-bg-canvas border border-border-strong text-xs tabular-nums text-text-primary focus:border-accent-primary focus:outline-none"
                 />
-                <p className="text-[11px] text-text-muted">
-                  Batas bebas pajak 0,5% (PMK 37/2025) adalah Rp500.000.000 untuk usaha perorangan.
-                </p>
+                {(() => {
+                  const ytd = draftProfile.ytdRevenue2026 ?? 0;
+                  const draftIsBadan = draftProfile.taxpayerType === "BADAN";
+                  const draftOver = ytd > 500_000_000;
+                  return (
+                    <div
+                      key={`${draftProfile.taxpayerType}-${draftOver}`}
+                      className={`rounded-[10px] border px-3 py-2.5 text-[11.5px] leading-snug anim-panel-switch ${
+                        draftIsBadan
+                          ? "bg-status-amber-bg/60 border-status-amber-text/25 text-text-primary"
+                          : draftOver
+                            ? "bg-status-pink-bg/60 border-status-pink-text/25 text-text-primary"
+                            : "bg-status-mint-bg/60 border-status-mint-text/25 text-text-primary"
+                      }`}
+                    >
+                      <div
+                        className={`font-semibold ${
+                          draftIsBadan
+                            ? "text-status-amber-text"
+                            : draftOver
+                              ? "text-status-pink-text"
+                              : "text-status-mint-text"
+                        }`}
+                      >
+                        {draftIsBadan
+                          ? "CV / PT: Tetap dikenakan potongan pajak 0,5%"
+                          : draftOver
+                            ? "Omzet melewati Rp500 Jt: Kena potongan pajak 0,5%"
+                            : "Perorangan: Bebas potongan pajak 0,5%"}
+                      </div>
+                      <p className="text-text-secondary mt-0.5 tabular-nums">
+                        {draftIsBadan
+                          ? "Batas bebas pajak Rp500 Jt hanya berlaku untuk usaha Perorangan. Usaha CV / PT tetap berhak mengajukan Diskon Admin 50% jika memenuhi syarat."
+                          : draftOver
+                            ? `Total penjualan melebihi batas Rp500 Jt sebesar ${formatRupiah(ytd - 500_000_000)}. Perbarui surat pernyataan ke marketplace.`
+                            : `Sisa batas bebas pajak tahun ini ${formatRupiah(Math.max(0, 500_000_000 - ytd))}. Berhak cetak Surat Bebas Pajak A4.`}
+                      </p>
+                    </div>
+                  );
+                })()}
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
