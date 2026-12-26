@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { m, useReducedMotion } from "motion/react";
+import { MOTION_DURATION, MOTION_EASE } from "@/components/motion/MotionPrimitives";
 import { formatRupiah, type DashboardSkuRow } from "@/components/dashboard/mock-data";
 
 const BAR_FILLS = {
@@ -21,6 +23,7 @@ export function SkuProfitBarChart({
   periodLabel,
 }: SkuProfitBarChartProps) {
   const [hoveredCode, setHoveredCode] = useState<string | null>(null);
+  const prefersReduced = useReducedMotion();
   const displayed = skus.slice(0, 5);
   const maxProfit = Math.max(
     ...displayed.map((s) => Math.abs(s.monthlyProfitBaseline)),
@@ -37,7 +40,7 @@ export function SkuProfitBarChart({
   )[0];
 
   return (
-    <div className="bg-bg-surface rounded-2xl border border-border-subtle p-5 flex flex-col justify-between">
+    <div className="bg-bg-surface rounded-2xl border border-border-subtle p-5 flex flex-col justify-between card-hover-lift">
       <div>
         <div className="flex flex-wrap items-start justify-between gap-2 mb-4">
           <div>
@@ -72,7 +75,7 @@ export function SkuProfitBarChart({
           role="img"
           aria-label="Grafik Laba Bersih dan Total Potongan 5 SKU"
         >
-          {displayed.map((s) => {
+          {displayed.map((s, idx) => {
             const profit = s.monthlyProfitBaseline;
             const status = isSimulated ? "SEHAT" : s.status;
             const pct =
@@ -85,8 +88,15 @@ export function SkuProfitBarChart({
             const takeRateText = `${s.effectiveTakeRatePct.toFixed(1).replace(".", ",")}%`;
 
             return (
-              <div
+              <m.div
                 key={s.sku}
+                initial={prefersReduced ? false : { opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{
+                  duration: 0.22,
+                  delay: prefersReduced ? 0 : idx * 0.035,
+                  ease: MOTION_EASE.out,
+                }}
                 onMouseEnter={() => setHoveredCode(s.sku)}
                 onMouseLeave={() => setHoveredCode(null)}
                 className="group rounded-lg px-2 py-1.5 -mx-2 transition-colors duration-150 hover:bg-bg-subtle/60"
@@ -119,17 +129,23 @@ export function SkuProfitBarChart({
                 </div>
 
                 <div className="w-full h-2 rounded-full bg-bg-subtle overflow-hidden">
-                  <div
-                    className={`h-full rounded-full transition-[width,opacity] duration-300 ease-out ${
+                  <m.div
+                    initial={prefersReduced ? false : { scaleX: 0 }}
+                    animate={{ scaleX: pct / 100 }}
+                    transition={{
+                      duration: MOTION_DURATION.chartBar,
+                      delay: prefersReduced ? 0 : 0.06 + idx * 0.045,
+                      ease: MOTION_EASE.out,
+                    }}
+                    className={`h-full w-full rounded-full origin-left transition-opacity duration-150 ${
                       isHovered ? "opacity-90" : "opacity-100"
                     }`}
                     style={{
-                      width: `${pct}%`,
                       backgroundColor: BAR_FILLS[variant],
                     }}
                   />
                 </div>
-              </div>
+              </m.div>
             );
           })}
         </div>

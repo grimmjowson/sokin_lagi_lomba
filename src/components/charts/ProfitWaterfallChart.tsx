@@ -2,6 +2,12 @@
 
 import { useState } from "react";
 import { ChevronRight } from "lucide-react";
+import { m, useReducedMotion } from "motion/react";
+import {
+  MOTION_DURATION,
+  MOTION_EASE,
+  MOTION_SPRING,
+} from "@/components/motion/MotionPrimitives";
 import {
   formatCompactJuta,
   type ComputedAuditSummary,
@@ -75,6 +81,7 @@ export function ProfitWaterfallChart({
   periodLabel,
 }: ProfitWaterfallChartProps) {
   const [activeIdx, setActiveIdx] = useState<number>(3);
+  const prefersReduced = useReducedMotion();
 
   const stages: WaterfallStage[] = summary
     ? [
@@ -164,7 +171,7 @@ export function ProfitWaterfallChart({
   const tooltipX = Math.min(Math.max(activeColCenter, axisLeft + 128), svgWidth - 128);
 
   return (
-    <div className="bg-bg-surface rounded-2xl border border-border-subtle p-5 flex flex-col justify-between">
+    <div className="bg-bg-surface rounded-2xl border border-border-subtle p-5 flex flex-col justify-between card-hover-lift">
       <div className="flex items-start justify-between gap-2 mb-2">
         <div>
           <h3 className="text-sm font-semibold text-text-primary">Simulasi Kenaikan Laba</h3>
@@ -292,10 +299,17 @@ export function ProfitWaterfallChart({
             const y2 = getBarTopY(next.amount);
 
             return (
-              <polygon
+              <m.polygon
                 key={`${stage.id}-bridge`}
                 points={`${x1},${y1} ${x2},${y2} ${x2},${baselineY} ${x1},${baselineY}`}
                 fill="url(#wf-bridge-wash)"
+                initial={prefersReduced ? false : { opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{
+                  duration: 0.34,
+                  delay: prefersReduced ? 0 : 0.14 + idx * 0.05,
+                  ease: MOTION_EASE.out,
+                }}
               />
             );
           })}
@@ -316,7 +330,7 @@ export function ProfitWaterfallChart({
                 className="cursor-pointer"
               >
                 {isActive && (
-                  <rect
+                  <m.rect
                     x={colX + 1}
                     y={6}
                     width={colWidth - 2}
@@ -327,6 +341,9 @@ export function ProfitWaterfallChart({
                         ? "url(#wf-col-glow-executed)"
                         : "url(#wf-col-glow)"
                     }
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    transition={{ duration: 0.2, ease: MOTION_EASE.out }}
                   />
                 )}
 
@@ -368,7 +385,7 @@ export function ProfitWaterfallChart({
                 </text>
 
                 {isActive ? (
-                  <rect
+                  <m.rect
                     x={barX}
                     y={barTopY}
                     width={barWidth}
@@ -379,10 +396,26 @@ export function ProfitWaterfallChart({
                         ? "url(#wf-solid-executed)"
                         : "url(#wf-solid-active)"
                     }
-                    className="transition-all duration-300"
+                    style={{ transformOrigin: `${centerX}px ${baselineY}px` }}
+                    initial={prefersReduced ? false : { scaleY: 0 }}
+                    animate={{ scaleY: 1 }}
+                    transition={{
+                      duration: MOTION_DURATION.chartBar,
+                      delay: prefersReduced ? 0 : idx * 0.055,
+                      ease: MOTION_EASE.out,
+                    }}
                   />
                 ) : (
-                  <g>
+                  <m.g
+                    style={{ transformOrigin: `${centerX}px ${baselineY}px` }}
+                    initial={prefersReduced ? false : { scaleY: 0 }}
+                    animate={{ scaleY: 1 }}
+                    transition={{
+                      duration: MOTION_DURATION.chartBar,
+                      delay: prefersReduced ? 0 : idx * 0.055,
+                      ease: MOTION_EASE.out,
+                    }}
+                  >
                     <rect
                       x={barX}
                       y={barTopY}
@@ -409,7 +442,7 @@ export function ProfitWaterfallChart({
                       stroke="#60A5FA"
                       strokeWidth="0.7"
                     />
-                  </g>
+                  </m.g>
                 )}
 
                 <rect x={colX} y={0} width={colWidth} height={baselineY} fill="transparent" />
@@ -417,11 +450,13 @@ export function ProfitWaterfallChart({
             );
           })}
 
-          <g
-            transform={`translate(${tooltipX}, ${Math.max(
-              60,
-              getBarTopY(activeStage.amount) - 42
-            )})`}
+          <m.g
+            initial={false}
+            animate={{
+              x: tooltipX,
+              y: Math.max(60, getBarTopY(activeStage.amount) - 42),
+            }}
+            transition={prefersReduced ? { duration: 0.01 } : MOTION_SPRING.popover}
             filter="url(#wf-pill-shadow)"
           >
             <rect
@@ -460,7 +495,7 @@ export function ProfitWaterfallChart({
                 {activeStage.tooltipDelta}
               </tspan>
             </text>
-          </g>
+          </m.g>
         </svg>
       </div>
     </div>

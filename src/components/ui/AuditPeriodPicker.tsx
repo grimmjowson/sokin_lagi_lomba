@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Calendar, Check, ChevronDown, Info } from "lucide-react";
+import { AnimatePresence, m, useReducedMotion } from "motion/react";
+import { MOTION_EASE, MOTION_SPRING } from "@/components/motion/MotionPrimitives";
 
 export interface AuditPeriodRange {
   startDate: string; // YYYY-MM-DD
@@ -220,14 +222,21 @@ export function AuditPeriodPicker({
   const [draftStart, setDraftStart] = useState(range.startDate);
   const [draftEnd, setDraftEnd] = useState(range.endDate);
   const containerRef = useRef<HTMLDivElement>(null);
+  const prefersReduced = useReducedMotion();
 
   const meta = analyzeAuditPeriod(range);
   const draftInvalid = draftEnd < draftStart;
 
-  useEffect(() => {
-    setDraftStart(range.startDate);
-    setDraftEnd(range.endDate);
-  }, [range.startDate, range.endDate]);
+  const toggleOpen = () => {
+    setOpen((prev) => {
+      const next = !prev;
+      if (next) {
+        setDraftStart(range.startDate);
+        setDraftEnd(range.endDate);
+      }
+      return next;
+    });
+  };
 
   useEffect(() => {
     if (!open) return;
@@ -261,7 +270,7 @@ export function AuditPeriodPicker({
     <div ref={containerRef} className="relative inline-block">
       <button
         type="button"
-        onClick={() => setOpen((v) => !v)}
+        onClick={toggleOpen}
         aria-expanded={open}
         aria-haspopup="dialog"
         aria-label={`Ubah periode audit: ${meta.shortLabel} (${meta.days} hari)`}
@@ -281,14 +290,30 @@ export function AuditPeriodPicker({
         />
       </button>
 
-      {open && (
-        <div
-          role="dialog"
-          aria-label="Pilih rentang tanggal audit"
-          className={`absolute ${
-            align === "right" ? "right-0" : "left-0"
-          } mt-2 w-[320px] sm:w-[340px] rounded-2xl border border-border-subtle bg-bg-surface shadow-[0_18px_48px_-12px_rgba(0,0,0,0.28)] p-4 z-40 space-y-3 anim-dropdown-in`}
-        >
+      <AnimatePresence>
+        {open && (
+          <m.div
+            key="audit-period-popover"
+            role="dialog"
+            aria-label="Pilih rentang tanggal audit"
+            initial={prefersReduced ? { opacity: 0 } : { opacity: 0, y: -6, scale: 0.96 }}
+            animate={prefersReduced ? { opacity: 1 } : { opacity: 1, y: 0, scale: 1 }}
+            exit={
+              prefersReduced
+                ? { opacity: 0, transition: { duration: 0.1 } }
+                : {
+                    opacity: 0,
+                    y: -4,
+                    scale: 0.97,
+                    transition: { duration: 0.12, ease: MOTION_EASE.exit },
+                  }
+            }
+            transition={prefersReduced ? { duration: 0.12 } : MOTION_SPRING.popover}
+            style={{ transformOrigin: align === "right" ? "top right" : "top left" }}
+            className={`absolute ${
+              align === "right" ? "right-0" : "left-0"
+            } mt-2 w-[320px] sm:w-[340px] rounded-2xl border border-border-subtle bg-bg-surface shadow-[0_18px_48px_-12px_rgba(0,0,0,0.28)] p-4 z-40 space-y-3`}
+          >
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-semibold text-text-primary">
               Pilih Rentang Data Audit
@@ -382,8 +407,9 @@ export function AuditPeriodPicker({
               Terapkan Rentang Tanggal
             </button>
           </div>
-        </div>
-      )}
+          </m.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

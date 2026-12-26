@@ -39,7 +39,15 @@ import {
   X,
 } from "lucide-react";
 import { toast } from "sonner";
+import { AnimatePresence, m, useReducedMotion } from "motion/react";
 import { AgentMarkdown } from "@/components/dashboard/AgentMarkdown";
+import {
+  MOTION_EASE,
+  MOTION_SPRING,
+  OpticalView,
+  SlidingPill,
+  StaggerSection,
+} from "@/components/motion/MotionPrimitives";
 import {
   DashboardTour,
   TourGuideMenu,
@@ -212,6 +220,7 @@ export function DashboardShell() {
   const [fallbackModelUsed, setFallbackModelUsed] = useState<string | null>(null);
   const [signedInEmail, setSignedInEmail] = useState<string | null>(null);
   const [activeTourModule, setActiveTourModule] = useState<TourModuleId | null>(null);
+  const prefersReduced = useReducedMotion();
 
   const traceTimersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
   const auditInFlightRef = useRef(false);
@@ -933,36 +942,48 @@ export function DashboardShell() {
                 <button
                   type="button"
                   onClick={() => setActiveNav("overview")}
-                  className={`w-full h-9 px-3 rounded-lg text-[13px] flex items-center gap-2.5 whitespace-nowrap transition-colors duration-150 cursor-pointer border ${
+                  className={`relative w-full h-9 px-3 rounded-lg text-[13px] flex items-center gap-2.5 whitespace-nowrap transition-colors duration-150 cursor-pointer border border-transparent ${
                     activeNav === "overview"
-                      ? "bg-bg-sidebar-active border-border-subtle text-text-primary font-medium"
-                      : "border-transparent text-text-secondary hover:bg-bg-surface/60 hover:text-text-primary font-normal"
+                      ? "text-text-primary font-medium"
+                      : "text-text-secondary hover:bg-bg-surface/60 hover:text-text-primary font-normal"
                   }`}
                 >
+                  {activeNav === "overview" && (
+                    <SlidingPill
+                      layoutId="netto-sidebar-active-pill"
+                      className="absolute inset-0 rounded-lg bg-bg-sidebar-active border border-border-subtle shadow-[0_1px_2px_rgba(17,24,20,0.04)]"
+                    />
+                  )}
                   <LayoutGrid
-                    className={`w-4 h-4 shrink-0 ${activeNav === "overview" ? "text-accent-primary-text" : "text-text-muted"}`}
+                    className={`relative z-10 w-4 h-4 shrink-0 transition-colors duration-150 ${activeNav === "overview" ? "text-accent-primary-text" : "text-text-muted"}`}
                     strokeWidth={1.75}
                   />
-                  <span>Ringkasan</span>
+                  <span className="relative z-10">Ringkasan</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => setActiveNav("sku")}
-                  className={`w-full h-9 px-3 rounded-lg text-[13px] flex items-center justify-between whitespace-nowrap transition-colors duration-150 cursor-pointer border ${
+                  className={`relative w-full h-9 px-3 rounded-lg text-[13px] flex items-center justify-between whitespace-nowrap transition-colors duration-150 cursor-pointer border border-transparent ${
                     activeNav === "sku"
-                      ? "bg-bg-sidebar-active border-border-subtle text-text-primary font-medium"
-                      : "border-transparent text-text-secondary hover:bg-bg-surface/60 hover:text-text-primary font-normal"
+                      ? "text-text-primary font-medium"
+                      : "text-text-secondary hover:bg-bg-surface/60 hover:text-text-primary font-normal"
                   }`}
                 >
-                  <span className="flex items-center gap-2.5">
+                  {activeNav === "sku" && (
+                    <SlidingPill
+                      layoutId="netto-sidebar-active-pill"
+                      className="absolute inset-0 rounded-lg bg-bg-sidebar-active border border-border-subtle shadow-[0_1px_2px_rgba(17,24,20,0.04)]"
+                    />
+                  )}
+                  <span className="relative z-10 flex items-center gap-2.5">
                     <Package
-                      className={`w-4 h-4 shrink-0 ${activeNav === "sku" ? "text-accent-primary-text" : "text-text-muted"}`}
+                      className={`w-4 h-4 shrink-0 transition-colors duration-150 ${activeNav === "sku" ? "text-accent-primary-text" : "text-text-muted"}`}
                       strokeWidth={1.75}
                     />
                     <span>Produk</span>
                   </span>
-                  <span className="font-data text-xs text-text-muted">
+                  <span className="relative z-10 font-data text-xs text-text-muted">
                     {summary.displayedSkus.length}
                   </span>
                 </button>
@@ -970,37 +991,49 @@ export function DashboardShell() {
                 <button
                   type="button"
                   onClick={() => setActiveNav("tax")}
-                  className={`w-full h-9 px-3 rounded-lg text-[13px] flex items-center gap-2.5 whitespace-nowrap transition-colors duration-150 cursor-pointer border ${
+                  className={`relative w-full h-9 px-3 rounded-lg text-[13px] flex items-center gap-2.5 whitespace-nowrap transition-colors duration-150 cursor-pointer border border-transparent ${
                     activeNav === "tax"
-                      ? "bg-bg-sidebar-active border-border-subtle text-text-primary font-medium"
-                      : "border-transparent text-text-secondary hover:bg-bg-surface/60 hover:text-text-primary font-normal"
+                      ? "text-text-primary font-medium"
+                      : "text-text-secondary hover:bg-bg-surface/60 hover:text-text-primary font-normal"
                   }`}
                 >
+                  {activeNav === "tax" && (
+                    <SlidingPill
+                      layoutId="netto-sidebar-active-pill"
+                      className="absolute inset-0 rounded-lg bg-bg-sidebar-active border border-border-subtle shadow-[0_1px_2px_rgba(17,24,20,0.04)]"
+                    />
+                  )}
                   <Landmark
-                    className={`w-4 h-4 shrink-0 ${activeNav === "tax" ? "text-accent-primary-text" : "text-text-muted"}`}
+                    className={`relative z-10 w-4 h-4 shrink-0 transition-colors duration-150 ${activeNav === "tax" ? "text-accent-primary-text" : "text-text-muted"}`}
                     strokeWidth={1.75}
                   />
-                  <span>Hemat Pajak &amp; Admin</span>
+                  <span className="relative z-10">Hemat Pajak &amp; Admin</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => setActiveNav("audit")}
-                  className={`w-full h-9 px-3 rounded-lg text-[13px] flex items-center justify-between whitespace-nowrap transition-colors duration-150 cursor-pointer border ${
+                  className={`relative w-full h-9 px-3 rounded-lg text-[13px] flex items-center justify-between whitespace-nowrap transition-colors duration-150 cursor-pointer border border-transparent ${
                     activeNav === "audit"
-                      ? "bg-bg-sidebar-active border-border-subtle text-text-primary font-medium"
-                      : "border-transparent text-text-secondary hover:bg-bg-surface/60 hover:text-text-primary font-normal"
+                      ? "text-text-primary font-medium"
+                      : "text-text-secondary hover:bg-bg-surface/60 hover:text-text-primary font-normal"
                   }`}
                 >
-                  <span className="flex items-center gap-2.5">
+                  {activeNav === "audit" && (
+                    <SlidingPill
+                      layoutId="netto-sidebar-active-pill"
+                      className="absolute inset-0 rounded-lg bg-bg-sidebar-active border border-border-subtle shadow-[0_1px_2px_rgba(17,24,20,0.04)]"
+                    />
+                  )}
+                  <span className="relative z-10 flex items-center gap-2.5">
                     <FileClock
-                      className={`w-4 h-4 shrink-0 ${activeNav === "audit" ? "text-accent-primary-text" : "text-text-muted"}`}
+                      className={`w-4 h-4 shrink-0 transition-colors duration-150 ${activeNav === "audit" ? "text-accent-primary-text" : "text-text-muted"}`}
                       strokeWidth={1.75}
                     />
                     <span>Riwayat</span>
                   </span>
                   <span
-                    className={`font-data text-xs ${
+                    className={`relative z-10 font-data text-xs ${
                       auditLogs.some((l) => l.decision === "APPROVED")
                         ? "text-status-mint-text font-medium"
                         : auditLogs.length > 0
@@ -1166,13 +1199,19 @@ export function DashboardShell() {
                   key={tab.id}
                   type="button"
                   onClick={() => setActiveNav(tab.id)}
-                  className={`h-7 px-3 rounded-full whitespace-nowrap transition-colors shrink-0 cursor-pointer ${
+                  className={`relative h-7 px-3 rounded-full whitespace-nowrap transition-colors shrink-0 cursor-pointer ${
                     activeNav === tab.id
-                      ? "bg-bg-sidebar-active text-accent-primary-text font-semibold"
+                      ? "text-accent-primary-text font-semibold"
                       : "bg-bg-canvas text-text-secondary font-medium hover:text-text-primary"
                   }`}
                 >
-                  {tab.label}
+                  {activeNav === tab.id && (
+                    <SlidingPill
+                      layoutId="netto-mobile-tab-pill"
+                      className="absolute inset-0 rounded-full bg-bg-sidebar-active border border-border-subtle"
+                    />
+                  )}
+                  <span className="relative z-10">{tab.label}</span>
                 </button>
               ))}
             </nav>
@@ -1180,18 +1219,27 @@ export function DashboardShell() {
 
           {/* Desktop Editorial Header Bar (Finora Pattern) */}
           <div className="hidden lg:flex pt-6 pb-2 px-7 items-end justify-between gap-4 bg-bg-canvas">
-            <div className="min-w-0 space-y-0.5">
-              <div className="text-xs font-medium text-text-muted">
-                Dashboard <span className="mx-1">/</span>{" "}
-                <span className="text-text-secondary">{pageHeading}</span>
-              </div>
-              <h1 className="text-[24px] font-semibold tracking-tight text-text-primary leading-tight">
-                {pageHeading}
-              </h1>
-              <p className="text-xs text-text-muted pt-0.5 truncate">
-                {pageSubheading}
-              </p>
-            </div>
+            <AnimatePresence mode="wait" initial={false}>
+              <m.div
+                key={activeNav}
+                initial={prefersReduced ? { opacity: 0 } : { opacity: 0, y: 5 }}
+                animate={prefersReduced ? { opacity: 1 } : { opacity: 1, y: 0 }}
+                exit={prefersReduced ? { opacity: 0 } : { opacity: 0, y: -3 }}
+                transition={{ duration: 0.16, ease: MOTION_EASE.out }}
+                className="min-w-0 space-y-0.5"
+              >
+                <div className="text-xs font-medium text-text-muted">
+                  Dashboard <span className="mx-1">/</span>{" "}
+                  <span className="text-text-secondary">{pageHeading}</span>
+                </div>
+                <h1 className="text-[24px] font-semibold tracking-tight text-text-primary leading-tight">
+                  {pageHeading}
+                </h1>
+                <p className="text-xs text-text-muted pt-0.5 truncate">
+                  {pageSubheading}
+                </p>
+              </m.div>
+            </AnimatePresence>
             <div className="flex items-center gap-2.5 shrink-0">
               <div data-tour="tour-period">
                 <AuditPeriodPicker
@@ -1305,10 +1353,12 @@ export function DashboardShell() {
               </div>
             )}
 
+          <AnimatePresence mode="wait" initial={false}>
           {/* OVERVIEW TAB */}
           {activeNav === "overview" && (
-            <div className="space-y-5 anim-view-enter">
+            <OpticalView key="tab-overview" className="space-y-5">
               {/* Quiet Single-Surface 3-Step Hairline Stepper */}
+              <StaggerSection index={0}>
               <section
                 aria-label="Panduan 3 langkah audit"
                 className="bg-bg-surface rounded-2xl border border-border-subtle overflow-hidden"
@@ -1377,8 +1427,10 @@ export function DashboardShell() {
                   </div>
                 </div>
               </section>
+              </StaggerSection>
 
               {/* Top Row: Hero Moment + Tax/Escrow Summary */}
+              <StaggerSection index={1}>
               <section className="grid grid-cols-1 xl:grid-cols-12 gap-5">
                 <div
                   data-tour="tour-hero"
@@ -1497,7 +1549,7 @@ export function DashboardShell() {
                 {/* Tax & Admin Discount Summary Card (Flattened Hairline — No Nested Boxes) */}
                 <div
                   data-tour="tour-tax-summary"
-                  className="xl:col-span-5 bg-bg-surface rounded-2xl border border-border-subtle p-5 flex flex-col justify-between gap-4"
+                  className="xl:col-span-5 bg-bg-surface rounded-2xl border border-border-subtle p-5 flex flex-col justify-between gap-4 card-hover-lift"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <h2 className="text-sm font-semibold text-text-primary">
@@ -1588,11 +1640,13 @@ export function DashboardShell() {
                   </div>
                 </div>
               </section>
+              </StaggerSection>
 
               {/* Middle 3-Card Row */}
+              <StaggerSection index={2}>
               <section className="grid grid-cols-1 md:grid-cols-3 gap-5">
                 {/* Card 1: Progres Audit Otomatis */}
-                <div className="bg-bg-surface rounded-2xl border border-border-subtle p-5 flex flex-col justify-between gap-3">
+                <div className="bg-bg-surface rounded-2xl border border-border-subtle p-5 flex flex-col justify-between gap-3 card-hover-lift">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-semibold text-text-primary">
                       Progres Audit Otomatis
@@ -1641,13 +1695,18 @@ export function DashboardShell() {
                             </span>
                           </div>
                           <div className="flex-1 h-0.5 bg-border-subtle overflow-hidden rounded-full">
-                            <div
-                              className={`h-full transition-[width] duration-300 ease-out ${
+                            <m.div
+                              initial={false}
+                              animate={{ scaleX: done ? 1 : 0 }}
+                              transition={{
+                                duration: prefersReduced ? 0.01 : 0.32,
+                                ease: MOTION_EASE.out,
+                              }}
+                              className={`h-full w-full origin-left ${
                                 idx === 3 && !isExecuted
                                   ? "bg-status-amber-text"
                                   : "bg-status-mint-text"
                               }`}
-                              style={{ width: done ? "100%" : "0%" }}
                             />
                           </div>
                         </React.Fragment>
@@ -1726,7 +1785,7 @@ export function DashboardShell() {
                 </div>
 
                 {/* Card 2: Diskon Admin 50% Summary (Numbers-first, No Decorative Circle) */}
-                <div className="bg-bg-surface rounded-2xl border border-border-subtle p-5 flex flex-col justify-between gap-3">
+                <div className="bg-bg-surface rounded-2xl border border-border-subtle p-5 flex flex-col justify-between gap-3 card-hover-lift">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-semibold text-text-primary">
                       Diskon Biaya Admin 50%
@@ -1770,7 +1829,7 @@ export function DashboardShell() {
                 </div>
 
                 {/* Card 3: Quick Action Surat Bebas Pajak (Unified Control Radius rounded-lg) */}
-                <div className="bg-bg-surface rounded-2xl border border-border-subtle p-5 flex flex-col justify-between gap-3">
+                <div className="bg-bg-surface rounded-2xl border border-border-subtle p-5 flex flex-col justify-between gap-3 card-hover-lift">
                   <div>
                     <div className="text-xs font-semibold text-text-primary">
                       Surat Bebas Pajak 0,5% (PDF)
@@ -1823,8 +1882,10 @@ export function DashboardShell() {
                   </div>
                 </div>
               </section>
+              </StaggerSection>
 
               {/* Asymmetric Charts Row: Main Waterfall Moment (7 cols) + Ranked SKU Companion (5 cols) */}
+              <StaggerSection index={3}>
               <section
                 data-tour="tour-charts"
                 className="grid grid-cols-1 lg:grid-cols-12 gap-5"
@@ -1845,8 +1906,10 @@ export function DashboardShell() {
                   />
                 </div>
               </section>
+              </StaggerSection>
 
               {/* Finora-Style Bottom Product Audit Table */}
+              <StaggerSection index={4}>
               {(() => {
                 const allDisplayed = summary.displayedSkus;
                 const countRugi = allDisplayed.filter((s) => s.status === "RUGI").length;
@@ -2092,15 +2155,21 @@ export function DashboardShell() {
                               setOverviewFilter(tab.key);
                               setOverviewPage(1);
                             }}
-                            className={`h-8 px-3 rounded-full text-xs inline-flex items-center gap-2 whitespace-nowrap transition-colors cursor-pointer ${
+                            className={`relative h-8 px-3 rounded-full text-xs inline-flex items-center gap-2 whitespace-nowrap transition-colors cursor-pointer ${
                               active
-                                ? "bg-[#111814] text-[#FFFFFF] dark:bg-[#F5F6F5] dark:text-[#0A0B0A] font-semibold"
+                                ? "text-[#FFFFFF] dark:text-[#0A0B0A] font-semibold"
                                 : "bg-bg-subtle/75 hover:bg-bg-subtle text-text-secondary font-medium"
                             }`}
                           >
-                            <span>{tab.label}</span>
+                            {active && (
+                              <SlidingPill
+                                layoutId="netto-overview-filter-pill"
+                                className="absolute inset-0 rounded-full bg-[#111814] dark:bg-[#F5F6F5]"
+                              />
+                            )}
+                            <span className="relative z-10">{tab.label}</span>
                             <span
-                              className={`font-data text-[10.5px] px-1.5 py-0.5 rounded-full leading-none tabular-nums ${
+                              className={`relative z-10 font-data text-[10.5px] px-1.5 py-0.5 rounded-full leading-none tabular-nums ${
                                 active
                                   ? "bg-[#15803D]/35 text-[#4ADE80] dark:bg-[#0E5338]/15 dark:text-[#0E5338]"
                                   : "bg-white border border-border-subtle text-text-muted"
@@ -2434,6 +2503,7 @@ export function DashboardShell() {
                   </section>
                 );
               })()}
+              </StaggerSection>
 
               {resumeFinalText && (
                 <section className="bg-white rounded-[14px] border border-border-subtle p-5 space-y-2.5 anim-card-in">
@@ -2454,12 +2524,12 @@ export function DashboardShell() {
                   </div>
                 </section>
               )}
-            </div>
+            </OpticalView>
           )}
 
           {/* RINCIAN SKU TAB */}
           {activeNav === "sku" && (
-            <div className="space-y-5 anim-view-enter">
+            <OpticalView key="tab-sku" className="space-y-5">
               <SkuCardsSection
                 displayedSkus={summary.displayedSkus}
                 filteredSkus={filteredSkus}
@@ -3205,12 +3275,12 @@ export function DashboardShell() {
                   </div>
                 );
               })()}
-            </div>
+            </OpticalView>
           )}
 
           {/* HEMAT PAJAK & DISKON ADMIN TAB */}
           {activeNav === "tax" && (
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 anim-view-enter">
+            <OpticalView key="tab-tax" className="grid grid-cols-1 lg:grid-cols-12 gap-5">
               <div className="lg:col-span-7 bg-white rounded-[14px] border border-border-subtle p-6 space-y-5">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="space-y-1.5 max-w-[440px]">
@@ -3508,32 +3578,45 @@ export function DashboardShell() {
                   </div>
                 </div>
               </div>
-            </div>
+            </OpticalView>
           )}
 
           {/* AUDIT TRAIL TAB */}
           {activeNav === "audit" && (
-            <div className="anim-view-enter">
+            <OpticalView key="tab-audit">
               <AuditTrailSection
                 auditLogs={auditLogs}
                 onRunAudit={handleRunAudit}
                 isRunningAudit={isRunningAudit}
               />
-            </div>
+            </OpticalView>
           )}
+          </AnimatePresence>
         </main>
         </div>
       </div>
 
       {/* Mobile Navigation Drawer (< lg) */}
-      {mobileDrawerOpen && (
-        <div
-          className="fixed inset-0 z-40 lg:hidden bg-[#0F172A]/40 backdrop-blur-[2px] flex"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setMobileDrawerOpen(false);
-          }}
-        >
-          <aside className="w-[270px] max-w-[85vw] sidebar-surface h-full p-5 flex flex-col justify-between gap-4 shadow-2xl border-r border-border-subtle">
+      <AnimatePresence>
+        {mobileDrawerOpen && (
+          <m.div
+            key="mobile-drawer-backdrop"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.16, ease: MOTION_EASE.out }}
+            className="fixed inset-0 z-40 lg:hidden bg-[#0F172A]/40 backdrop-blur-[2px] flex"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setMobileDrawerOpen(false);
+            }}
+          >
+            <m.aside
+              initial={prefersReduced ? { opacity: 0 } : { x: -270 }}
+              animate={prefersReduced ? { opacity: 1 } : { x: 0 }}
+              exit={prefersReduced ? { opacity: 0 } : { x: -270 }}
+              transition={prefersReduced ? { duration: 0.12 } : MOTION_SPRING.drawer}
+              className="w-[270px] max-w-[85vw] sidebar-surface h-full p-5 flex flex-col justify-between gap-4 shadow-2xl border-r border-border-subtle"
+            >
             <div className="space-y-5">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
@@ -3683,9 +3766,10 @@ export function DashboardShell() {
                 <ChevronDown className="w-3.5 h-3.5 text-text-muted shrink-0" />
               </button>
             </div>
-          </aside>
-        </div>
-      )}
+            </m.aside>
+          </m.div>
+        )}
+      </AnimatePresence>
 
       {/* In-Place Store Profile Modal (No Redirect Back to Onboarding) */}
       {showProfileModal && (
@@ -4481,23 +4565,26 @@ export function DashboardShell() {
       />
 
       {/* HITL Modal */}
-      {isHitl && (
-        <HitlApprovalCard
-          summary={summary}
-          profile={profile}
-          params={hitlParams}
-          isEditedManually={isEditedManually}
-          submittingAction={submittingAction}
-          proposal={activeAgentRun?.proposal ?? null}
-          modelUsed={activeAgentRun?.modelUsed ?? null}
-          onUpdateParams={setHitlParams}
-          onApprove={handleApproveHitl}
-          onReject={handleRejectHitl}
-          onDismiss={() => setScreen(activeAgentRun ? "dashboard-trace" : "dashboard-idle")}
-          periodLabel={periodMeta.compactWithDays}
-          periodUnitSuffix={periodMeta.unitSuffix}
-        />
-      )}
+      <AnimatePresence>
+        {isHitl && (
+          <HitlApprovalCard
+            key="hitl-approval-modal"
+            summary={summary}
+            profile={profile}
+            params={hitlParams}
+            isEditedManually={isEditedManually}
+            submittingAction={submittingAction}
+            proposal={activeAgentRun?.proposal ?? null}
+            modelUsed={activeAgentRun?.modelUsed ?? null}
+            onUpdateParams={setHitlParams}
+            onApprove={handleApproveHitl}
+            onReject={handleRejectHitl}
+            onDismiss={() => setScreen(activeAgentRun ? "dashboard-trace" : "dashboard-idle")}
+            periodLabel={periodMeta.compactWithDays}
+            periodUnitSuffix={periodMeta.unitSuffix}
+          />
+        )}
+      </AnimatePresence>
     </div>
   );
 }
@@ -4545,35 +4632,53 @@ function SkuCardsSection({
           <button
             type="button"
             onClick={() => onChangeFilter("all")}
-            className={`px-3 py-1 rounded-lg transition-colors cursor-pointer ${
+            className={`relative px-3 py-1 rounded-full transition-colors cursor-pointer ${
               tableFilter === "all"
-                ? "bg-white shadow-xs font-semibold text-text-primary"
+                ? "font-semibold text-text-primary"
                 : "text-text-secondary hover:text-text-primary"
             }`}
           >
-            Semua ({displayedSkus.length})
+            {tableFilter === "all" && (
+              <SlidingPill
+                layoutId="netto-sku-filter-pill"
+                className="absolute inset-0 rounded-full bg-white shadow-xs"
+              />
+            )}
+            <span className="relative z-10">Semua ({displayedSkus.length})</span>
           </button>
           <button
             type="button"
             onClick={() => onChangeFilter("risk")}
-            className={`px-3 py-1 rounded-lg transition-colors cursor-pointer ${
+            className={`relative px-3 py-1 rounded-full transition-colors cursor-pointer ${
               tableFilter === "risk"
-                ? "bg-white shadow-xs font-semibold text-status-pink-text"
+                ? "font-semibold text-status-pink-text"
                 : "text-text-secondary hover:text-text-primary"
             }`}
           >
-            Rugi &amp; Kritis ({riskCount})
+            {tableFilter === "risk" && (
+              <SlidingPill
+                layoutId="netto-sku-filter-pill"
+                className="absolute inset-0 rounded-full bg-white shadow-xs"
+              />
+            )}
+            <span className="relative z-10">Rugi &amp; Kritis ({riskCount})</span>
           </button>
           <button
             type="button"
             onClick={() => onChangeFilter("escrow")}
-            className={`px-3 py-1 rounded-lg transition-colors cursor-pointer ${
+            className={`relative px-3 py-1 rounded-full transition-colors cursor-pointer ${
               tableFilter === "escrow"
-                ? "bg-white shadow-xs font-semibold text-status-sky-text"
+                ? "font-semibold text-status-sky-text"
                 : "text-text-secondary hover:text-text-primary"
             }`}
           >
-            Escrow ({escrowCount})
+            {tableFilter === "escrow" && (
+              <SlidingPill
+                layoutId="netto-sku-filter-pill"
+                className="absolute inset-0 rounded-full bg-white shadow-xs"
+              />
+            )}
+            <span className="relative z-10">Escrow ({escrowCount})</span>
           </button>
         </div>
       </div>
@@ -4646,10 +4751,17 @@ function SkuCardsSection({
                     : "Sehat";
 
           return (
-            <div
+            <m.div
               key={sku.sku}
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{
+                duration: 0.24,
+                delay: Math.min(idx * 0.04, 0.16),
+                ease: MOTION_EASE.out,
+              }}
               onClick={() => onInspectSku(sku.sku)}
-              className={`${spanCls} anim-card-in rounded-2xl border border-border-subtle bg-bg-surface overflow-hidden transition-[border-color,box-shadow] duration-150 hover:border-border-strong hover:shadow-xs cursor-pointer`}
+              className={`${spanCls} rounded-2xl border border-border-subtle bg-bg-surface overflow-hidden card-hover-lift cursor-pointer`}
             >
               <div
                 className={`${stripCls} px-4 py-2 flex items-center justify-between gap-2 text-xs font-semibold`}
@@ -4721,7 +4833,7 @@ function SkuCardsSection({
                   </span>
                 )}
               </div>
-            </div>
+            </m.div>
           );
         })}
         </div>
@@ -4806,7 +4918,7 @@ function AuditTrailSection({
         </div>
       ) : (
         <div className="space-y-4">
-          {auditLogs.map((log) => {
+          {auditLogs.map((log, idx) => {
             const isExec = log.decision === "APPROVED";
             const changeItems =
               log.changes && log.changes.length > 0
@@ -4822,9 +4934,16 @@ function AuditTrailSection({
               .trim();
 
             return (
-              <article
+              <m.article
                 key={log.logId}
-                className="rounded-xl border border-border-subtle bg-bg-canvas/60 p-4 sm:p-5 space-y-4 anim-card-in transition-[border-color,box-shadow] duration-150 hover:border-border-strong"
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{
+                  duration: 0.22,
+                  delay: Math.min(idx * 0.04, 0.16),
+                  ease: MOTION_EASE.out,
+                }}
+                className="rounded-xl border border-border-subtle bg-bg-canvas/60 p-4 sm:p-5 space-y-4 card-hover-lift"
               >
                 {/* Tier 1 (Primary Highlight): Timestamp + Status & Profit Delta */}
                 <div className="flex flex-wrap items-start justify-between gap-3">
@@ -4867,7 +4986,6 @@ function AuditTrailSection({
                     )}
                   </div>
                 </div>
-
                 {/* Tier 2 (Secondary Highlight): Clear Scannable List of Changes */}
                 <div className="space-y-2 pt-3 border-t border-border-subtle/80">
                   <div className="text-xs font-medium text-text-secondary">
@@ -4916,7 +5034,7 @@ function AuditTrailSection({
                   </span>
                   <span className="font-data text-[11px]">{log.logId}</span>
                 </div>
-              </article>
+              </m.article>
             );
           })}
         </div>
