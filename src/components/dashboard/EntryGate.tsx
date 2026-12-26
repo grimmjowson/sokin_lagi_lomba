@@ -21,8 +21,13 @@ import {
 } from "@/components/dashboard/mock-data";
 import { ThemeToggle } from "@/components/ThemeToggle";
 
+export interface DemoDeepLinkTarget {
+  tab?: "overview" | "sku" | "tax" | "audit";
+  skuFilter?: "all" | "risk" | "escrow";
+}
+
 interface EntryGateProps {
-  onEnterDemo: () => void;
+  onEnterDemo: (target?: DemoDeepLinkTarget) => void;
   onStartOnboarding: () => void;
 }
 
@@ -73,6 +78,7 @@ export function EntryGate({ onEnterDemo, onStartOnboarding }: EntryGateProps) {
     title: string;
     desc: string;
     cta: string;
+    target: DemoDeepLinkTarget;
   }[] = [
     {
       id: "margin",
@@ -80,7 +86,8 @@ export function EntryGate({ onEnterDemo, onStartOnboarding }: EntryGateProps) {
       eyebrow: "Audit Margin per Produk",
       title: "Ketahuan produk mana yang diam-diam bikin rugi",
       desc: "Netto menghitung laba bersih asli setelah biaya admin, promo, kemasan, dan estimasi retur COD, lengkap dengan saran paket hemat 2 pcs atau penyesuaian harga.",
-      cta: "Lihat contoh audit produk",
+      cta: "Lihat produk rugi di tab Produk",
+      target: { tab: "sku", skuFilter: "risk" },
     },
     {
       id: "escrow",
@@ -88,7 +95,8 @@ export function EntryGate({ onEnterDemo, onStartOnboarding }: EntryGateProps) {
       eyebrow: `Temuan ${formatRupiah(summary.escrowDiscrepancyTotal)}`,
       title: "Lacak pencairan marketplace yang kurang",
       desc: "Bandingkan dana pencairan dari Shopee, Tokopedia, dan TikTok Shop per produk agar selisih ongkir atau potongan retur ganda tidak dibiarkan hilang.",
-      cta: "Cek simulasi klaim escrow",
+      cta: "Lihat daftar escrow di tab Produk",
+      target: { tab: "sku", skuFilter: "escrow" },
     },
     {
       id: "tax",
@@ -96,7 +104,8 @@ export function EntryGate({ onEnterDemo, onStartOnboarding }: EntryGateProps) {
       eyebrow: `Hemat ${formatRupiah(summary.pph22MonthlySaving)} per bulan`,
       title: "Siapkan Surat Bebas Pajak 0,5% format resmi A4",
       desc: "Pantau total penjualan tahun berjalan terhadap batas Rp500 Juta. Jika masih di bawah batas, langsung unduh surat pernyataan resmi siap unggah ke marketplace.",
-      cta: "Lihat pratinjau surat PDF",
+      cta: "Buka pratinjau surat PDF di tab Pajak",
+      target: { tab: "tax" },
     },
     {
       id: "sapa",
@@ -104,7 +113,8 @@ export function EntryGate({ onEnterDemo, onStartOnboarding }: EntryGateProps) {
       eyebrow: `Hemat ${formatCompactIdr(summary.sapaPostInterventionSaving)} per bulan`,
       title: "Cek syarat potongan separuh biaya admin lokal",
       desc: "Periksa kelayakan toko Anda untuk program SAPA UMKM (NIB aktif, skala Mikro/Kecil, produk lokal) dan salin daftar produk dalam satu klik.",
-      cta: "Cek kelayakan toko",
+      cta: "Cek syarat diskon di tab Pajak & Admin",
+      target: { tab: "tax" },
     },
   ];
 
@@ -197,7 +207,7 @@ export function EntryGate({ onEnterDemo, onStartOnboarding }: EntryGateProps) {
                   </button>
                   <button
                     type="button"
-                    onClick={onEnterDemo}
+                    onClick={() => onEnterDemo()}
                     className="h-9 px-4 rounded-[10px] bg-[#0E5338] hover:bg-[#0A3D28] text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                   >
                     <span>Coba Demo Gratis</span>
@@ -348,7 +358,7 @@ export function EntryGate({ onEnterDemo, onStartOnboarding }: EntryGateProps) {
                 <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3">
                   <button
                     type="button"
-                    onClick={onEnterDemo}
+                    onClick={() => onEnterDemo()}
                     className="w-full sm:w-auto h-11 px-6 rounded-[11px] bg-[#FFFFFF] hover:bg-[#F2F3F0] text-[#111814] font-semibold text-sm inline-flex items-center justify-center gap-2 shadow-[0_14px_30px_rgba(0,0,0,0.28)] transition-all active:scale-[0.98] cursor-pointer"
                   >
                     <span>Coba Demo 1-Klik</span>
@@ -426,7 +436,7 @@ export function EntryGate({ onEnterDemo, onStartOnboarding }: EntryGateProps) {
                         </span>
                         <button
                           type="button"
-                          onClick={onEnterDemo}
+                          onClick={() => onEnterDemo()}
                           className="h-8 px-3.5 rounded-[8px] bg-[#FFFFFF] hover:bg-[#F2F3F0] text-[#111814] text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 transition-colors cursor-pointer"
                         >
                           <span>Buka Demo</span>
@@ -469,7 +479,7 @@ export function EntryGate({ onEnterDemo, onStartOnboarding }: EntryGateProps) {
                       </span>
                       <button
                         type="button"
-                        onClick={onEnterDemo}
+                        onClick={() => onEnterDemo({ tab: "sku", skuFilter: "all" })}
                         className="text-xs font-medium text-accent-primary-text hover:underline inline-flex items-center gap-1 cursor-pointer"
                       >
                         <span>Lihat semua 5 produk</span>
@@ -625,11 +635,11 @@ export function EntryGate({ onEnterDemo, onStartOnboarding }: EntryGateProps) {
                 <div className="pt-1">
                   <button
                     type="button"
-                    onClick={onEnterDemo}
-                    className="h-10 px-5 rounded-[10px] bg-accent-primary hover:bg-accent-primary-hover text-white text-xs font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer"
+                    onClick={() => onEnterDemo(currentTab.target)}
+                    className="group text-xs font-semibold text-accent-primary-text hover:underline inline-flex items-center gap-1.5 cursor-pointer"
                   >
                     <span>{currentTab.cta}</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
+                    <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
                   </button>
                 </div>
               </div>
@@ -814,7 +824,7 @@ export function EntryGate({ onEnterDemo, onStartOnboarding }: EntryGateProps) {
               <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-1">
                 <button
                   type="button"
-                  onClick={onEnterDemo}
+                  onClick={() => onEnterDemo()}
                   className="w-full sm:w-auto h-11 px-6 rounded-[11px] bg-[#FFFFFF] hover:bg-[#F2F3F0] text-[#111814] font-semibold text-sm inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
                 >
                   <span>Coba Demo 1-Klik</span>

@@ -41,7 +41,7 @@ import {
 import { toast } from "sonner";
 import { AgentMarkdown } from "@/components/dashboard/AgentMarkdown";
 import { ThemeToggle } from "@/components/ThemeToggle";
-import { EntryGate } from "@/components/dashboard/EntryGate";
+import { EntryGate, type DemoDeepLinkTarget } from "@/components/dashboard/EntryGate";
 import { HitlApprovalCard } from "@/components/dashboard/HitlApprovalCard";
 import {
   computeDynamicSummary,
@@ -262,7 +262,7 @@ export function DashboardShell() {
     flashTimerRef.current = setTimeout(() => setHeroFlashRing(false), 650);
   };
 
-  const handleEnterDemo = () => {
+  const handleEnterDemo = (target?: DemoDeepLinkTarget) => {
     clearTraceTimers();
     cancelAnimationFrame(countUpRafRef.current);
     auditInFlightRef.current = false;
@@ -279,7 +279,8 @@ export function DashboardShell() {
     setSkus(DEMO_DASHBOARD_DATA.skus);
     setAuditLogs([]);
     setHitlParams({ ...DEMO_DASHBOARD_DATA.defaultHitlParams });
-    setActiveNav("overview");
+    setActiveNav(target?.tab ?? "overview");
+    setTableFilter(target?.skuFilter ?? "all");
     setScreen("dashboard-idle");
     toast.success("Mode Demo aktif", {
       description: `Data contoh ${DEMO_DASHBOARD_DATA.storeProfile.storeName} siap dijelajahi.`,
