@@ -265,11 +265,22 @@ export function DashboardTour({
       el.scrollIntoView({ behavior: "smooth", block: "center" });
     }
     measureTarget();
-    const settleTimer = setTimeout(measureTarget, 320);
+
+    // Track 60fps during smooth scroll settle so spotlight + ring never lag or jump
+    let rafId = 0;
+    const start = performance.now();
+    const tick = (now: number) => {
+      measureTarget();
+      if (now - start < 550) {
+        rafId = requestAnimationFrame(tick);
+      }
+    };
+    rafId = requestAnimationFrame(tick);
+
     window.addEventListener("resize", measureTarget);
     window.addEventListener("scroll", measureTarget, true);
     return () => {
-      clearTimeout(settleTimer);
+      cancelAnimationFrame(rafId);
       window.removeEventListener("resize", measureTarget);
       window.removeEventListener("scroll", measureTarget, true);
     };
@@ -369,8 +380,13 @@ export function DashboardTour({
     const isLast = stepIndex + 1 >= visibleSteps.length;
 
     return (
-      <div className="fixed inset-0 z-[70] pointer-events-auto" role="dialog" aria-modal="true" aria-label={`Panduan ${currentModule?.label}`}>
-        {/* SVG Spotlight Cutout Backdrop */}
+      <div
+        className="fixed inset-0 z-[70] pointer-events-auto"
+        role="dialog"
+        aria-modal="true"
+        aria-label={`Panduan ${currentModule?.label}`}
+      >
+        {/* Unified SVG Spotlight Cutout + Pixel-Locked Emerald Ring (Zero Lag) */}
         <svg
           className="fixed inset-0 w-full h-full pointer-events-auto"
           onClick={handleSkip}
@@ -398,26 +414,38 @@ export function DashboardTour({
             fill="rgba(8, 15, 11, 0.62)"
             mask="url(#netto-tour-spotlight-mask)"
           />
+          {/* Soft outer emerald halo + crisp inner border — locked 1:1 to cutout */}
+          <rect
+            x={holeX - 2}
+            y={holeY - 2}
+            width={holeW + 4}
+            height={holeH + 4}
+            rx="16"
+            ry="16"
+            fill="none"
+            stroke="rgba(22, 163, 74, 0.28)"
+            strokeWidth="4"
+            className="pointer-events-none"
+          />
+          <rect
+            x={holeX}
+            y={holeY}
+            width={holeW}
+            height={holeH}
+            rx="14"
+            ry="14"
+            fill="none"
+            stroke="#16A34A"
+            strokeWidth="2"
+            className="pointer-events-none"
+          />
         </svg>
 
-        {/* Crisp Emerald Focus Ring around Target */}
+        {/* Floating Coachmark Popover (Smooth Position Glide + Clean Content Fade) */}
         <div
-          aria-hidden="true"
-          className="fixed rounded-[14px] border-2 border-[#16A34A] shadow-[0_0_0_4px_rgba(22,163,74,0.22)] pointer-events-none transition-all duration-200 ease-out"
-          style={{
-            top: holeY,
-            left: holeX,
-            width: holeW,
-            height: holeH,
-          }}
-        />
-
-        {/* Floating Coachmark Popover */}
-        <div
-          key={currentStep.id}
           onClick={(e) => e.stopPropagation()}
           style={{ top: cardTop, left: cardLeft, width: cardWidth }}
-          className="fixed rounded-[16px] bg-bg-surface border border-border-strong shadow-[0_24px_60px_-14px_rgba(0,0,0,0.42)] p-4.5 space-y-3.5 anim-modal-in"
+          className="fixed rounded-[16px] bg-bg-surface border border-border-strong shadow-[0_24px_60px_-14px_rgba(0,0,0,0.42)] p-4.5 space-y-3.5 transition-[top,left] duration-200 ease-out"
         >
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
@@ -450,7 +478,7 @@ export function DashboardTour({
             ))}
           </div>
 
-          <div className="space-y-1.5">
+          <div key={currentStep.id} className="space-y-1.5 anim-panel-switch">
             <h3 className="text-sm font-semibold text-text-primary tracking-[-0.01em] leading-snug">
               {currentStep.title}
             </h3>
