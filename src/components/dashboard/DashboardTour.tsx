@@ -609,7 +609,7 @@ export function TourGuideMenu({
           role="menu"
           className={`absolute ${
             align === "right" ? "right-0" : "left-0"
-          } mt-2 w-[268px] rounded-[12px] border border-border-subtle bg-bg-surface shadow-[0_18px_44px_-12px_rgba(0,0,0,0.28)] p-2 z-50 space-y-1 anim-dropdown-in`}
+          } mt-2 w-[268px] rounded-[12px] border border-border-strong bg-bg-surface shadow-[0_22px_50px_-12px_rgba(0,0,0,0.34)] p-2 z-[65] space-y-1 anim-dropdown-in`}
         >
           <div className="px-2.5 py-1.5 border-b border-border-subtle">
             <div className="text-xs font-semibold text-text-primary">Panduan Interaktif Netto</div>

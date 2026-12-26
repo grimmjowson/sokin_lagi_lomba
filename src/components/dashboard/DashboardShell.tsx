@@ -800,7 +800,7 @@ export function DashboardShell() {
     <div className="min-h-screen bg-bg-canvas text-text-primary">
       <div className="min-h-screen grid grid-cols-1 lg:grid-cols-[232px_1fr] anim-view-enter">
         {/* Left Sidebar (Desktop lg+ — Finora Editorial Fintech) */}
-        <aside className="hidden lg:flex lg:flex-col sidebar-surface border-r border-border-subtle px-4 py-5 justify-between gap-4 lg:sticky lg:top-0 lg:h-screen lg:self-start">
+        <aside className="hidden lg:flex lg:flex-col sidebar-surface border-r border-border-subtle px-4 py-5 justify-between gap-4 lg:sticky lg:top-0 lg:h-screen lg:self-start z-40">
           <div className="space-y-4">
             {/* Brand Row */}
             <div className="flex items-center justify-between gap-2 px-1">
