@@ -2,8 +2,13 @@
 
 import { useState } from "react";
 import { m, useReducedMotion } from "motion/react";
-import { MOTION_DURATION, MOTION_EASE } from "@/components/motion/MotionPrimitives";
-import { formatRupiah, type DashboardSkuRow } from "@/components/dashboard/mock-data";
+import {
+  MOTION_DURATION,
+  MOTION_EASE,
+  MaterializeCard,
+} from "@/components/motion/MotionPrimitives";
+import { RollingRupiah } from "@/components/motion/RollingNumbers";
+import { type DashboardSkuRow } from "@/components/dashboard/mock-data";
 
 const BAR_FILLS = {
   green: "#0E5338",
@@ -40,7 +45,11 @@ export function SkuProfitBarChart({
   )[0];
 
   return (
-    <div className="bg-bg-surface rounded-2xl border border-border-subtle p-5 flex flex-col justify-between card-hover-lift">
+    <MaterializeCard
+      index={6}
+      hoverLift={false}
+      className="bg-bg-surface rounded-2xl border border-border-subtle p-5 flex flex-col justify-between"
+    >
       <div>
         <div className="flex flex-wrap items-start justify-between gap-2 mb-4">
           <div>
@@ -90,11 +99,11 @@ export function SkuProfitBarChart({
             return (
               <m.div
                 key={s.sku}
-                initial={prefersReduced ? false : { opacity: 0, y: 6 }}
-                animate={{ opacity: 1, y: 0 }}
+                initial={prefersReduced ? false : { opacity: 0, y: 10, filter: "blur(4px)" }}
+                animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
                 transition={{
-                  duration: 0.22,
-                  delay: prefersReduced ? 0 : idx * 0.035,
+                  duration: 0.32,
+                  delay: prefersReduced ? 0 : 0.32 + idx * 0.075,
                   ease: MOTION_EASE.out,
                 }}
                 onMouseEnter={() => setHoveredCode(s.sku)}
@@ -120,7 +129,7 @@ export function SkuProfitBarChart({
                             : "text-text-primary"
                       }`}
                     >
-                      {formatRupiah(profit)}
+                      <RollingRupiah value={profit} delayMs={380 + idx * 80} />
                     </span>
                     <span className="font-data text-[11px] text-text-muted w-11 text-right">
                       {takeRateText}
@@ -134,7 +143,7 @@ export function SkuProfitBarChart({
                     animate={{ scaleX: pct / 100 }}
                     transition={{
                       duration: MOTION_DURATION.chartBar,
-                      delay: prefersReduced ? 0 : 0.06 + idx * 0.045,
+                      delay: prefersReduced ? 0 : 0.38 + idx * 0.085,
                       ease: MOTION_EASE.out,
                     }}
                     className={`h-full w-full rounded-full origin-left transition-opacity duration-150 ${
@@ -164,6 +173,6 @@ export function SkuProfitBarChart({
         </span>
         <span className="font-data text-text-secondary">{skus.length} SKU aktif</span>
       </div>
-    </div>
+    </MaterializeCard>
   );
 }
