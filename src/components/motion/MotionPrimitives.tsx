@@ -6,7 +6,7 @@ import {
   AnimatePresence,
   LazyMotion,
   MotionConfig,
-  domAnimation,
+  domMax,
   m,
   useReducedMotion,
 } from "motion/react";
@@ -72,7 +72,7 @@ export const MOTION_DURATION = {
 
 export function AppMotionProvider({ children }: { children: ReactNode }) {
   return (
-    <LazyMotion features={domAnimation} strict>
+    <LazyMotion features={domMax} strict>
       <MotionConfig reducedMotion="user">{children}</MotionConfig>
     </LazyMotion>
   );
