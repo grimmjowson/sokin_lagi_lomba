@@ -2,7 +2,12 @@
 
 import { useEffect, useState } from "react";
 import { Check, Loader2, Minus, Sparkles, X } from "lucide-react";
+import { AnimatePresence, m, useReducedMotion } from "motion/react";
 import { AgentMarkdown } from "@/components/dashboard/AgentMarkdown";
+import {
+  MOTION_EASE,
+  MOTION_SPRING,
+} from "@/components/motion/MotionPrimitives";
 import {
   formatCompactJuta,
   formatRupiah,
@@ -45,6 +50,7 @@ export function HitlApprovalCard({
 }: HitlApprovalCardProps) {
   const [editing, setEditing] = useState(false);
   const isSubmitting = submittingAction !== null;
+  const prefersReduced = useReducedMotion();
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -73,16 +79,35 @@ export function HitlApprovalCard({
   const fshProposal = proposal?.skuUpdates?.find((u) => u.sku === "FSH-BLS-02");
 
   return (
-    <div
+    <m.div
       role="dialog"
       aria-modal="true"
       aria-labelledby="hitl-modal-title"
       onClick={(e) => {
         if (e.target === e.currentTarget && !isSubmitting) onDismiss();
       }}
-      className="fixed inset-0 z-50 bg-[#0F172A]/45 backdrop-blur-[2px] flex items-center justify-center p-3 sm:p-4 overflow-y-auto anim-backdrop-in"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 0.16, ease: MOTION_EASE.out }}
+      className="fixed inset-0 z-50 bg-[#0F172A]/45 backdrop-blur-[2px] flex items-center justify-center p-3 sm:p-4 overflow-y-auto"
     >
-      <div className="w-full max-w-[720px] max-h-[calc(100vh-1.5rem)] sm:max-h-[calc(100vh-2rem)] bg-bg-surface rounded-[14px] border border-border-strong shadow-[0_24px_60px_rgba(0,0,0,0.45)] overflow-hidden flex flex-col my-auto anim-modal-in">
+      <m.div
+        initial={prefersReduced ? { opacity: 0 } : { opacity: 0, y: 12, scale: 0.97 }}
+        animate={prefersReduced ? { opacity: 1 } : { opacity: 1, y: 0, scale: 1 }}
+        exit={
+          prefersReduced
+            ? { opacity: 0, transition: { duration: 0.1 } }
+            : {
+                opacity: 0,
+                y: 6,
+                scale: 0.98,
+                transition: { duration: 0.14, ease: MOTION_EASE.exit },
+              }
+        }
+        transition={prefersReduced ? { duration: 0.12 } : MOTION_SPRING.modal}
+        className="w-full max-w-[720px] max-h-[calc(100vh-1.5rem)] sm:max-h-[calc(100vh-2rem)] bg-bg-surface rounded-[14px] border border-border-strong shadow-[0_24px_60px_rgba(0,0,0,0.45)] overflow-hidden flex flex-col my-auto"
+      >
         {/* Clean Header */}
         <div className="bg-bg-surface border-b border-border-subtle px-4 sm:px-6 py-3.5 shrink-0 flex items-center justify-between gap-4">
           <div>
@@ -286,8 +311,16 @@ export function HitlApprovalCard({
           </div>
 
           {/* Progressive Disclosure Inline Edit Box */}
-          {editing && (
-            <div className="bg-bg-canvas border border-border-subtle rounded-xl px-4 py-4 space-y-3 anim-card-in">
+          <AnimatePresence initial={false}>
+            {editing && (
+              <m.div
+                key="hitl-edit-box"
+                initial={prefersReduced ? { opacity: 0 } : { opacity: 0, y: -6 }}
+                animate={prefersReduced ? { opacity: 1 } : { opacity: 1, y: 0 }}
+                exit={prefersReduced ? { opacity: 0 } : { opacity: 0, y: -4 }}
+                transition={{ duration: 0.18, ease: MOTION_EASE.out }}
+                className="bg-bg-canvas border border-border-subtle rounded-xl px-4 py-4 space-y-3"
+              >
               <div className="flex items-center justify-between">
                 <span className="text-xs font-semibold text-text-primary">
                   Ubah Parameter Harga Baru
@@ -341,8 +374,9 @@ export function HitlApprovalCard({
                   </div>
                 </label>
               </div>
-            </div>
-          )}
+              </m.div>
+            )}
+          </AnimatePresence>
         </div>
 
         {/* Calm Assertive Footer */}
@@ -387,7 +421,7 @@ export function HitlApprovalCard({
             </button>
           </div>
         </div>
-      </div>
-    </div>
+      </m.div>
+    </m.div>
   );
 }
