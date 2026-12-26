@@ -624,7 +624,7 @@ export function EntryGate({ onEnterDemo, onStartOnboarding }: EntryGateProps) {
               key={activeTab}
               className="rounded-[20px] bg-bg-surface border border-border-subtle p-6 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center shadow-[0_12px_36px_-18px_rgba(17,24,20,0.08)] anim-panel-switch"
             >
-              <div className="lg:col-span-6 space-y-4">
+              <div className="lg:col-span-6 space-y-3.5">
                 <div className="text-xs font-semibold text-accent-primary-text">
                   {currentTab.eyebrow}
                 </div>
@@ -632,16 +632,6 @@ export function EntryGate({ onEnterDemo, onStartOnboarding }: EntryGateProps) {
                   {currentTab.title}
                 </h3>
                 <p className="text-sm text-text-secondary leading-relaxed">{currentTab.desc}</p>
-                <div className="pt-1">
-                  <button
-                    type="button"
-                    onClick={() => onEnterDemo(currentTab.target)}
-                    className="group text-xs font-semibold text-accent-primary-text hover:underline inline-flex items-center gap-1.5 cursor-pointer"
-                  >
-                    <span>{currentTab.cta}</span>
-                    <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
-                  </button>
-                </div>
               </div>
 
               <div className="lg:col-span-6">
