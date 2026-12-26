@@ -15,6 +15,7 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  Clock,
   Copy,
   Download,
   FileClock,
@@ -108,6 +109,24 @@ interface ActiveAgentRunState {
   modelUsed?: string;
   traceSteps?: TraceStep[];
   proposal?: AgentRunProposal;
+}
+
+function formatAuditTimestampWib(date: Date): string {
+  const datePart = new Intl.DateTimeFormat("id-ID", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    timeZone: "Asia/Jakarta",
+  }).format(date);
+  const timePart = new Intl.DateTimeFormat("id-ID", {
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+    timeZone: "Asia/Jakarta",
+  })
+    .format(date)
+    .replace(".", ":");
+  return `${datePart} · ${timePart} WIB`;
 }
 
 function mapProposalToHitlParams(
@@ -435,17 +454,39 @@ export function DashboardShell() {
       ? `Paket hemat 2 pcs untuk ACC-JPT-01 (${formatRupiah(pinnedParams.accBundlePrice)}), penyesuaian harga FSH-BLS-02 (${formatRupiah(pinnedParams.fshReprice)}), ${escrowNote}, dan surat bebas pajak.`
       : `Optimasi ${skus.length} produk (${profile.storeName}), ${escrowNote}, dengan target laba ${formatCompactJuta(preExec.optimalProfit)} (+${preExec.liftPctStr}%).`;
 
+    const now = new Date();
     const actionId = activeAgentRun?.actionId || `KM-2026-12-00${auditLogs.length + 1}`;
+    const fallbackChanges = preExec.isDefaultDemo
+      ? [
+          `Paket hemat ACC-JPT-01 diatur ke ${formatRupiah(pinnedParams.accBundlePrice)} (Promo Xtra dinonaktifkan)`,
+          `Harga FSH-BLS-02 disesuaikan ke ${formatRupiah(pinnedParams.fshReprice)}`,
+          preExec.totalEscrow > 0
+            ? `Draf klaim selisih escrow ${formatRupiah(preExec.totalEscrow)} disiapkan`
+            : "Rekonsiliasi escrow bersih (tidak ada selisih)",
+          ...(pinnedParams.generatePmk37Pdf
+            ? ["Surat Bebas Pajak 0,5% (PMK 37/2025) siap diunduh"]
+            : []),
+        ]
+      : [
+          `Optimasi margin ${skus.length} produk (${profile.storeName})`,
+          preExec.totalEscrow > 0
+            ? `Draf klaim selisih escrow ${formatRupiah(preExec.totalEscrow)} disiapkan`
+            : "Rekonsiliasi escrow bersih",
+          `Target laba diperbarui ke ${formatCompactJuta(preExec.optimalProfit)} (+${preExec.liftPctStr}%)`,
+        ];
+
     const fallbackLog: AuditTrailEntry = {
       logId: actionId,
       actionId,
       decision: "APPROVED",
-      actor: `${profile.ownerName} (Persetujuan Manual)`,
+      actor: profile.ownerName,
       summary: summaryText,
+      changes: fallbackChanges,
       profitDeltaProjected: preExec.lift,
       beforeTotal: formatCompactJuta(preExec.baselineProfit),
       afterTotal: formatCompactJuta(preExec.optimalProfit),
-      timestampLabel: "19 Des 2026, 22:30",
+      timestampLabel: formatAuditTimestampWib(now),
+      timestampIso: now.toISOString(),
     };
 
     setSubmittingAction("approving");
@@ -470,8 +511,14 @@ export function DashboardShell() {
         res.source === "api" && res.auditEntry
           ? {
               ...res.auditEntry,
+              changes:
+                res.auditEntry.changes && res.auditEntry.changes.length > 0
+                  ? res.auditEntry.changes
+                  : fallbackLog.changes,
               beforeTotal: res.auditEntry.beforeTotal ?? fallbackLog.beforeTotal,
               afterTotal: res.auditEntry.afterTotal ?? fallbackLog.afterTotal,
+              timestampLabel: res.auditEntry.timestampLabel || fallbackLog.timestampLabel,
+              timestampIso: res.auditEntry.timestampIso ?? fallbackLog.timestampIso,
               agentNarrative: res.finalText ?? res.auditEntry.agentNarrative,
             }
           : {
@@ -496,17 +543,20 @@ export function DashboardShell() {
     const pinnedParams: EditableHitlParams = { ...hitlParams };
     const defaultParams: EditableHitlParams = { ...DEMO_DASHBOARD_DATA.defaultHitlParams };
     const defaultSummary = computeDynamicSummary(skus, profile, defaultParams, false);
+    const now = new Date();
     const actionId = activeAgentRun?.actionId || `KM-2026-12-00${auditLogs.length + 1}`;
     const fallbackRejectedLog: AuditTrailEntry = {
       logId: actionId,
       actionId,
       decision: "REJECTED",
-      actor: `${profile.ownerName} (Persetujuan Manual)`,
+      actor: profile.ownerName,
       summary: "Ditolak oleh pemilik toko. Tidak ada perubahan pada data produk dan escrow.",
+      changes: ["Tidak ada perubahan pada harga produk, promo, escrow, maupun status pajak"],
       profitDeltaProjected: 0,
       beforeTotal: formatCompactJuta(defaultSummary.baselineProfit),
       afterTotal: formatCompactJuta(defaultSummary.baselineProfit),
-      timestampLabel: "19 Des 2026, 22:31",
+      timestampLabel: formatAuditTimestampWib(now),
+      timestampIso: now.toISOString(),
     };
 
     setSubmittingAction("rejecting");
@@ -531,8 +581,14 @@ export function DashboardShell() {
         res.source === "api" && res.auditEntry
           ? {
               ...res.auditEntry,
+              changes:
+                res.auditEntry.changes && res.auditEntry.changes.length > 0
+                  ? res.auditEntry.changes
+                  : fallbackRejectedLog.changes,
               beforeTotal: res.auditEntry.beforeTotal ?? fallbackRejectedLog.beforeTotal,
               afterTotal: res.auditEntry.afterTotal ?? fallbackRejectedLog.afterTotal,
+              timestampLabel: res.auditEntry.timestampLabel || fallbackRejectedLog.timestampLabel,
+              timestampIso: res.auditEntry.timestampIso ?? fallbackRejectedLog.timestampIso,
               agentNarrative: res.finalText ?? res.auditEntry.agentNarrative,
             }
           : {
@@ -2392,14 +2448,6 @@ export function DashboardShell() {
                     <AgentMarkdown content={resumeFinalText} />
                   </div>
                 </section>
-              )}
-
-              {auditLogs.length > 0 && (
-                <AuditTrailSection
-                  auditLogs={auditLogs}
-                  onRunAudit={handleRunAudit}
-                  isRunningAudit={isRunningAudit}
-                />
               )}
             </div>
           )}
@@ -4658,39 +4706,55 @@ function AuditTrailSection({
   onRunAudit: () => void;
   isRunningAudit: boolean;
 }) {
-  const latestLabel = auditLogs[0]?.decision === "APPROVED" ? "Diterapkan" : "Ditolak";
+  const approvedCount = auditLogs.filter((l) => l.decision === "APPROVED").length;
+  const rejectedCount = auditLogs.length - approvedCount;
+
   return (
     <section
       data-tour="tour-audit-log"
-      className="bg-white rounded-[14px] border border-border-subtle p-5 space-y-3"
+      className="bg-bg-surface rounded-2xl border border-border-subtle p-5 sm:p-6 space-y-5"
     >
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="text-base font-bold text-text-primary">Riwayat Persetujuan</h2>
-        <span
-          className={`text-xs font-bold px-2.5 py-0.5 rounded-full ${
-            auditLogs.some((l) => l.decision === "APPROVED")
-              ? "bg-status-mint-bg text-status-mint-text"
-              : auditLogs.length > 0
-                ? "bg-status-pink-bg text-status-pink-text"
-                : "bg-bg-subtle text-text-muted"
-          }`}
-        >
-          {auditLogs.length === 0 ? "Belum ada riwayat" : `${auditLogs.length} ${latestLabel}`}
-        </span>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="space-y-1">
+          <h2 className="text-base font-semibold text-text-primary tracking-[-0.015em]">
+            Riwayat Persetujuan
+          </h2>
+          <p className="text-xs text-text-muted">
+            Catatan waktu dan rincian perubahan yang Anda setujui atau tolak
+          </p>
+        </div>
+        <div className="flex items-center gap-2 text-xs">
+          {auditLogs.length === 0 ? (
+            <span className="font-data text-text-muted">Belum ada catatan</span>
+          ) : (
+            <>
+              {approvedCount > 0 && (
+                <span className="px-2.5 py-1 rounded-md bg-status-mint-bg text-status-mint-text font-medium tabular-nums">
+                  {approvedCount} diterapkan
+                </span>
+              )}
+              {rejectedCount > 0 && (
+                <span className="px-2.5 py-1 rounded-md bg-status-pink-bg text-status-pink-text font-medium tabular-nums">
+                  {rejectedCount} ditolak
+                </span>
+              )}
+            </>
+          )}
+        </div>
       </div>
 
       {auditLogs.length === 0 ? (
-        <div className="py-8 px-4 text-center bg-bg-canvas rounded-[14px] border border-dashed border-border-strong space-y-3">
+        <div className="py-10 px-4 text-center bg-bg-canvas rounded-xl border border-dashed border-border-strong space-y-3">
           <div className="w-10 h-10 rounded-full bg-bg-surface border border-border-subtle text-accent-primary-text flex items-center justify-center mx-auto">
             <FileClock className="w-5 h-5" />
           </div>
           <div className="space-y-1">
-            <div className="text-sm font-bold text-text-primary">
-              Belum Ada Perubahan Tercatat
+            <div className="text-sm font-semibold text-text-primary">
+              Belum ada perubahan tercatat
             </div>
-            <p className="text-xs text-text-muted max-w-md mx-auto">
-              Jalankan Audit terlebih dahulu, lalu tinjau rekomendasi perbaikan untuk menyetujui atau
-              menolak perubahan harga dan klaim escrow.
+            <p className="text-xs text-text-muted max-w-md mx-auto leading-relaxed">
+              Jalankan audit terlebih dahulu, lalu setujui atau tolak rekomendasi agar waktu dan
+              daftar perubahannya tersimpan di sini
             </p>
           </div>
           <button
@@ -4708,60 +4772,118 @@ function AuditTrailSection({
           </button>
         </div>
       ) : (
-        <div className="space-y-2.5">
+        <div className="space-y-4">
           {auditLogs.map((log) => {
             const isExec = log.decision === "APPROVED";
-            return (
-              <div
-                key={log.logId}
-                className={`rounded-[12px] p-4 flex flex-wrap items-center justify-between gap-3 text-xs border anim-card-in ${
-                  isExec
-                    ? "bg-status-mint-bg/40 border-status-mint-text/20"
-                    : "bg-status-pink-bg/50 border-status-pink-text/20"
-                }`}
-              >
-                <div className="min-w-0 space-y-1 flex-1">
-                  <div className="font-bold text-text-primary">
-                    Paket Perbaikan Margin{" "}
-                    <span className="text-[11px] font-normal text-text-muted">
-                      {log.timestampLabel}, {log.actor},{" "}
-                      <span className="font-data">{log.logId}</span>
-                    </span>
-                  </div>
-                  <div className="text-text-secondary">{log.summary}</div>
-                  {log.agentNarrative && (
-                    <div className="mt-2 rounded-[10px] bg-bg-surface/90 border border-border-subtle px-3 py-2">
-                      <AgentMarkdown content={log.agentNarrative} />
-                    </div>
-                  )}
-                </div>
+            const changeItems =
+              log.changes && log.changes.length > 0
+                ? log.changes
+                : log.summary
+                    .replace(/^Disetujui:\s*/i, "")
+                    .split(/,\s+(?=[A-Z]|klaim|penyesuaian|dan\s)/i)
+                    .map((item) => item.replace(/\.$/, "").trim())
+                    .filter(Boolean);
+            const cleanActor = log.actor
+              .replace(/\s*\(Verified\)\s*/gi, "")
+              .replace(/\s*\(Persetujuan Manual\)\s*/gi, "")
+              .trim();
 
-                <div className="flex items-center gap-3 shrink-0 tabular-nums">
-                  <div className="text-right">
+            return (
+              <article
+                key={log.logId}
+                className="rounded-xl border border-border-subtle bg-bg-canvas/60 p-4 sm:p-5 space-y-4 anim-card-in transition-[border-color,box-shadow] duration-150 hover:border-border-strong"
+              >
+                {/* Tier 1 (Primary Highlight): Timestamp + Status & Profit Delta */}
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="space-y-1.5">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <time
+                        dateTime={log.timestampIso}
+                        className="inline-flex items-center gap-1.5 text-sm font-semibold text-text-primary font-data tabular-nums"
+                      >
+                        <Clock className="w-3.5 h-3.5 text-accent-primary-text shrink-0" strokeWidth={1.75} />
+                        <span>{log.timestampLabel}</span>
+                      </time>
+                      <span
+                        className={`px-2 py-0.5 rounded-md text-[11px] font-medium ${
+                          isExec
+                            ? "bg-status-mint-bg text-status-mint-text"
+                            : "bg-status-pink-bg text-status-pink-text"
+                        }`}
+                      >
+                        {isExec ? "Diterapkan" : "Ditolak"}
+                      </span>
+                    </div>
+                    <div className="text-xs text-text-muted">
+                      {isExec ? "Paket Perbaikan Margin diterapkan" : "Paket Perbaikan Margin ditolak"}
+                    </div>
+                  </div>
+
+                  <div className="text-left sm:text-right tabular-nums shrink-0">
                     <div
-                      className={`font-bold ${
+                      className={`text-sm font-semibold ${
                         isExec ? "text-status-mint-text" : "text-text-secondary"
                       }`}
                     >
                       {isExec ? `${formatRupiah(log.profitDeltaProjected, true)}/bln` : "Rp0/bln"}
                     </div>
                     {log.beforeTotal && log.afterTotal && (
-                      <div className="text-[11px] text-text-muted">
+                      <div className="text-xs text-text-muted mt-0.5">
                         {log.beforeTotal} → {log.afterTotal}
                       </div>
                     )}
                   </div>
-                  <span
-                    className={`px-3 py-1 rounded-full font-bold ${
-                      isExec
-                        ? "bg-status-mint-bg text-status-mint-text"
-                        : "bg-status-pink-bg text-status-pink-text"
-                    }`}
-                  >
-                    {isExec ? "Diterapkan" : "Ditolak"}
-                  </span>
                 </div>
-              </div>
+
+                {/* Tier 2 (Secondary Highlight): Clear Scannable List of Changes */}
+                <div className="space-y-2 pt-3 border-t border-border-subtle/80">
+                  <div className="text-xs font-medium text-text-secondary">
+                    {isExec ? "Perubahan yang diterapkan" : "Status perubahan"}
+                  </div>
+                  <ul className="space-y-1.5">
+                    {changeItems.map((item, i) => (
+                      <li
+                        key={`${log.logId}-chg-${i}`}
+                        className="flex items-start gap-2 text-[13px] text-text-primary leading-relaxed"
+                      >
+                        <span
+                          className={`mt-0.5 shrink-0 ${
+                            isExec ? "text-status-mint-text" : "text-text-muted"
+                          }`}
+                        >
+                          {isExec ? (
+                            <Check className="w-3.5 h-3.5" strokeWidth={2} />
+                          ) : (
+                            <X className="w-3.5 h-3.5" strokeWidth={2} />
+                          )}
+                        </span>
+                        <span>{item}</span>
+                      </li>
+                    ))}
+                  </ul>
+
+                  {log.agentNarrative && (
+                    <details className="pt-1 group">
+                      <summary className="text-xs font-medium text-accent-primary-text hover:underline cursor-pointer select-none list-none inline-flex items-center gap-1">
+                        <span>Lihat catatan lengkap agen</span>
+                        <ChevronDown className="w-3.5 h-3.5 transition-transform duration-150 group-open:rotate-180" />
+                      </summary>
+                      <div className="mt-2.5 pt-2.5 border-t border-border-subtle/70">
+                        <AgentMarkdown content={log.agentNarrative} />
+                      </div>
+                    </details>
+                  )}
+                </div>
+
+                {/* Tier 3 (Quiet Meta Footer): Actor & Log Reference */}
+                <div className="pt-3 border-t border-border-subtle/70 flex flex-wrap items-center justify-between gap-2 text-xs text-text-muted">
+                  <span>
+                    {isExec ? "Disetujui oleh" : "Ditolak oleh"}{" "}
+                    <span className="text-text-secondary font-medium">{cleanActor}</span>
+                  </span>
+                  <span className="font-data text-[11px]">{log.logId}</span>
+                </div>
+              </article>
             );
           })}
         </div>

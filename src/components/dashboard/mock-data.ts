@@ -47,10 +47,12 @@ export interface AuditTrailEntry {
   decision: "APPROVED" | "REJECTED";
   actor: string;
   summary: string;
+  changes?: string[];
   profitDeltaProjected: number;
   beforeTotal?: string;
   afterTotal?: string;
   timestampLabel: string;
+  timestampIso?: string;
   agentNarrative?: string;
 }
 

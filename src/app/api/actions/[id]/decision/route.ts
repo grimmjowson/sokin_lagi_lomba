@@ -43,13 +43,21 @@ async function resolveUid(req: NextRequest): Promise<string> {
 }
 
 function formatWibTime(date: Date): string {
-  const formatted = new Intl.DateTimeFormat("id-ID", {
+  const datePart = new Intl.DateTimeFormat("id-ID", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    timeZone: "Asia/Jakarta",
+  }).format(date);
+  const timePart = new Intl.DateTimeFormat("id-ID", {
     hour: "2-digit",
     minute: "2-digit",
     hour12: false,
     timeZone: "Asia/Jakarta",
-  }).format(date);
-  return `${formatted} WIB`;
+  })
+    .format(date)
+    .replace(".", ":");
+  return `${datePart} · ${timePart} WIB`;
 }
 
 async function tryResumeAgent(input: {
@@ -328,16 +336,27 @@ export async function POST(
         fallbackText,
       });
 
+      const changesList: string[] = [
+        `Paket hemat ACC-JPT-01 diatur ke Rp${params.accBundlePrice.toLocaleString("id-ID")} (Promo Xtra dinonaktifkan)`,
+        `Harga FSH-BLS-02 disesuaikan ke Rp${params.fshReprice.toLocaleString("id-ID")}`,
+        "Draf klaim selisih escrow Rp600.000 disiapkan",
+      ];
+      if (params.generatePmk37Pdf) {
+        changesList.push("Surat Bebas Pajak 0,5% (PMK 37/2025) siap diunduh");
+      }
+
       const auditEntry: AuditTrailEntry = {
         logId,
         actionId,
         decision: "APPROVED",
         actor,
         summary,
+        changes: changesList,
         profitDeltaProjected: simulation.totalProfitLift,
         beforeTotal: formatCompactJuta(simulation.baselineMonthlyProfit),
         afterTotal: formatCompactJuta(simulation.stage2OptimalProfit),
         timestampLabel: formatWibTime(now),
+        timestampIso: nowIso,
       };
 
       return NextResponse.json({
@@ -398,8 +417,12 @@ export async function POST(
       decision: "REJECTED",
       actor,
       summary: rejectSummary,
+      changes: [
+        "Tidak ada perubahan pada harga SKU, status promo, escrow, maupun pajak",
+      ],
       profitDeltaProjected: 0,
       timestampLabel: formatWibTime(now),
+      timestampIso: nowIso,
     };
 
     return NextResponse.json({
