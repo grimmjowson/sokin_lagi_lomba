@@ -804,24 +804,16 @@ export function DashboardShell() {
           <div className="space-y-4">
             {/* Brand Row */}
             <div className="flex items-center justify-between gap-2 px-1">
-              <div className="flex items-center gap-2.5 min-w-0">
-                <div className="w-8 h-8 rounded-full bg-accent-primary text-white flex items-center justify-center shrink-0">
+              <div className="flex items-center gap-2 min-w-0 shrink-0">
+                <div className="w-8 h-8 rounded-[9px] bg-accent-primary text-white flex items-center justify-center shrink-0">
                   <ShieldCheck className="w-4 h-4" />
                 </div>
-                <span className="font-bold text-[17px] tracking-tight text-text-primary truncate">
+                <span className="font-bold text-[17px] tracking-tight text-text-primary whitespace-nowrap">
                   Netto<span className="text-accent-primary">.</span>
                 </span>
               </div>
-              <div className="flex items-center gap-1">
+              <div className="flex items-center gap-1 shrink-0">
                 <ThemeToggle variant="icon" />
-                <TourGuideMenu
-                  activeTab={activeNav}
-                  onSelectModule={(mod) => {
-                    setActiveNav(mod);
-                    setActiveTourModule(mod);
-                  }}
-                  align="left"
-                />
                 <button
                   type="button"
                   onClick={() =>
@@ -1144,6 +1136,14 @@ export function DashboardShell() {
                   align="right"
                 />
               </div>
+              <TourGuideMenu
+                activeTab={activeNav}
+                onSelectModule={(mod) => {
+                  setActiveNav(mod);
+                  setActiveTourModule(mod);
+                }}
+                align="right"
+              />
               {summary.isDefaultDemo && (
                 <button
                   type="button"
