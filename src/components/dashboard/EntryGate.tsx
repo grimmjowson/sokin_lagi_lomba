@@ -834,9 +834,7 @@ export function EntryGate({ onEnterDemo, onStartOnboarding }: EntryGateProps) {
 
             <div className="px-6 sm:px-12 py-12 max-w-[1100px] mx-auto space-y-7">
               <div className="text-center space-y-1.5">
-                <h3 className="text-lg sm:text-xl font-semibold text-white">
-                  Pertanyaan yang sering ditanyakan
-                </h3>
+                <h3 className="text-lg sm:text-xl font-semibold text-white">FAQ</h3>
                 <p className="text-xs sm:text-sm text-[#A7BDB1]">
                   Jawaban singkat soal keamanan data, pajak 0,5%, dan diskon admin UMKM.
                 </p>
