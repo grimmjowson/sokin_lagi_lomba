@@ -24,6 +24,8 @@ interface HitlApprovalCardProps {
   onApprove: () => void | Promise<void>;
   onReject: () => void | Promise<void>;
   onDismiss: () => void;
+  periodLabel?: string;
+  periodUnitSuffix?: string;
 }
 
 export function HitlApprovalCard({
@@ -38,6 +40,8 @@ export function HitlApprovalCard({
   onApprove,
   onReject,
   onDismiss,
+  periodLabel,
+  periodUnitSuffix = "/bln",
 }: HitlApprovalCardProps) {
   const [editing, setEditing] = useState(false);
   const isSubmitting = submittingAction !== null;
@@ -58,13 +62,13 @@ export function HitlApprovalCard({
   const pmkBefore = summary.isBadan ? "WP Badan 0,5%" : "Terpotong 0,5%";
   const pmkAfter =
     summary.pmkSaving > 0
-      ? `Hemat ${formatRupiah(summary.pmkSaving)}/bln + retur -${formatRupiah(summary.returCredit)}`
+      ? `Hemat ${formatRupiah(summary.pmkSaving)}${periodUnitSuffix} + retur -${formatRupiah(summary.returCredit)}`
       : summary.isBadan
-        ? "Tarif PPh 0,5% (WP Badan)"
+        ? "Tarif PPh 0,5% (CV / PT)"
         : "Melebihi Rp500 Jt (PPh 0,5%)";
   const sapaAfter = summary.sapaEligible
-    ? `+${formatRupiah(summary.sapaSaving)} / bln`
-    : "Belum memenuhi syarat SAPA";
+    ? `+${formatRupiah(summary.sapaSaving)}${periodUnitSuffix}`
+    : "Belum memenuhi syarat diskon 50%";
   const accProposal = proposal?.skuUpdates?.find((u) => u.sku === "ACC-JPT-01");
   const fshProposal = proposal?.skuUpdates?.find((u) => u.sku === "FSH-BLS-02");
 
@@ -81,12 +85,17 @@ export function HitlApprovalCard({
       <div className="w-full max-w-[720px] max-h-[calc(100vh-1.5rem)] sm:max-h-[calc(100vh-2rem)] bg-bg-surface rounded-[14px] border border-border-strong shadow-[0_24px_60px_rgba(0,0,0,0.45)] overflow-hidden flex flex-col my-auto anim-modal-in">
         {/* Clean Header */}
         <div className="bg-bg-surface border-b border-border-subtle px-4 sm:px-6 py-3.5 shrink-0 flex items-center justify-between gap-4">
-          <h2
-            id="hitl-modal-title"
-            className="text-[16px] sm:text-[17px] font-bold tracking-tight text-text-primary"
-          >
-            Persetujuan Bundel Penyelamatan Margin
-          </h2>
+          <div>
+            <h2
+              id="hitl-modal-title"
+              className="text-[16px] sm:text-[17px] font-bold tracking-tight text-text-primary"
+            >
+              Persetujuan Paket Perbaikan Margin
+            </h2>
+            {periodLabel && (
+              <p className="text-[11px] text-text-muted mt-0.5">Periode data: {periodLabel}</p>
+            )}
+          </div>
           <button
             type="button"
             onClick={onDismiss}

@@ -66,11 +66,13 @@ interface ProfitWaterfallChartProps {
   rawSteps?: WaterfallStepInput[];
   isExecuted?: boolean;
   summary?: ComputedAuditSummary;
+  periodLabel?: string;
 }
 
 export function ProfitWaterfallChart({
   isExecuted = false,
   summary,
+  periodLabel,
 }: ProfitWaterfallChartProps) {
   const [activeIdx, setActiveIdx] = useState<number>(3);
 
@@ -168,8 +170,8 @@ export function ProfitWaterfallChart({
           <h3 className="text-sm font-bold text-text-primary">Simulasi Kenaikan Laba</h3>
           <p className="text-xs text-text-muted mt-0.5">
             {isExecuted
-              ? `Target ${stages[3].displayValue} per bulan tercapai.`
-              : `Proyeksi naik dari ${stages[0].displayValue} ke ${stages[3].displayValue} per bulan.`}
+              ? `Target ${stages[3].displayValue} tercapai${periodLabel ? ` (${periodLabel})` : ""}.`
+              : `Proyeksi naik dari ${stages[0].displayValue} ke ${stages[3].displayValue}${periodLabel ? ` (${periodLabel})` : ""}.`}
           </p>
         </div>
         <button

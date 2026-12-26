@@ -10,13 +10,18 @@ import {
   type DashboardSkuRow,
 } from "@/components/dashboard/mock-data";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import {
+  analyzeAuditPeriod,
+  AuditPeriodPicker,
+  type AuditPeriodRange,
+} from "@/components/ui/AuditPeriodPicker";
 import { MarketplaceLogo } from "@/components/ui/MarketplaceLogo";
 import type { MarketplaceChannel } from "@/types/schema";
 
 interface OnboardingStep2Props {
   skus: DashboardSkuRow[];
-  auditPeriod: string;
-  onChangePeriod: (next: string) => void;
+  auditPeriodRange: AuditPeriodRange;
+  onChangePeriodRange: (next: AuditPeriodRange) => void;
   onUpdateSkus: (next: DashboardSkuRow[]) => void;
   onBack: () => void;
   onFinish: () => void;
@@ -24,12 +29,13 @@ interface OnboardingStep2Props {
 
 export function OnboardingStep2({
   skus,
-  auditPeriod,
-  onChangePeriod,
+  auditPeriodRange,
+  onChangePeriodRange,
   onUpdateSkus,
   onBack,
   onFinish,
 }: OnboardingStep2Props) {
+  const periodMeta = analyzeAuditPeriod(auditPeriodRange);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [uploadStatus, setUploadStatus] = useState<string | null>(null);
   const [showAddForm, setShowAddForm] = useState(false);
@@ -256,25 +262,20 @@ export function OnboardingStep2({
               Masukkan Data Produk Toko Anda
             </h1>
             <p className="text-xs text-text-secondary mt-1">
-              Unggah file CSV laporan penjualan bulan{" "}
-              <strong className="text-text-primary font-medium">{auditPeriod}</strong>, atau
-              masukkan rekap produk bulan ini secara manual.
+              Unggah file CSV laporan penjualan untuk rentang{" "}
+              <strong className="text-text-primary font-medium">
+                {periodMeta.shortLabel} ({periodMeta.days} hari)
+              </strong>
+              , atau masukkan rekap produk periode ini secara manual.
             </p>
           </div>
-          <label className="flex items-center gap-2 text-xs font-medium text-text-secondary bg-bg-surface border border-border-subtle rounded-[6px] px-3 py-1.5 shrink-0">
-            <span>Periode:</span>
-            <select
-              aria-label="Pilih periode bulan audit"
-              value={auditPeriod}
-              onChange={(e) => onChangePeriod(e.target.value)}
-              className="bg-transparent font-data font-semibold text-accent-primary-text focus:outline-none cursor-pointer"
-            >
-              <option value="Desember 2026">Desember 2026</option>
-              <option value="November 2026">November 2026</option>
-              <option value="Oktober 2026">Oktober 2026</option>
-              <option value="Januari 2027">Januari 2027</option>
-            </select>
-          </label>
+          <div className="shrink-0">
+            <AuditPeriodPicker
+              range={auditPeriodRange}
+              onChange={onChangePeriodRange}
+              align="right"
+            />
+          </div>
         </div>
 
         {/* Dropzone */}
@@ -425,7 +426,7 @@ export function OnboardingStep2({
                   </span>
                 </label>
                 <label className="block space-y-1 text-[11px] font-semibold text-text-secondary">
-                  <span>Total Terjual Bulan Ini *</span>
+                  <span>{periodMeta.ordersLabel} *</span>
                   <input
                     type="number"
                     min={1}
@@ -436,7 +437,7 @@ export function OnboardingStep2({
                     className="w-full h-9 px-3 rounded-[10px] border border-border-strong text-xs font-normal text-text-primary tabular-nums focus:border-accent-primary focus:outline-none"
                   />
                   <span className="block text-[10.5px] font-normal text-text-muted">
-                    Jumlah pesanan produk ini pada {auditPeriod}
+                    Jumlah pesanan terjual pada {periodMeta.shortLabel} ({periodMeta.days} hari)
                   </span>
                 </label>
                 <label className="block space-y-1 text-[11px] font-semibold text-text-secondary">
@@ -509,7 +510,9 @@ export function OnboardingStep2({
                     <th>Kanal</th>
                     <th className="text-right pr-4">Harga</th>
                     <th className="text-right pr-4">HPP</th>
-                    <th className="text-right pr-4">Order/Bln</th>
+                    <th className="text-right pr-4">
+                      {periodMeta.isFullCalendarMonth ? "Order/Bln" : `Terjual (${periodMeta.days} hr)`}
+                    </th>
                     <th className="text-right pr-4">Retur COD</th>
                     <th className="px-5 text-right">Selisih Escrow</th>
                     <th className="pr-4 w-10 text-right">Aksi</th>
@@ -536,7 +539,7 @@ export function OnboardingStep2({
                       return (
                         <tr
                           key={sku.sku}
-                          className="h-12 border-b border-border-subtle last:border-b-0 bg-white hover:bg-bg-canvas/60 transition-colors"
+                          className="h-12 border-b border-border-subtle last:border-b-0 bg-bg-surface hover:bg-bg-canvas/60 transition-colors"
                         >
                           <td className="px-5">
                             <div className="font-data font-semibold text-text-primary">
