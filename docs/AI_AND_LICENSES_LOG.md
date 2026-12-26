@@ -33,6 +33,8 @@
 | `shadcn` / `@base-ui/react` | `^4.24.1` / `^1.10.0` | MIT | Accessible UI primitives & theme tokens |
 | `class-variance-authority` / `tw-animate-css` | `^0.7.1` / `^1.5.0` | Apache-2.0 / MIT | Component variants & CSS transition utilities |
 | `next-themes` | `^0.4.6` | MIT | Light / Dark theme switching |
+| `motion` | `^12.x` | MIT | Shared-element springs (`layoutId`), optical view transitions & `LazyMotion` |
+| `@number-flow/react` | `^0.5.x` | MIT | Fintech rolling-digit KPI & Rupiah transitions (`id-ID` locale) |
 | `sonner` | `^2.0.8` | MIT | Non-blocking toast notifications |
 | `zod` | `^4.6.7` | MIT | Runtime API payload validation |
 | `Inter` & `Geist Mono` | Google Fonts (`next/font/google`) | SIL Open Font License 1.1 | Editorial fintech typography & tabular numerals |

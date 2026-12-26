@@ -39,7 +39,29 @@ import {
   X,
 } from "lucide-react";
 import { toast } from "sonner";
+import { AnimatePresence, m, useReducedMotion } from "motion/react";
 import { AgentMarkdown } from "@/components/dashboard/AgentMarkdown";
+import {
+  AnimatedDisclosure,
+  MOTION_EASE,
+  MOTION_SPRING,
+  MaterializeCard,
+  OpticalView,
+  SlidingPill,
+  StaggerSection,
+} from "@/components/motion/MotionPrimitives";
+import {
+  AnimatedBellIcon,
+  AnimatedGridIcon,
+  AnimatedHistoryIcon,
+  AnimatedLandmarkIcon,
+  AnimatedPackageIcon,
+} from "@/components/motion/AnimatedNavIcons";
+import {
+  RollingCompactJuta,
+  RollingPercent,
+  RollingRupiah,
+} from "@/components/motion/RollingNumbers";
 import {
   DashboardTour,
   TourGuideMenu,
@@ -212,6 +234,9 @@ export function DashboardShell() {
   const [fallbackModelUsed, setFallbackModelUsed] = useState<string | null>(null);
   const [signedInEmail, setSignedInEmail] = useState<string | null>(null);
   const [activeTourModule, setActiveTourModule] = useState<TourModuleId | null>(null);
+  const [hoveredNav, setHoveredNav] = useState<NavTab | null>(null);
+  const [bellHovered, setBellHovered] = useState(false);
+  const prefersReduced = useReducedMotion();
 
   const traceTimersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
   const auditInFlightRef = useRef(false);
@@ -878,6 +903,8 @@ export function DashboardShell() {
                 <ThemeToggle variant="icon" />
                 <button
                   type="button"
+                  onMouseEnter={() => setBellHovered(true)}
+                  onMouseLeave={() => setBellHovered(false)}
                   onClick={() =>
                     toast.info("Pengingat Toko", {
                       description: `${
@@ -895,7 +922,7 @@ export function DashboardShell() {
                   title="Notifikasi"
                   className="w-8 h-8 rounded-lg bg-bg-surface border border-border-subtle text-text-secondary hover:text-text-primary flex items-center justify-center cursor-pointer transition-colors"
                 >
-                  <Bell className="w-4 h-4" strokeWidth={1.75} />
+                  <AnimatedBellIcon hovered={bellHovered} className="w-4 h-4" />
                 </button>
               </div>
             </div>
@@ -932,75 +959,111 @@ export function DashboardShell() {
               <nav className="space-y-1" aria-label="Menu utama">
                 <button
                   type="button"
+                  onMouseEnter={() => setHoveredNav("overview")}
+                  onMouseLeave={() => setHoveredNav(null)}
                   onClick={() => setActiveNav("overview")}
-                  className={`w-full h-9 px-3 rounded-lg text-[13px] flex items-center gap-2.5 whitespace-nowrap transition-colors duration-150 cursor-pointer border ${
+                  className={`relative w-full h-9 px-3 rounded-lg text-[13px] flex items-center gap-2.5 whitespace-nowrap transition-colors duration-150 cursor-pointer border border-transparent ${
                     activeNav === "overview"
-                      ? "bg-bg-sidebar-active border-border-subtle text-text-primary font-medium"
-                      : "border-transparent text-text-secondary hover:bg-bg-surface/60 hover:text-text-primary font-normal"
+                      ? "text-text-primary font-medium"
+                      : "text-text-secondary hover:bg-bg-surface/60 hover:text-text-primary font-normal"
                   }`}
                 >
-                  <LayoutGrid
-                    className={`w-4 h-4 shrink-0 ${activeNav === "overview" ? "text-accent-primary-text" : "text-text-muted"}`}
-                    strokeWidth={1.75}
+                  {activeNav === "overview" && (
+                    <SlidingPill
+                      layoutId="netto-sidebar-active-pill"
+                      className="absolute inset-0 rounded-lg bg-bg-sidebar-active border border-border-subtle shadow-[0_1px_2px_rgba(17,24,20,0.04)]"
+                    />
+                  )}
+                  <AnimatedGridIcon
+                    active={activeNav === "overview"}
+                    hovered={hoveredNav === "overview"}
+                    className={`relative z-10 w-4 h-4 shrink-0 transition-colors duration-150 ${activeNav === "overview" ? "text-accent-primary-text" : "text-text-muted"}`}
                   />
-                  <span>Ringkasan</span>
+                  <span className="relative z-10">Ringkasan</span>
                 </button>
 
                 <button
                   type="button"
+                  onMouseEnter={() => setHoveredNav("sku")}
+                  onMouseLeave={() => setHoveredNav(null)}
                   onClick={() => setActiveNav("sku")}
-                  className={`w-full h-9 px-3 rounded-lg text-[13px] flex items-center justify-between whitespace-nowrap transition-colors duration-150 cursor-pointer border ${
+                  className={`relative w-full h-9 px-3 rounded-lg text-[13px] flex items-center justify-between whitespace-nowrap transition-colors duration-150 cursor-pointer border border-transparent ${
                     activeNav === "sku"
-                      ? "bg-bg-sidebar-active border-border-subtle text-text-primary font-medium"
-                      : "border-transparent text-text-secondary hover:bg-bg-surface/60 hover:text-text-primary font-normal"
+                      ? "text-text-primary font-medium"
+                      : "text-text-secondary hover:bg-bg-surface/60 hover:text-text-primary font-normal"
                   }`}
                 >
-                  <span className="flex items-center gap-2.5">
-                    <Package
-                      className={`w-4 h-4 shrink-0 ${activeNav === "sku" ? "text-accent-primary-text" : "text-text-muted"}`}
-                      strokeWidth={1.75}
+                  {activeNav === "sku" && (
+                    <SlidingPill
+                      layoutId="netto-sidebar-active-pill"
+                      className="absolute inset-0 rounded-lg bg-bg-sidebar-active border border-border-subtle shadow-[0_1px_2px_rgba(17,24,20,0.04)]"
+                    />
+                  )}
+                  <span className="relative z-10 flex items-center gap-2.5">
+                    <AnimatedPackageIcon
+                      active={activeNav === "sku"}
+                      hovered={hoveredNav === "sku"}
+                      className={`w-4 h-4 shrink-0 transition-colors duration-150 ${activeNav === "sku" ? "text-accent-primary-text" : "text-text-muted"}`}
                     />
                     <span>Produk</span>
                   </span>
-                  <span className="font-data text-xs text-text-muted">
+                  <span className="relative z-10 font-data text-xs text-text-muted">
                     {summary.displayedSkus.length}
                   </span>
                 </button>
 
                 <button
                   type="button"
+                  onMouseEnter={() => setHoveredNav("tax")}
+                  onMouseLeave={() => setHoveredNav(null)}
                   onClick={() => setActiveNav("tax")}
-                  className={`w-full h-9 px-3 rounded-lg text-[13px] flex items-center gap-2.5 whitespace-nowrap transition-colors duration-150 cursor-pointer border ${
+                  className={`relative w-full h-9 px-3 rounded-lg text-[13px] flex items-center gap-2.5 whitespace-nowrap transition-colors duration-150 cursor-pointer border border-transparent ${
                     activeNav === "tax"
-                      ? "bg-bg-sidebar-active border-border-subtle text-text-primary font-medium"
-                      : "border-transparent text-text-secondary hover:bg-bg-surface/60 hover:text-text-primary font-normal"
+                      ? "text-text-primary font-medium"
+                      : "text-text-secondary hover:bg-bg-surface/60 hover:text-text-primary font-normal"
                   }`}
                 >
-                  <Landmark
-                    className={`w-4 h-4 shrink-0 ${activeNav === "tax" ? "text-accent-primary-text" : "text-text-muted"}`}
-                    strokeWidth={1.75}
+                  {activeNav === "tax" && (
+                    <SlidingPill
+                      layoutId="netto-sidebar-active-pill"
+                      className="absolute inset-0 rounded-lg bg-bg-sidebar-active border border-border-subtle shadow-[0_1px_2px_rgba(17,24,20,0.04)]"
+                    />
+                  )}
+                  <AnimatedLandmarkIcon
+                    active={activeNav === "tax"}
+                    hovered={hoveredNav === "tax"}
+                    className={`relative z-10 w-4 h-4 shrink-0 transition-colors duration-150 ${activeNav === "tax" ? "text-accent-primary-text" : "text-text-muted"}`}
                   />
-                  <span>Hemat Pajak &amp; Admin</span>
+                  <span className="relative z-10">Hemat Pajak &amp; Admin</span>
                 </button>
 
                 <button
                   type="button"
+                  onMouseEnter={() => setHoveredNav("audit")}
+                  onMouseLeave={() => setHoveredNav(null)}
                   onClick={() => setActiveNav("audit")}
-                  className={`w-full h-9 px-3 rounded-lg text-[13px] flex items-center justify-between whitespace-nowrap transition-colors duration-150 cursor-pointer border ${
+                  className={`relative w-full h-9 px-3 rounded-lg text-[13px] flex items-center justify-between whitespace-nowrap transition-colors duration-150 cursor-pointer border border-transparent ${
                     activeNav === "audit"
-                      ? "bg-bg-sidebar-active border-border-subtle text-text-primary font-medium"
-                      : "border-transparent text-text-secondary hover:bg-bg-surface/60 hover:text-text-primary font-normal"
+                      ? "text-text-primary font-medium"
+                      : "text-text-secondary hover:bg-bg-surface/60 hover:text-text-primary font-normal"
                   }`}
                 >
-                  <span className="flex items-center gap-2.5">
-                    <FileClock
-                      className={`w-4 h-4 shrink-0 ${activeNav === "audit" ? "text-accent-primary-text" : "text-text-muted"}`}
-                      strokeWidth={1.75}
+                  {activeNav === "audit" && (
+                    <SlidingPill
+                      layoutId="netto-sidebar-active-pill"
+                      className="absolute inset-0 rounded-lg bg-bg-sidebar-active border border-border-subtle shadow-[0_1px_2px_rgba(17,24,20,0.04)]"
+                    />
+                  )}
+                  <span className="relative z-10 flex items-center gap-2.5">
+                    <AnimatedHistoryIcon
+                      active={activeNav === "audit"}
+                      hovered={hoveredNav === "audit"}
+                      className={`w-4 h-4 shrink-0 transition-colors duration-150 ${activeNav === "audit" ? "text-accent-primary-text" : "text-text-muted"}`}
                     />
                     <span>Riwayat</span>
                   </span>
                   <span
-                    className={`font-data text-xs ${
+                    className={`relative z-10 font-data text-xs ${
                       auditLogs.some((l) => l.decision === "APPROVED")
                         ? "text-status-mint-text font-medium"
                         : auditLogs.length > 0
@@ -1166,13 +1229,19 @@ export function DashboardShell() {
                   key={tab.id}
                   type="button"
                   onClick={() => setActiveNav(tab.id)}
-                  className={`h-7 px-3 rounded-full whitespace-nowrap transition-colors shrink-0 cursor-pointer ${
+                  className={`relative h-7 px-3 rounded-full whitespace-nowrap transition-colors shrink-0 cursor-pointer ${
                     activeNav === tab.id
-                      ? "bg-bg-sidebar-active text-accent-primary-text font-semibold"
+                      ? "text-accent-primary-text font-semibold"
                       : "bg-bg-canvas text-text-secondary font-medium hover:text-text-primary"
                   }`}
                 >
-                  {tab.label}
+                  {activeNav === tab.id && (
+                    <SlidingPill
+                      layoutId="netto-mobile-tab-pill"
+                      className="absolute inset-0 rounded-full bg-bg-sidebar-active border border-border-subtle"
+                    />
+                  )}
+                  <span className="relative z-10">{tab.label}</span>
                 </button>
               ))}
             </nav>
@@ -1180,18 +1249,27 @@ export function DashboardShell() {
 
           {/* Desktop Editorial Header Bar (Finora Pattern) */}
           <div className="hidden lg:flex pt-6 pb-2 px-7 items-end justify-between gap-4 bg-bg-canvas">
-            <div className="min-w-0 space-y-0.5">
-              <div className="text-xs font-medium text-text-muted">
-                Dashboard <span className="mx-1">/</span>{" "}
-                <span className="text-text-secondary">{pageHeading}</span>
-              </div>
-              <h1 className="text-[24px] font-semibold tracking-tight text-text-primary leading-tight">
-                {pageHeading}
-              </h1>
-              <p className="text-xs text-text-muted pt-0.5 truncate">
-                {pageSubheading}
-              </p>
-            </div>
+            <AnimatePresence mode="wait" initial={false}>
+              <m.div
+                key={activeNav}
+                initial={prefersReduced ? { opacity: 0 } : { opacity: 0, y: 5 }}
+                animate={prefersReduced ? { opacity: 1 } : { opacity: 1, y: 0 }}
+                exit={prefersReduced ? { opacity: 0 } : { opacity: 0, y: -3 }}
+                transition={{ duration: 0.16, ease: MOTION_EASE.out }}
+                className="min-w-0 space-y-0.5"
+              >
+                <div className="text-xs font-medium text-text-muted">
+                  Dashboard <span className="mx-1">/</span>{" "}
+                  <span className="text-text-secondary">{pageHeading}</span>
+                </div>
+                <h1 className="text-[24px] font-semibold tracking-tight text-text-primary leading-tight">
+                  {pageHeading}
+                </h1>
+                <p className="text-xs text-text-muted pt-0.5 truncate">
+                  {pageSubheading}
+                </p>
+              </m.div>
+            </AnimatePresence>
             <div className="flex items-center gap-2.5 shrink-0">
               <div data-tour="tour-period">
                 <AuditPeriodPicker
@@ -1305,13 +1383,16 @@ export function DashboardShell() {
               </div>
             )}
 
+          <AnimatePresence mode="wait" initial={false}>
           {/* OVERVIEW TAB */}
           {activeNav === "overview" && (
-            <div className="space-y-5 anim-view-enter">
+            <OpticalView key="tab-overview" className="space-y-5">
               {/* Quiet Single-Surface 3-Step Hairline Stepper */}
-              <section
+              <MaterializeCard
+                index={0}
+                hoverLift={false}
                 aria-label="Panduan 3 langkah audit"
-                className="bg-bg-surface rounded-2xl border border-border-subtle overflow-hidden"
+                className="bg-bg-surface rounded-2xl border border-border-subtle"
               >
                 <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-border-subtle">
                   <div className="flex items-center gap-3 px-4 py-3">
@@ -1376,11 +1457,13 @@ export function DashboardShell() {
                     </div>
                   </div>
                 </div>
-              </section>
+              </MaterializeCard>
 
               {/* Top Row: Hero Moment + Tax/Escrow Summary */}
               <section className="grid grid-cols-1 xl:grid-cols-12 gap-5">
-                <div
+                <MaterializeCard
+                  index={1}
+                  veilTone="dark"
                   data-tour="tour-hero"
                   className={`xl:col-span-7 ${
                     isExecuted ? "hero-mint-wash" : "hero-cyan-wash"
@@ -1396,17 +1479,17 @@ export function DashboardShell() {
                       <div className="text-3xl sm:text-[32px] font-semibold tracking-[-0.025em] text-white mt-1.5 tabular-nums leading-none">
                         {isExecuted ? (
                           <>
-                            {formatCompactJuta(displayHeroProfit)}{" "}
+                            <RollingCompactJuta value={summary.optimalProfit} delayMs={160} />{" "}
                             <span className="text-sm font-medium text-[#4ADE80]">
                               {periodMeta.unitSuffix}
                             </span>
                           </>
                         ) : (
                           <>
-                            {formatCompactJuta(summary.baselineProfit)}{" "}
+                            <RollingCompactJuta value={summary.baselineProfit} delayMs={160} />{" "}
                             <span className="text-[#7E9689] font-normal text-2xl">→</span>{" "}
                             <span className="text-[#4ADE80]">
-                              {formatCompactJuta(summary.optimalProfit)}
+                              <RollingCompactJuta value={summary.optimalProfit} delayMs={250} />
                             </span>
                           </>
                         )}
@@ -1435,9 +1518,11 @@ export function DashboardShell() {
                         Sekarang → Estimasi Baru
                       </span>
                       <span className="font-data inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-medium tabular-nums bg-white/12 text-[#4ADE80]">
-                        {isExecuted
-                          ? `Diterapkan +${summary.liftPctStr}%`
-                          : `+${summary.liftPctStr}%`}
+                        <RollingPercent
+                          value={Number(summary.liftPctStr.replace(",", ".")) || 0}
+                          prefix={isExecuted ? "Diterapkan +" : "+"}
+                          delayMs={310}
+                        />
                       </span>
                     </div>
                   </div>
@@ -1492,10 +1577,11 @@ export function DashboardShell() {
                       </button>
                     )}
                   </div>
-                </div>
+                </MaterializeCard>
 
                 {/* Tax & Admin Discount Summary Card (Flattened Hairline — No Nested Boxes) */}
-                <div
+                <MaterializeCard
+                  index={2}
                   data-tour="tour-tax-summary"
                   className="xl:col-span-5 bg-bg-surface rounded-2xl border border-border-subtle p-5 flex flex-col justify-between gap-4"
                 >
@@ -1524,17 +1610,23 @@ export function DashboardShell() {
                         </button>
                       </div>
                       <div className="text-sm font-semibold text-text-primary mt-1">
-                        {formatCompactJuta(summary.ytdRevenue)}{" "}
+                        <RollingCompactJuta value={summary.ytdRevenue} delayMs={240} />{" "}
                         <span className="text-xs font-normal text-text-muted">
                           {isBadan ? "(kena 0,5%)" : "/ 500 Jt"}
                         </span>
                       </div>
                       <div className="h-1.5 bg-bg-subtle rounded-full mt-2 overflow-hidden">
-                        <div
-                          className={`h-full rounded-full transition-[width] duration-300 ${
+                        <m.div
+                          initial={prefersReduced ? false : { scaleX: 0 }}
+                          animate={{ scaleX: Math.min(100, ytdPct) / 100 }}
+                          transition={{
+                            duration: 0.65,
+                            delay: prefersReduced ? 0 : 0.28,
+                            ease: MOTION_EASE.out,
+                          }}
+                          className={`h-full w-full origin-left rounded-full ${
                             isTaxExempt ? "bg-accent-primary" : "bg-[#D97706]"
                           }`}
-                          style={{ width: `${Math.min(100, ytdPct)}%` }}
                         />
                       </div>
                       <div className="text-xs text-text-muted mt-1.5 leading-snug">
@@ -1545,7 +1637,7 @@ export function DashboardShell() {
                     <div className="border-l border-border-subtle pl-4">
                       <div className="text-xs text-text-muted">Uang Tertahan</div>
                       <div className="text-sm font-semibold text-status-amber-text mt-1">
-                        {formatRupiah(summary.heldTotal)}
+                        <RollingRupiah value={summary.heldTotal} delayMs={320} />
                       </div>
                       <div className="text-xs text-text-muted mt-1.5 space-y-0.5 leading-snug">
                         <div>
@@ -1586,13 +1678,16 @@ export function DashboardShell() {
                       </div>
                     </div>
                   </div>
-                </div>
+                </MaterializeCard>
               </section>
 
               {/* Middle 3-Card Row */}
               <section className="grid grid-cols-1 md:grid-cols-3 gap-5">
                 {/* Card 1: Progres Audit Otomatis */}
-                <div className="bg-bg-surface rounded-2xl border border-border-subtle p-5 flex flex-col justify-between gap-3">
+                <MaterializeCard
+                  index={3}
+                  className="bg-bg-surface rounded-2xl border border-border-subtle p-5 flex flex-col justify-between gap-3"
+                >
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-semibold text-text-primary">
                       Progres Audit Otomatis
@@ -1641,13 +1736,18 @@ export function DashboardShell() {
                             </span>
                           </div>
                           <div className="flex-1 h-0.5 bg-border-subtle overflow-hidden rounded-full">
-                            <div
-                              className={`h-full transition-[width] duration-300 ease-out ${
+                            <m.div
+                              initial={false}
+                              animate={{ scaleX: done ? 1 : 0 }}
+                              transition={{
+                                duration: prefersReduced ? 0.01 : 0.32,
+                                ease: MOTION_EASE.out,
+                              }}
+                              className={`h-full w-full origin-left ${
                                 idx === 3 && !isExecuted
                                   ? "bg-status-amber-text"
                                   : "bg-status-mint-text"
                               }`}
-                              style={{ width: done ? "100%" : "0%" }}
                             />
                           </div>
                         </React.Fragment>
@@ -1723,10 +1823,13 @@ export function DashboardShell() {
                       )}
                     </div>
                   </div>
-                </div>
+                </MaterializeCard>
 
                 {/* Card 2: Diskon Admin 50% Summary (Numbers-first, No Decorative Circle) */}
-                <div className="bg-bg-surface rounded-2xl border border-border-subtle p-5 flex flex-col justify-between gap-3">
+                <MaterializeCard
+                  index={4}
+                  className="bg-bg-surface rounded-2xl border border-border-subtle p-5 flex flex-col justify-between gap-3"
+                >
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-semibold text-text-primary">
                       Diskon Biaya Admin 50%
@@ -1743,7 +1846,7 @@ export function DashboardShell() {
                   </div>
                   <div className="tabular-nums">
                     <div className="text-2xl font-semibold tracking-[-0.02em] text-text-primary">
-                      +{formatCompactIdr(summary.sapaSaving)}
+                      <RollingCompactJuta value={summary.sapaSaving} withPlus delayMs={390} />
                       <span className="text-xs font-normal text-text-muted">
                         {periodMeta.unitSuffix}
                       </span>
@@ -1767,10 +1870,13 @@ export function DashboardShell() {
                           : "Usaha Menengah"}
                     </span>
                   </div>
-                </div>
+                </MaterializeCard>
 
                 {/* Card 3: Quick Action Surat Bebas Pajak (Unified Control Radius rounded-lg) */}
-                <div className="bg-bg-surface rounded-2xl border border-border-subtle p-5 flex flex-col justify-between gap-3">
+                <MaterializeCard
+                  index={5}
+                  className="bg-bg-surface rounded-2xl border border-border-subtle p-5 flex flex-col justify-between gap-3"
+                >
                   <div>
                     <div className="text-xs font-semibold text-text-primary">
                       Surat Bebas Pajak 0,5% (PDF)
@@ -1821,7 +1927,7 @@ export function DashboardShell() {
                       {isExecuted ? "Siap unduh" : "Langkah 3"}
                     </span>
                   </div>
-                </div>
+                </MaterializeCard>
               </section>
 
               {/* Asymmetric Charts Row: Main Waterfall Moment (7 cols) + Ranked SKU Companion (5 cols) */}
@@ -1847,6 +1953,7 @@ export function DashboardShell() {
               </section>
 
               {/* Finora-Style Bottom Product Audit Table */}
+              <StaggerSection index={4}>
               {(() => {
                 const allDisplayed = summary.displayedSkus;
                 const countRugi = allDisplayed.filter((s) => s.status === "RUGI").length;
@@ -2092,15 +2199,21 @@ export function DashboardShell() {
                               setOverviewFilter(tab.key);
                               setOverviewPage(1);
                             }}
-                            className={`h-8 px-3 rounded-full text-xs inline-flex items-center gap-2 whitespace-nowrap transition-colors cursor-pointer ${
+                            className={`relative h-8 px-3 rounded-full text-xs inline-flex items-center gap-2 whitespace-nowrap transition-colors cursor-pointer ${
                               active
-                                ? "bg-[#111814] text-[#FFFFFF] dark:bg-[#F5F6F5] dark:text-[#0A0B0A] font-semibold"
+                                ? "text-[#FFFFFF] dark:text-[#0A0B0A] font-semibold"
                                 : "bg-bg-subtle/75 hover:bg-bg-subtle text-text-secondary font-medium"
                             }`}
                           >
-                            <span>{tab.label}</span>
+                            {active && (
+                              <SlidingPill
+                                layoutId="netto-overview-filter-pill"
+                                className="absolute inset-0 rounded-full bg-[#111814] dark:bg-[#F5F6F5]"
+                              />
+                            )}
+                            <span className="relative z-10">{tab.label}</span>
                             <span
-                              className={`font-data text-[10.5px] px-1.5 py-0.5 rounded-full leading-none tabular-nums ${
+                              className={`relative z-10 font-data text-[10.5px] px-1.5 py-0.5 rounded-full leading-none tabular-nums ${
                                 active
                                   ? "bg-[#15803D]/35 text-[#4ADE80] dark:bg-[#0E5338]/15 dark:text-[#0E5338]"
                                   : "bg-white border border-border-subtle text-text-muted"
@@ -2434,6 +2547,7 @@ export function DashboardShell() {
                   </section>
                 );
               })()}
+              </StaggerSection>
 
               {resumeFinalText && (
                 <section className="bg-white rounded-[14px] border border-border-subtle p-5 space-y-2.5 anim-card-in">
@@ -2454,12 +2568,12 @@ export function DashboardShell() {
                   </div>
                 </section>
               )}
-            </div>
+            </OpticalView>
           )}
 
           {/* RINCIAN SKU TAB */}
           {activeNav === "sku" && (
-            <div className="space-y-5 anim-view-enter">
+            <OpticalView key="tab-sku" className="space-y-5">
               <SkuCardsSection
                 displayedSkus={summary.displayedSkus}
                 filteredSkus={filteredSkus}
@@ -3205,13 +3319,17 @@ export function DashboardShell() {
                   </div>
                 );
               })()}
-            </div>
+            </OpticalView>
           )}
 
           {/* HEMAT PAJAK & DISKON ADMIN TAB */}
           {activeNav === "tax" && (
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 anim-view-enter">
-              <div className="lg:col-span-7 bg-white rounded-[14px] border border-border-subtle p-6 space-y-5">
+            <OpticalView key="tab-tax" className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+              <MaterializeCard
+                index={0}
+                hoverLift={false}
+                className="lg:col-span-7 bg-white rounded-[14px] border border-border-subtle p-6 space-y-5"
+              >
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="space-y-1.5 max-w-[440px]">
                     <div className="flex items-center gap-2 text-[11px] font-medium text-text-muted">
@@ -3293,7 +3411,7 @@ export function DashboardShell() {
                       </button>
                     </div>
                     <div className="text-base font-semibold text-text-primary mt-1">
-                      {formatRupiah(summary.ytdRevenue)}
+                      <RollingRupiah value={summary.ytdRevenue} delayMs={180} />
                     </div>
                     <div className="text-[11px] text-text-secondary mt-0.5">
                       {isBadan
@@ -3312,7 +3430,7 @@ export function DashboardShell() {
                       Hemat Pajak ({periodMeta.isFullCalendarMonth ? "Bulanan" : `${periodMeta.days} hr`})
                     </div>
                     <div className="text-base font-semibold text-text-primary mt-1">
-                      {formatRupiah(summary.pmkSaving)}
+                      <RollingRupiah value={summary.pmkSaving} delayMs={260} />
                     </div>
                     <div className="text-[11px] text-text-secondary mt-0.5">
                       {isBadan
@@ -3328,7 +3446,7 @@ export function DashboardShell() {
                       Pajak Retur ({totalReturnedOrders} Paket)
                     </div>
                     <div className="text-base font-semibold text-text-primary mt-1">
-                      -{formatRupiah(summary.returCredit)}
+                      <RollingRupiah value={-summary.returCredit} delayMs={340} />
                     </div>
                     <div className="text-[11px] text-text-secondary mt-0.5">
                       Dikurangkan bulan depan
@@ -3396,10 +3514,13 @@ export function DashboardShell() {
                     melewati Rp500 Jt, perbarui surat paling lambat akhir bulan.
                   </p>
                 </div>
-              </div>
+              </MaterializeCard>
 
               <div data-tour="tour-tax-sapa" className="lg:col-span-5 space-y-5">
-                <div className="bg-white rounded-[14px] border border-border-subtle p-5 space-y-4">
+                <MaterializeCard
+                  index={1}
+                  className="bg-white rounded-[14px] border border-border-subtle p-5 space-y-4"
+                >
                   <div className="flex items-start justify-between gap-3">
                     <div>
                       <h2 className="text-sm font-semibold text-text-primary tracking-[-0.01em]">
@@ -3412,7 +3533,7 @@ export function DashboardShell() {
                     </div>
                     <div className="text-right shrink-0 tabular-nums">
                       <div className="text-sm font-semibold text-text-primary">
-                        +{formatCompactIdr(summary.sapaSaving)}
+                        <RollingCompactJuta value={summary.sapaSaving} withPlus delayMs={280} />
                       </div>
                       <div className="text-[11px] text-text-muted">
                         {periodMeta.isFullCalendarMonth ? "per bulan" : `per ${periodMeta.days} hari`}
@@ -3483,9 +3604,12 @@ export function DashboardShell() {
                         : `Salin Daftar ${skus.length} Produk untuk Daftar`}
                     </span>
                   </button>
-                </div>
+                </MaterializeCard>
 
-                <div className="bg-white rounded-[14px] border border-border-subtle p-5 space-y-3">
+                <MaterializeCard
+                  index={2}
+                  className="bg-white rounded-[14px] border border-border-subtle p-5 space-y-3"
+                >
                   <h3 className="text-sm font-semibold text-text-primary tracking-[-0.01em]">
                     Cara Unggah Surat ke Marketplace
                   </h3>
@@ -3506,34 +3630,47 @@ export function DashboardShell() {
                       </div>
                     </div>
                   </div>
-                </div>
+                </MaterializeCard>
               </div>
-            </div>
+            </OpticalView>
           )}
 
           {/* AUDIT TRAIL TAB */}
           {activeNav === "audit" && (
-            <div className="anim-view-enter">
+            <OpticalView key="tab-audit">
               <AuditTrailSection
                 auditLogs={auditLogs}
                 onRunAudit={handleRunAudit}
                 isRunningAudit={isRunningAudit}
               />
-            </div>
+            </OpticalView>
           )}
+          </AnimatePresence>
         </main>
         </div>
       </div>
 
       {/* Mobile Navigation Drawer (< lg) */}
-      {mobileDrawerOpen && (
-        <div
-          className="fixed inset-0 z-40 lg:hidden bg-[#0F172A]/40 backdrop-blur-[2px] flex"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setMobileDrawerOpen(false);
-          }}
-        >
-          <aside className="w-[270px] max-w-[85vw] sidebar-surface h-full p-5 flex flex-col justify-between gap-4 shadow-2xl border-r border-border-subtle">
+      <AnimatePresence>
+        {mobileDrawerOpen && (
+          <m.div
+            key="mobile-drawer-backdrop"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.16, ease: MOTION_EASE.out }}
+            className="fixed inset-0 z-40 lg:hidden bg-[#0F172A]/40 backdrop-blur-[2px] flex"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setMobileDrawerOpen(false);
+            }}
+          >
+            <m.aside
+              initial={prefersReduced ? { opacity: 0 } : { x: -270 }}
+              animate={prefersReduced ? { opacity: 1 } : { x: 0 }}
+              exit={prefersReduced ? { opacity: 0 } : { x: -270 }}
+              transition={prefersReduced ? { duration: 0.12 } : MOTION_SPRING.drawer}
+              className="w-[270px] max-w-[85vw] sidebar-surface h-full p-5 flex flex-col justify-between gap-4 shadow-2xl border-r border-border-subtle"
+            >
             <div className="space-y-5">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
@@ -3683,9 +3820,10 @@ export function DashboardShell() {
                 <ChevronDown className="w-3.5 h-3.5 text-text-muted shrink-0" />
               </button>
             </div>
-          </aside>
-        </div>
-      )}
+            </m.aside>
+          </m.div>
+        )}
+      </AnimatePresence>
 
       {/* In-Place Store Profile Modal (No Redirect Back to Onboarding) */}
       {showProfileModal && (
@@ -4481,23 +4619,26 @@ export function DashboardShell() {
       />
 
       {/* HITL Modal */}
-      {isHitl && (
-        <HitlApprovalCard
-          summary={summary}
-          profile={profile}
-          params={hitlParams}
-          isEditedManually={isEditedManually}
-          submittingAction={submittingAction}
-          proposal={activeAgentRun?.proposal ?? null}
-          modelUsed={activeAgentRun?.modelUsed ?? null}
-          onUpdateParams={setHitlParams}
-          onApprove={handleApproveHitl}
-          onReject={handleRejectHitl}
-          onDismiss={() => setScreen(activeAgentRun ? "dashboard-trace" : "dashboard-idle")}
-          periodLabel={periodMeta.compactWithDays}
-          periodUnitSuffix={periodMeta.unitSuffix}
-        />
-      )}
+      <AnimatePresence>
+        {isHitl && (
+          <HitlApprovalCard
+            key="hitl-approval-modal"
+            summary={summary}
+            profile={profile}
+            params={hitlParams}
+            isEditedManually={isEditedManually}
+            submittingAction={submittingAction}
+            proposal={activeAgentRun?.proposal ?? null}
+            modelUsed={activeAgentRun?.modelUsed ?? null}
+            onUpdateParams={setHitlParams}
+            onApprove={handleApproveHitl}
+            onReject={handleRejectHitl}
+            onDismiss={() => setScreen(activeAgentRun ? "dashboard-trace" : "dashboard-idle")}
+            periodLabel={periodMeta.compactWithDays}
+            periodUnitSuffix={periodMeta.unitSuffix}
+          />
+        )}
+      </AnimatePresence>
     </div>
   );
 }
@@ -4545,35 +4686,53 @@ function SkuCardsSection({
           <button
             type="button"
             onClick={() => onChangeFilter("all")}
-            className={`px-3 py-1 rounded-lg transition-colors cursor-pointer ${
+            className={`relative px-3 py-1 rounded-full transition-colors cursor-pointer ${
               tableFilter === "all"
-                ? "bg-white shadow-xs font-semibold text-text-primary"
+                ? "font-semibold text-text-primary"
                 : "text-text-secondary hover:text-text-primary"
             }`}
           >
-            Semua ({displayedSkus.length})
+            {tableFilter === "all" && (
+              <SlidingPill
+                layoutId="netto-sku-filter-pill"
+                className="absolute inset-0 rounded-full bg-white shadow-xs"
+              />
+            )}
+            <span className="relative z-10">Semua ({displayedSkus.length})</span>
           </button>
           <button
             type="button"
             onClick={() => onChangeFilter("risk")}
-            className={`px-3 py-1 rounded-lg transition-colors cursor-pointer ${
+            className={`relative px-3 py-1 rounded-full transition-colors cursor-pointer ${
               tableFilter === "risk"
-                ? "bg-white shadow-xs font-semibold text-status-pink-text"
+                ? "font-semibold text-status-pink-text"
                 : "text-text-secondary hover:text-text-primary"
             }`}
           >
-            Rugi &amp; Kritis ({riskCount})
+            {tableFilter === "risk" && (
+              <SlidingPill
+                layoutId="netto-sku-filter-pill"
+                className="absolute inset-0 rounded-full bg-white shadow-xs"
+              />
+            )}
+            <span className="relative z-10">Rugi &amp; Kritis ({riskCount})</span>
           </button>
           <button
             type="button"
             onClick={() => onChangeFilter("escrow")}
-            className={`px-3 py-1 rounded-lg transition-colors cursor-pointer ${
+            className={`relative px-3 py-1 rounded-full transition-colors cursor-pointer ${
               tableFilter === "escrow"
-                ? "bg-white shadow-xs font-semibold text-status-sky-text"
+                ? "font-semibold text-status-sky-text"
                 : "text-text-secondary hover:text-text-primary"
             }`}
           >
-            Escrow ({escrowCount})
+            {tableFilter === "escrow" && (
+              <SlidingPill
+                layoutId="netto-sku-filter-pill"
+                className="absolute inset-0 rounded-full bg-white shadow-xs"
+              />
+            )}
+            <span className="relative z-10">Escrow ({escrowCount})</span>
           </button>
         </div>
       </div>
@@ -4646,10 +4805,11 @@ function SkuCardsSection({
                     : "Sehat";
 
           return (
-            <div
+            <MaterializeCard
               key={sku.sku}
+              index={idx}
               onClick={() => onInspectSku(sku.sku)}
-              className={`${spanCls} anim-card-in rounded-2xl border border-border-subtle bg-bg-surface overflow-hidden transition-[border-color,box-shadow] duration-150 hover:border-border-strong hover:shadow-xs cursor-pointer`}
+              className={`${spanCls} rounded-2xl border border-border-subtle bg-bg-surface cursor-pointer`}
             >
               <div
                 className={`${stripCls} px-4 py-2 flex items-center justify-between gap-2 text-xs font-semibold`}
@@ -4674,7 +4834,7 @@ function SkuCardsSection({
                   <div className="font-bold text-[15px] text-text-primary truncate">{sku.name}</div>
                   <div className="text-xs text-text-secondary mt-0.5 tabular-nums">
                     <strong className="text-text-primary">
-                      {formatRupiah(sku.monthlyProfitBaseline)}
+                      <RollingRupiah value={sku.monthlyProfitBaseline} delayMs={160 + idx * 80} />
                     </strong>{" "}
                     {" "}
                     (Potongan {sku.effectiveTakeRatePct.toFixed(1).replace(".", ",")}%)
@@ -4721,7 +4881,7 @@ function SkuCardsSection({
                   </span>
                 )}
               </div>
-            </div>
+            </MaterializeCard>
           );
         })}
         </div>
@@ -4806,7 +4966,7 @@ function AuditTrailSection({
         </div>
       ) : (
         <div className="space-y-4">
-          {auditLogs.map((log) => {
+          {auditLogs.map((log, idx) => {
             const isExec = log.decision === "APPROVED";
             const changeItems =
               log.changes && log.changes.length > 0
@@ -4822,9 +4982,10 @@ function AuditTrailSection({
               .trim();
 
             return (
-              <article
+              <MaterializeCard
                 key={log.logId}
-                className="rounded-xl border border-border-subtle bg-bg-canvas/60 p-4 sm:p-5 space-y-4 anim-card-in transition-[border-color,box-shadow] duration-150 hover:border-border-strong"
+                index={idx}
+                className="rounded-xl border border-border-subtle bg-bg-canvas/60 p-4 sm:p-5 space-y-4"
               >
                 {/* Tier 1 (Primary Highlight): Timestamp + Status & Profit Delta */}
                 <div className="flex flex-wrap items-start justify-between gap-3">
@@ -4858,7 +5019,18 @@ function AuditTrailSection({
                         isExec ? "text-status-mint-text" : "text-text-secondary"
                       }`}
                     >
-                      {isExec ? `${formatRupiah(log.profitDeltaProjected, true)}/bln` : "Rp0/bln"}
+                      {isExec ? (
+                        <>
+                          <RollingRupiah
+                            value={log.profitDeltaProjected}
+                            withPlus
+                            delayMs={180 + idx * 80}
+                          />
+                          /bln
+                        </>
+                      ) : (
+                        "Rp0/bln"
+                      )}
                     </div>
                     {log.beforeTotal && log.afterTotal && (
                       <div className="text-xs text-text-muted mt-0.5">
@@ -4867,7 +5039,6 @@ function AuditTrailSection({
                     )}
                   </div>
                 </div>
-
                 {/* Tier 2 (Secondary Highlight): Clear Scannable List of Changes */}
                 <div className="space-y-2 pt-3 border-t border-border-subtle/80">
                   <div className="text-xs font-medium text-text-secondary">
@@ -4896,15 +5067,14 @@ function AuditTrailSection({
                   </ul>
 
                   {log.agentNarrative && (
-                    <details className="pt-1 group">
-                      <summary className="text-xs font-medium text-accent-primary-text hover:underline cursor-pointer select-none list-none inline-flex items-center gap-1">
-                        <span>Lihat catatan lengkap agen</span>
-                        <ChevronDown className="w-3.5 h-3.5 transition-transform duration-150 group-open:rotate-180" />
-                      </summary>
-                      <div className="mt-2.5 pt-2.5 border-t border-border-subtle/70">
-                        <AgentMarkdown content={log.agentNarrative} />
-                      </div>
-                    </details>
+                    <AnimatedDisclosure
+                      label="Lihat catatan lengkap agen"
+                      openLabel="Sembunyikan catatan agen"
+                      className="pt-1"
+                      contentClassName="mt-2.5 pt-2.5 border-t border-border-subtle/70"
+                    >
+                      <AgentMarkdown content={log.agentNarrative} />
+                    </AnimatedDisclosure>
                   )}
                 </div>
 
@@ -4916,7 +5086,7 @@ function AuditTrailSection({
                   </span>
                   <span className="font-data text-[11px]">{log.logId}</span>
                 </div>
-              </article>
+              </MaterializeCard>
             );
           })}
         </div>
