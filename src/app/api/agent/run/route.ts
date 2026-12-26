@@ -497,6 +497,7 @@ function buildRealRoutePorts(uid: string, requestedStoreId: string): AgentPorts 
         );
 
         const skuScenarios: SkuRescueScenario[] = [];
+        const rawSkuByCode = new Map(state.skus.map((item) => [item.sku, item]));
         for (const skuCode of requestedIds) {
           const before = baselineBySku.get(skuCode);
           const after = projectedBySku.get(skuCode);
@@ -522,6 +523,19 @@ function buildRealRoutePorts(uid: string, requestedStoreId: string): AgentPorts 
               isBundled: false,
               promoActive: true,
               volumeAssumption: `Asumsi volume -10% (${after.monthlyOrders} order/bulan)`,
+              baselineMonthlyProfit: before.monthlyNetProfit,
+              projectedMonthlyProfit: after.monthlyNetProfit,
+              profitDeltaMonthly: after.monthlyNetProfit - before.monthlyNetProfit,
+            });
+          } else {
+            const rawSku = rawSkuByCode.get(skuCode);
+            skuScenarios.push({
+              sku: skuCode,
+              actionType: "Pertahankan harga & optimasi pajak/SAPA",
+              newPrice: rawSku?.price ?? 0,
+              isBundled: Boolean(rawSku?.isBundled),
+              promoActive: Boolean(rawSku?.promoActive),
+              volumeAssumption: `${after.monthlyOrders} order/bulan`,
               baselineMonthlyProfit: before.monthlyNetProfit,
               projectedMonthlyProfit: after.monthlyNetProfit,
               profitDeltaMonthly: after.monthlyNetProfit - before.monthlyNetProfit,
@@ -597,10 +611,11 @@ function buildRealRoutePorts(uid: string, requestedStoreId: string): AgentPorts 
                 { merge: true },
               );
           } catch (persistErr) {
-            console.warn(
+            console.error(
               "[api/agent/run] Gagal menulis pending action ke Firestore:",
               persistErr instanceof Error ? persistErr.message : String(persistErr),
             );
+            throw new Error("FAILED_TO_PERSIST_PENDING_ACTION");
           }
         }
 
@@ -642,6 +657,7 @@ function buildRealRoutePorts(uid: string, requestedStoreId: string): AgentPorts 
               actionId,
               interactionId: "",
               callId: "",
+              modelUsed: "gemini-3.5-flash-lite",
               toolName: "propose_and_apply_rescue_bundle",
               proposedChanges: {},
               status,

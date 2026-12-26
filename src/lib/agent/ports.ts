@@ -225,7 +225,7 @@ export interface PendingActionRecord {
   actionId: string;
   interactionId: string;
   callId: string;
-  modelUsed?: string;
+  modelUsed: string;
   toolName: string;
   proposedChanges: Record<string, unknown>;
   status: ActionStatus;
@@ -237,7 +237,7 @@ export interface SavePendingActionInput {
   actionId?: string;
   interactionId: string;
   callId: string;
-  modelUsed?: string;
+  modelUsed: string;
   toolName: string;
   proposedChanges: Record<string, unknown>;
 }
